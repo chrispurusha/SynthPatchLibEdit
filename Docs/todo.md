@@ -100,3 +100,4 @@ Supernova II
 - First see whether the layout format can describe a device with no single-parameter message, where an edit sends the whole edit buffer (two messages) and fields share bytes
 - Then take the panel from Sn2Alike's pages, values in their units where Sn2Alike shows them
 - The same for the other devices the plug-ins have taught us about: Nord Lead 3, Virus TI, Pulse 2 - each a layout, the maps in each Alike's docs; buttons of two options flip rather than open a list
+- Undo and redo (owner 2026-12-14: every app and plug-in needs them): edits in the editor, librarian moves, renames and deletes, through SynthLib's shared stack when built (SynthLib `TODO.md`); G2Alike's `undo.c` is the model
