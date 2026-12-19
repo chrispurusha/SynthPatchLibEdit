@@ -33,6 +33,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>    // Sleep()
 #include <strings.h>    // strncasecmp()
+#elif defined (__linux__)
+#include <strings.h>    // strncasecmp()
+#include <time.h>       // nanosleep()
 #endif
 
 static void                   (*gWakeCb)(void) = NULL;
@@ -120,10 +123,24 @@ static void midi_wait(double seconds) {
     for (double waited = 0.0; waited < seconds; waited += 0.01) {
         Sleep(10);
     }
+
     static int pollTicks = 0;
 
     if ((++pollTicks % 4) == 0 && synthlib_midi_win_ports_changed()) {
         LOG_DEBUG("winmm port list changed — scheduling rescan\n");
+        gRescanNeeded = true;
+    }
+#elif defined (__linux__)
+    for (double waited = 0.0; waited < seconds; waited += 0.01) {
+        const struct timespec nap = {0, 10000000};
+
+        nanosleep(&nap, NULL);
+    }
+
+    static int pollTicks = 0;
+
+    if ((++pollTicks % 4) == 0 && synthlib_midi_alsa_ports_changed()) {
+        LOG_DEBUG("ALSA port list changed — scheduling rescan\n");
         gRescanNeeded = true;
     }
 #else
@@ -144,6 +161,7 @@ static bool midi_send_to(const uint8_t * data, uint32_t length, MIDIEndpointRef 
 // notes §10
 
 #if defined (_WIN32)
+
 // winmm has no entities: an input and an output of one device share its name (strategy 3 alone)
 static MIDIEndpointRef find_dest_for_source(MIDIEndpointRef src) {
     char name[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
@@ -152,7 +170,15 @@ static MIDIEndpointRef find_dest_for_source(MIDIEndpointRef src) {
     return synthlib_midi_find_port(false, name);
 }
 
+#elif defined (__linux__)
+
+// The sequencer has no entities either, but a device's ports share one client (synthlibMidiPortsAlsa.c)
+static MIDIEndpointRef find_dest_for_source(MIDIEndpointRef src) {
+    return synthlib_midi_alsa_dest_for_source(src);
+}
+
 #else
+
 static MIDIEndpointRef find_dest_for_source(MIDIEndpointRef src) {
     MIDIEntityRef   entity         = 0;
 
@@ -369,7 +395,8 @@ static void handle_identity_reply(MIDIEndpointRef src, const uint8_t * data, uin
 
 // notes §17
 
-#if defined (_WIN32)
+#if defined (_WIN32) || defined (__linux__)
+
 static void connect_all_midi_sources(void) {
     ItemCount srcCount = MIDIGetNumberOfSources();
 
@@ -380,7 +407,12 @@ static void connect_all_midi_sources(void) {
         synthlib_midi_port_name(src, name, sizeof(name));
         LOG_DEBUG("MIDI source %lu: %s (ref=0x%08X)\n", (unsigned long)i, name, (unsigned)src);
     }
+
+#if defined (_WIN32)
     synthlib_midi_win_open_inputs(midi_receive_bytes);    // idempotent, as MIDIPortConnectSource is
+#else
+    synthlib_midi_alsa_open_inputs(midi_receive_bytes);   // idempotent, as MIDIPortConnectSource is
+#endif
 }
 
 // Case-insensitive substring match, as the Mac's CFStringFind
@@ -408,6 +440,7 @@ static MIDIEndpointRef find_destination_by_name(const char * substr) {
 }
 
 #else
+
 static void connect_all_midi_sources(void) {
     ItemCount srcCount = MIDIGetNumberOfSources();
 
@@ -460,7 +493,7 @@ static MIDIEndpointRef find_destination_by_name(const char * substr) {
     CFRelease(needle);
     return found;
 }
-#endif // _WIN32
+#endif // _WIN32 || __linux__
 
 // notes §19
 
@@ -538,7 +571,8 @@ static void connect_without_identity(void) {
 
 // ── MIDI notification callback ────────────────────────────────────────────────
 
-#if !defined (_WIN32)    // winmm sends none: midi_wait() polls the port list instead
+#if !defined (_WIN32) && !defined (__linux__)    // winmm and ALSA send none: midi_wait() polls the port list
+
 static void midi_notify_cb(const MIDINotification * msg, void * refCon) {
     (void)refCon;
 
@@ -617,6 +651,7 @@ static void dispatch_program_change(uint8_t channel, uint8_t program) {
 static void dispatch_sysex(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
     LOG_DEBUG("[%.1fms] SysEx from 0x%08X (device 0x%08X) len=%u\n", debug_elapsed_ms(), (unsigned)src,
               (unsigned)gMidiSource, (unsigned)length);
+
     if (gDevice.connected && ((gMidiSource == 0) || (src == gMidiSource))) {
         atomic_store(&gHeardFrom, src);
     }
@@ -717,7 +752,8 @@ static void midi_receive_bytes(MIDIEndpointRef src, const uint8_t * data, uint32
     }
 }
 
-#if !defined (_WIN32)
+#if !defined (_WIN32) && !defined (__linux__)
+
 static void midi_read_cb(const MIDIPacketList * pktList, void * readProcRefCon, void * srcConnRefCon) {
     (void)readProcRefCon;
     MIDIEndpointRef    src = (MIDIEndpointRef)(uintptr_t)srcConnRefCon;
@@ -781,7 +817,7 @@ static int midi_scan_devices(void) {
         if ((onlyDest != 0) && (dest != onlyDest)) {
             continue;
         }
-#if defined (_WIN32)
+#if defined (_WIN32) || defined (__linux__)
         char            buf[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
 
         synthlib_midi_port_name(dest, buf, sizeof(buf));
@@ -910,6 +946,10 @@ static void * midi_thread(void * arg) {
 #if defined (_WIN32)
     // winmm needs no client: inputs open at the first scan, outputs at the first send to each
     (void)synthlib_midi_win_ports_changed();    // its first call only records the list
+    synthlib_midi_set_out_port(1);
+#elif defined (__linux__)
+    // the sequencer clients are made at the first scan (inputs) and the first send (output), as winmm's
+    (void)synthlib_midi_alsa_ports_changed();    // its first call only records the list
     synthlib_midi_set_out_port(1);
 #else
     // Create MIDI client here (not on main thread) so MIDIClientCreate does not

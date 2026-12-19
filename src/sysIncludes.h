@@ -39,6 +39,8 @@
 #pragma clang diagnostic ignored "-Weverything"
 #include <CoreMIDI/CoreMIDI.h>
 #pragma clang diagnostic pop
+#elif defined (__linux__)
+#include "coreMidiLinux.h"  // platform/linux: the ALSA sequencer behind CoreMIDI's handful of names
 #else
 #include "coreMidiWin.h"    // platform/windows: winmm behind CoreMIDI's handful of names
 #endif
