@@ -4651,8 +4651,8 @@ color gen 0.8 0.6 0.4
 
 dial p225     label="O1 Out1 Level Mod Src" color=gen max=49 names=@vcac915 group=1 param=225 dumpOffset=281
 dial p226     label="O1 Out1 Level Mod Int" color=gen max=199 displayOffset=99 wireSigned=1 display=signed group=1 param=226 dumpOffset=282
-dial p231     label="O1 Out2 Level Mod Src" color=gen max=49 names=@vcac915 group=1 param=231 dumpOffset=287
-dial p232     label="O1 Out2 Level Mod Int" color=gen max=199 displayOffset=99 wireSigned=1 display=signed group=1 param=232 dumpOffset=288
+dial p231     label="O2 Out1 Level Mod Src" color=gen max=49 names=@vcac915 group=1 param=231 dumpOffset=287
+dial p232     label="O2 Out1 Level Mod Int" color=gen max=199 displayOffset=99 wireSigned=1 display=signed group=1 param=232 dumpOffset=288
 dial p237     label="SUB OSC Out1 Level Mod Src" color=gen max=49 names=@vcac915 group=1 param=237 dumpOffset=293
 dial p238     label="SUB OSC Out1 Level Mod Int" color=gen max=199 displayOffset=99 wireSigned=1 display=signed group=1 param=238 dumpOffset=294
 
