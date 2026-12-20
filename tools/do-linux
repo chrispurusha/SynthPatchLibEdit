@@ -1,0 +1,138 @@
+#!/bin/zsh
+#
+# do-linux - cross-builds SynthPatchLibEdit for Linux on this Mac, with zig. The twin of tools/do-windows;
+# see ../SynthLib/Docs/linux-port-plan.md.
+#
+#   tools/do-linux                x86_64 and aarch64
+#   tools/do-linux aarch64        one architecture (x86_64 | aarch64)
+#   tools/do-linux --debug        -O1 with symbols, and the debug log
+#   tools/do-linux --clean        GLFW and FreeType again too
+#
+# Result: build-linux-<arch>/SynthPatchLibEdit, one file needing only glibc 2.31, X11, GL and ALSA, with layouts/
+# beside it. THE SOURCES ARE THE XCODE PROJECT'S SYNCHRONIZED FOLDERS (src/, ../SynthLib/src/), less the files
+# platform/linux/swaps.txt names, plus platform/linux/*.c - the rule do-windows applies too.
+#
+# Needs zig (on the PATH, or $ZIG, or the MPC plug-in SDK's beside this checkout) and a sysroot holding the X11, GL
+# and ALSA headers and libraries of a Linux machine ($LINUX_SYSROOT, default ~/Developer/linux-sysroot):
+# ../SynthLib/Docs/build.md says what goes in it.
+#
+# Environment: ZIG, LINUX_SYSROOT, LINUX_GLIBC (default 2.31), SYNTHLIB_DIR, SYNTHPATCHLIBEDIT_LINUX_VERSION,
+# SYNTHPATCHLIBEDIT_WERROR=ON.
+
+set -e
+HERE=${0:A:h}
+ROOT=${HERE:h}
+SL=${SYNTHLIB_DIR:-$ROOT/../SynthLib}
+SL=${SL:A}
+THIRD=$SL/ThirdParty
+LIN=$ROOT/platform/linux
+SYSROOT=${LINUX_SYSROOT:-$HOME/Developer/linux-sysroot}
+GLIBC=${LINUX_GLIBC:-2.31}    # Ubuntu 20.04, Debian 11 and later
+ZIG=${ZIG:-$(whence -p zig || print -l ${MPC_SDK:-$ROOT/../mpc-plugin-builder-sdk}/.sdk-tools/zigenv/lib/python*/site-packages/ziglang/zig(N) | head -1)}
+ARCHS=()
+DEBUG=0
+CLEAN=0
+
+for arg in "$@"; do
+    case $arg in
+        arm64|aarch64) ARCHS+=(aarch64) ;;
+        x64|x86_64)    ARCHS+=(x86_64) ;;
+        --debug)       DEBUG=1 ;;
+        --clean)       CLEAN=1 ;;
+        *) echo "usage: tools/do-linux [x86_64] [aarch64] [--debug] [--clean]" >&2; exit 2 ;;
+    esac
+done
+(( ${#ARCHS} > 0 )) || ARCHS=(x86_64 aarch64)
+
+[[ -x $ZIG ]] || { echo "error: no zig - put it on the PATH or set ZIG" >&2; exit 1; }
+[[ -f $SYSROOT/include/X11/Xlib.h && -f $SYSROOT/include/alsa/asoundlib.h ]] \
+    || { echo "error: no Linux sysroot at $SYSROOT - see ../SynthLib/Docs/build.md" >&2; exit 1; }
+
+# --- the sources -----------------------------------------------------------------------------------
+LEFT_OUT=()
+for line in ${(f)"$(grep -v '^#' $LIN/swaps.txt | grep -v '^[[:space:]]*$')"}; do
+    p=${${(z)line}[1]}
+    LEFT_OUT+=(${${p/#SynthLib\//$SL/}/#src\//$ROOT/src/})
+done
+SOURCES=()
+for src in $ROOT/src/*.(c|cpp)(N) $SL/src/*.(c|cpp)(N) $LIN/*.c; do
+    (( ${LEFT_OUT[(Ie)$src]} )) || SOURCES+=($src)
+done
+
+WARNINGS=(-Werror=uninitialized -Wunused-function -Wunused-variable -Werror=return-type -Wuninitialized
+          -Wempty-body -Wint-conversion -Wenum-conversion -Wstrict-prototypes -Wshorten-64-to-32 -Wcomma
+          -Wbool-conversion -Wconstant-conversion -Winfinite-recursion -Wunreachable-code -Wdocumentation -Wno-date-time)
+[[ $SYNTHPATCHLIBEDIT_WERROR == ON ]] && WARNINGS+=(-Werror)
+
+if (( DEBUG )); then CONFIG=(-O1 -g -DDEBUG=1 -DENABLE_LOG_DEBUG=1); STRIP=(); else CONFIG=(-Os); STRIP=(-s); fi
+VERSION=${SYNTHPATCHLIBEDIT_LINUX_VERSION:-$(git -C $ROOT describe --tags --always --dirty 2>/dev/null || echo 'development build')}
+DEFS=(-DGL_SILENCE_DEPRECATION=1 -D_GNU_SOURCE)
+[[ $VERSION != 'development build' ]] && DEFS+=("-DSYNTHLIB_VERSION_STRING=\"$VERSION\"")
+INCLUDES=(-I$SL/src -I$ROOT/src -I$LIN -isystem $THIRD/glfw/include -isystem $THIRD/freetype/include
+          -isystem $SYSROOT/include)
+FLAGS=($CONFIG $DEFS $INCLUDES)
+
+# --- GLFW and FreeType, once per architecture --------------------------------------------------------
+build_library() {    # name, then flags until --, then sources
+    local name=$1; shift
+    local lib=$OUT/deps/lib$name.a objs=() args=()
+    [[ -f $lib ]] && return
+    while [[ $1 != -- ]]; do args+=($1); shift; done; shift
+    echo "==> $name for $ARCH-linux"
+    mkdir -p $OUT/$name-obj
+    for src in "$@"; do
+        objs+=($OUT/$name-obj/${${src:t}%.*}.o)
+        $ZIG cc $TARGET -O2 -w $args -c $src -o $objs[-1] &
+    done
+    wait
+    for o in $objs; do [[ -f $o ]] || { echo "error: $name: ${o:t} failed" >&2; return 1; }; done
+    $ZIG ar rcs $lib $objs
+}
+
+build_deps() {
+    local g=$THIRD/glfw/src ft=$THIRD/freetype
+    # X11 only; GLFW opens libXrandr, libXinerama, libXcursor and libXi itself when it runs
+    build_library glfw3 -D_GLFW_X11 -D_DEFAULT_SOURCE -I$THIRD/glfw/include -isystem $SYSROOT/include -- \
+        $g/{context,init,input,monitor,platform,vulkan,window,egl_context,osmesa_context,null_init,null_monitor,null_window,null_joystick,posix_module,posix_time,posix_thread,posix_poll,x11_init,x11_monitor,x11_window,xkb_unicode,glx_context,linux_joystick}.c
+    local ftsrcs=(${(f)"$(sed -n '/set(BASE_SRCS/,/)/p' $ft/CMakeLists.txt | grep -o 'src/[^ )]*\.c')"})
+    build_library freetype -DFT2_BUILD_LIBRARY -I$ft/include -- \
+        ${ftsrcs/#/$ft/} $ft/src/base/ftsystem.c $ft/src/base/ftdebug.c
+}
+
+# --- one architecture --------------------------------------------------------------------------------
+for ARCH in $ARCHS; do
+    TARGET=(-target $ARCH-linux-gnu.$GLIBC)
+    OUT=$ROOT/build-linux-$ARCH
+    (( CLEAN )) && rm -rf $OUT
+    mkdir -p $OUT/deps
+    build_deps
+
+    OBJ=$OUT/app-obj
+    rm -rf $OBJ; mkdir -p $OBJ
+    OBJECTS=()
+    echo "==> SynthPatchLibEdit for $ARCH-linux (glibc $GLIBC), $( (( DEBUG )) && echo Debug || echo Release) (${#SOURCES} files)"
+
+    for src in $SOURCES; do
+        prefix=''; [[ $src == $SL/* ]] && prefix=sl_    # SynthLib and the app may share a file name
+        if [[ $src == *.cpp ]]; then
+            OBJECTS+=($OBJ/$prefix${${src:t}%.*}-cxx.o)
+            $ZIG c++ $TARGET -std=gnu++20 $FLAGS $WARNINGS -c $src -o $OBJECTS[-1] &
+        else
+            OBJECTS+=($OBJ/$prefix${${src:t}%.*}.o)
+            $ZIG cc $TARGET -std=gnu17 $FLAGS $WARNINGS -c $src -o $OBJECTS[-1] &
+        fi
+    done
+    wait
+    for o in $OBJECTS; do [[ -f $o ]] || { echo "error: compile failed for ${o:t}" >&2; exit 1; }; done
+
+    # The sysroot's libraries may come from a newer distribution than the glibc aimed at: what they need
+    # themselves is resolved on the machine that runs this, so it is not checked here
+    EXE=$OUT/SynthPatchLibEdit
+    $ZIG c++ $TARGET $STRIP -o $EXE $OBJECTS $OUT/deps/libglfw3.a $OUT/deps/libfreetype.a \
+         -L$SYSROOT/lib/$ARCH-linux-gnu -lX11 -lGL -lasound -lpthread -lm -ldl -Wl,--allow-shlib-undefined
+
+    rm -rf $OUT/layouts
+    cp -R $ROOT/layouts $OUT/layouts    # synthGraphics.c looks for "layouts" in the working folder
+
+    echo "built: $EXE ($(du -h $EXE | cut -f1))"
+done

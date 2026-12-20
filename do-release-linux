@@ -1,0 +1,192 @@
+#!/bin/zsh
+#
+# do-release-linux - builds the Linux editor for a release, on this Mac, and packs it for GitHub.
+#
+# The Linux counterpart to ./do-release, with the same version arguments and the same rule that the
+# git tag is the source of truth:
+#
+#   ./do-release-linux beta      V0.5.0-beta.6 -> V0.5.0-beta.7   (the usual one)
+#   ./do-release-linux patch     V0.5.0-beta.6 -> V0.5.1-beta.1
+#   ./do-release-linux minor     V0.5.0-beta.6 -> V0.6.0-beta.1
+#   ./do-release-linux major     V0.5.0-beta.6 -> V1.0.0-beta.1
+#   ./do-release-linux final     V0.5.0-beta.6 -> V0.5.0
+#   ./do-release-linux 0.9.0-rc1 an explicit version
+#   ./do-release-linux           reuse the newest tag as-is
+#   ./do-release-linux beta ~/tmp   into a different directory (default: the Desktop)
+#
+# Run it with the same argument as ./do-release for the same release, BEFORE the tag is made - both work
+# the next version out from the newest tag. Never creates or pushes the tag.
+#
+# Writes ONE .tar.gz, SynthPatchLibEdit-<version>-linux.tar.gz, holding one folder of that name: "Read Me First.txt" and
+# LICENSE, and a folder per architecture - x86_64 (any PC) and aarch64 (64-bit ARM, a VM on Apple silicon) - each holding
+# that architecture's SynthPatchLibEdit and layouts/ beside it. ./do-release runs this after the Windows .zip. One file
+# per architecture needing only glibc 2.31, X11, GL and ALSA, cross-built by tools/do-linux with zig.
+
+set -e
+
+ARG_BUMP="$1"
+DIST="${2:-$HOME/Desktop}"
+DIST="${DIST:a}"
+
+cd ${0:a:h}
+
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+
+# --- version (as ./do-release) -------------------------------------------
+
+LATEST=$(git tag --list --sort=-v:refname 'V*' 2>/dev/null | head -1)
+NEW_TAG=""
+
+case "$ARG_BUMP" in
+    super-major)
+        # Retired name from the pre-semver scheme. Rejected rather than silently
+        # treated as a literal version string, which would build a misnamed archive.
+        echo "error: 'super-major' is the old name for what semver calls 'major'." >&2
+        echo "       The names shifted by one when this switched to semver:" >&2
+        echo "           super-major -> major     minor -> patch" >&2
+        echo "           major       -> minor     beta  -> beta" >&2
+        exit 1
+        ;;
+
+    major|minor|patch|beta|final)
+        if [[ -z $LATEST ]]; then
+            echo "error: no existing V* tag to bump from." >&2
+            echo "       give an explicit version instead: ./do-release-linux 0.1.0-beta.1" >&2
+            exit 1
+        fi
+
+        # V<major>.<minor>.<patch>[-beta.<n>]
+        if [[ ! $LATEST =~ '^[Vv]([0-9]+)\.([0-9]+)\.([0-9]+)(-beta\.([0-9]+))?$' ]]; then
+            echo "error: newest tag '$LATEST' is not V<n>.<n>.<n>[-beta.<n>]," >&2
+            echo "       so it cannot be bumped. Give an explicit version instead." >&2
+            exit 1
+        fi
+
+        MAJOR=$match[1]
+        MINOR=$match[2]
+        PATCH=$match[3]
+        BETA=$match[5]
+
+        case "$ARG_BUMP" in
+            major) (( MAJOR++ )); MINOR=0; PATCH=0; BETA=1 ;;
+            minor) (( MINOR++ ));          PATCH=0; BETA=1 ;;
+            patch) (( PATCH++ ));                   BETA=1 ;;
+            beta)
+                if [[ -z $BETA ]]; then
+                    echo "error: '$LATEST' has no -beta.n to bump." >&2
+                    echo "       use 'patch' to start a new beta series." >&2
+                    exit 1
+                fi
+                (( BETA++ ))
+                ;;
+            final) BETA="" ;;
+        esac
+
+        if [[ -n $BETA ]]; then
+            NEW_TAG="V$MAJOR.$MINOR.$PATCH-beta.$BETA"
+        else
+            NEW_TAG="V$MAJOR.$MINOR.$PATCH"
+        fi
+
+        if git rev-parse -q --verify "refs/tags/$NEW_TAG" >/dev/null; then
+            echo "error: tag $NEW_TAG already exists." >&2
+            exit 1
+        fi
+
+        VERSION="$NEW_TAG"
+        echo "==> version $VERSION ($ARG_BUMP bump from $LATEST)"
+        ;;
+
+    "")
+        if [[ -z $LATEST ]]; then
+            echo "error: no git tag found and no version given." >&2
+            echo "       try: ./do-release-linux beta" >&2
+            exit 1
+        fi
+
+        VERSION="$LATEST"
+        echo "==> version $VERSION (reusing newest tag)"
+
+        # Only meaningful when reusing an existing tag. When bumping, HEAD being
+        # ahead of the previous tag is the whole point.
+        if [[ -n $(git rev-list "$LATEST"..HEAD 2>/dev/null) ]]; then
+            echo "    WARNING: HEAD is ahead of $LATEST - this release contains code" >&2
+            echo "             that is not in that tag. Did you mean ./do-release-linux beta?" >&2
+        fi
+        ;;
+
+    *)
+        # An explicit version. Require it to start like one, so a mistyped keyword
+        # ("bета", "pacth") is caught here instead of producing a misnamed archive.
+        if [[ ! $ARG_BUMP =~ '^[Vv]?[0-9]+\.' ]]; then
+            echo "error: '$ARG_BUMP' is not a bump keyword or a version number." >&2
+            echo "       keywords: major minor patch beta final" >&2
+            echo "       or give a version: ./do-release-linux 0.9.0-rc1" >&2
+            exit 1
+        fi
+
+        VERSION="$ARG_BUMP"
+        echo "==> version $VERSION (specified)"
+        ;;
+esac
+
+if [[ -n $(git status --porcelain 2>/dev/null) ]]; then
+    echo "    WARNING: working tree has uncommitted changes" >&2
+fi
+
+# Strip a leading V/v for filenames and the volume title: tags read "V0.5.0",
+# but "SynthPatchLibEdit-0.5.0-linux.tar.gz" is the conventional artifact name.
+VERSION_CLEAN="${VERSION#[Vv]}"
+
+# --- build ---------------------------------------------------------------
+
+[[ -d layouts ]] || { echo "error: no layouts/ directory - the editor would ship unable to describe any device" >&2; exit 1; }
+
+SYNTHLIB_COMMIT="$(git -C ../SynthLib describe --always --dirty --abbrev=12)"
+echo "==> SynthLib $SYNTHLIB_COMMIT"
+mkdir -p "$DIST"
+name="SynthPatchLibEdit-$VERSION_CLEAN-linux"
+mkdir -p "$STAGE/$name"
+cp LICENSE "$STAGE/$name/"
+{ cat "platform/linux/Read Me First.txt"; print "\nSynthPatchLibEdit $VERSION_CLEAN for Linux, built with SynthLib $SYNTHLIB_COMMIT"; } \
+    > "$STAGE/$name/Read Me First.txt"
+
+for arch in x86_64 aarch64; do
+    out=build-linux-$arch
+    exe=$out/SynthPatchLibEdit
+
+    echo "==> clean Release build, Linux $arch"
+    rm -f $exe   # the app is always rebuilt; GLFW and FreeType in $out/deps are kept
+    SYNTHPATCHLIBEDIT_LINUX_VERSION="$VERSION" ./tools/do-linux $arch | /usr/bin/grep -E '^built:'
+
+    # The right machine, or the user gets "cannot execute binary file"
+    machine=$(file -b $exe)
+    expected=$([[ $arch == aarch64 ]] && echo 'ARM aarch64' || echo 'x86-64')
+
+    if [[ $machine != *"ELF 64-bit"*"$expected"* ]]; then
+        echo "error: $exe is not a $arch Linux program ($machine)" >&2
+        exit 1
+    fi
+
+    # The version is in the binary, or the About box would say "development build"
+    if ! /usr/bin/grep -q -a -F "$VERSION" $exe; then
+        echo "error: $VERSION is not in $exe" >&2
+        exit 1
+    fi
+
+    mkdir -p "$STAGE/$name/$arch"
+    cp -p $exe "$STAGE/$name/$arch/SynthPatchLibEdit"
+    cp -R layouts "$STAGE/$name/$arch/layouts"
+done
+
+tarball="$DIST/$name.tar.gz"
+rm -f "$tarball"
+# Linux owners, not this Mac's; no AppleDouble files or extended attributes
+COPYFILE_DISABLE=1 tar -C "$STAGE" --uid 0 --gid 0 --uname root --gname root --no-xattrs --exclude '.DS_Store' \
+    -czf "$tarball" "$name"
+
+echo
+echo "done: $tarball ($(du -h "$tarball" | cut -f1))"
+echo "contents: $name/ with x86_64/ and aarch64/ (SynthPatchLibEdit, layouts/), Read Me First.txt, LICENSE"
+echo "needs: glibc 2.31 or later, X11 (or XWayland), libGL, libasound"

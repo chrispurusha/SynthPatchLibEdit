@@ -131,4 +131,8 @@ After editing source files, run from the repository root:
 Built on the Mac by cross-compiling, or on Windows itself - see `Docs/windows-port.md`. `./do-release-windows beta`
 makes the release zips.
 
+### Linux
+
+Cross-compiled on the Mac with zig - see `Docs/linux-port.md`. `./do-release-linux beta` makes the release tarball.
+
 See [THIRD_PARTY.md](./THIRD_PARTY.md) for open-source acknowledgments.

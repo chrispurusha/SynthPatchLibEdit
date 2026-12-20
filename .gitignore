@@ -3,4 +3,5 @@
 build/
 build-win-*/
 build-cross-*/
+build-linux-*/
 __pycache__/
