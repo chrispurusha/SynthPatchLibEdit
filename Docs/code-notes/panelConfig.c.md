@@ -94,6 +94,9 @@ opts a 2-name dial (otherwise panel_dial_is_binary()'s territory) into
 this same value-menu path, e.g. the Z1's Porta on/off wanting its
 section colour instead of a flat grey/green.
 
+asMenu also covers a dial with a controller or a byte in a program part (2026-12-21): those drew as knobs whatever their
+names. The generated layouts set it on every dial of three or more names.
+
 ## 9. in `parse_dial_line()`
 
 `names=@<list>` takes a dial's value names from a `list` line instead of
@@ -129,3 +132,22 @@ only - put the dials in the next section.
 
 The word `reply` divides the request bytes from the reply's function and sub byte, so a request of any length
 fits on one line. `fromDump` must name a block declared above it.
+
+## 15. Shared section colours
+
+`color=plugin`, `output`, `play` and `control` are the steel blue, sage, rose and wheat the AllAlike panels use for the same
+sections, so a layout need not define them. A `color` line of the same name in the section wins.
+
+## 16. Numbers in a layout
+
+Every number goes through layout_int() / layout_count() / layout_real(), which hold it to +/- 2^20 (the largest in any
+shipped layout is a scale's 318100). A mistyped value then shows a wrong dial, but no sum of an offset, a delta and a dial
+position can overflow. Shifts stop at 31, bit fields at 16 bits and a scale's decimals at 6. A quote left open ends with
+its line, and a directive with its value missing reads an empty one.
+
+## 17. Reloading
+
+A dial's names and scale uses are on the heap, so load_panel_config() frees the previous load's before clearing the
+struct: hand it a zeroed config or one it filled. Nothing may still point into the old one - synth_reload_panel_config()
+closes the value menu, forgets a press or drag, drops edits waiting to be sent (they were the old synth's) and holds the
+MIDI threads off (midiComms.c notes §38).

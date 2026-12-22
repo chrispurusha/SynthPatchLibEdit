@@ -523,7 +523,9 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         // notes §9
         if (!synth_dump_patch_in_flight()) {
             synth_request_state_dump_fresh();
+            midi_hold_layout(true);
             synth_request_dump_blocks();
+            midi_hold_layout(false);
         }
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "ALERT") == 0) {
@@ -554,7 +556,9 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
             backdoor_write_result("ERROR: expected 'NAV <delta>'\n");
             return;
         }
+        midi_hold_layout(true);
         synth_navigate_preset(delta);
+        midi_hold_layout(false);
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "KORGSELECT") == 0) {
         // notes §11
@@ -670,6 +674,7 @@ void do_graphics_loop(void) {
 
     while (!synthlib_quit_requested() && !glfwWindowShouldClose(win)) {
         // notes §15
+        midi_hold_layout(true);    // midiComms.c notes §38
         synth_flush_pending_cc();
         // Same per-frame check, for a dump-only dial's debounced outgoing
         // patch-and-resend (e.g. Voyager's Headphone Volume) — see
@@ -681,6 +686,7 @@ void do_graphics_loop(void) {
         // synth_flush_pending_param_send()'s own comment (synthComms.h).
         synth_flush_pending_param_send();
         synth_flush_pending_block_requests(); // synthComms.c notes §106
+        midi_hold_layout(false);
         // Advances an in-progress Backup > Bank (Individual Files)… sweep
         // (next preset request, or a per-preset timeout) — see
         // synth_backup_flush_bank_to_folder()'s own comment (synthBackup.h).

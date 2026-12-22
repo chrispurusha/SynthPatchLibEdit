@@ -39,6 +39,7 @@ void handle_key(int key, int scancode, int action, int mods);
 // drag really is stuck. Without it, a lost release leaves every later mouse move editing that dial
 // and transmitting it to the synth. See its definition.
 void recover_lost_dial_drag(void * win);
+void mouse_forget_dials(void);    // a press or drag under way, when the layout it points into goes
 void handle_char(unsigned int codepoint);
 void handle_scroll(double dx, double dy);
 

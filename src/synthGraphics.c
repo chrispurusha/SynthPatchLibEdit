@@ -42,6 +42,8 @@ extern "C" {
 #include "types.h"
 #include "globalVars.h"
 #include "utilsGraphics.h"
+#include "buttonPress.h"
+#include "floatingPanel.h"
 #include "panelConfig.h"
 #include "synthComms.h"
 #include "panelGraph.h"
@@ -50,6 +52,7 @@ extern "C" {
 #include "midiComms.h"
 #include "misc.h"
 #include "bankBrowser.h"
+#include "contextMenu.h"
 #include "synthGraphics.h"
 #include "mouseHandle.h"
 
@@ -369,7 +372,9 @@ void synth_set_current_page(const char * page) {
 
         char base[PANEL_PAGE_LEN];
 
+        midi_hold_layout(true);
         synth_set_active_page_variant(resolve_page(gCurrentPage, base, sizeof(base)));
+        midi_hold_layout(false);
         synthlib_request_redraw();
     }
 }
@@ -455,14 +460,20 @@ int32_t synth_hit_test_patch_nav(tCoord coord) {
 
 void synth_action_patch_nav(int32_t index) {
     if (index == 0) {
+        midi_hold_layout(true);
         synth_navigate_preset(-1);
+        midi_hold_layout(false);
     } else if (index == 1) {
+        midi_hold_layout(true);
         synth_navigate_preset(1);
+        midi_hold_layout(false);
     } else if (index == 2) {
         // notes §4
         if (!synth_dump_patch_in_flight()) {
             synth_request_state_dump_fresh();
+            midi_hold_layout(true);
             synth_request_dump_blocks();
+            midi_hold_layout(false);
         }
     }
 }
@@ -632,7 +643,11 @@ static double render_page_tabs(tRectangle origin) {
             bool       pressed = (int32_t)i == gPressedTabIndex;
 
             // notes §10
-            tRgb       colour  = pressed ? (tRgb)RGB_GREY_5 : (active ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_7);
+            tRgb       colour  = active ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_7;
+
+            if (pressed) {
+                colour = synthlib_button_held_colour(colour);   // notes §64
+            }
             draw_button(mainArea, rect, label, colour);
             // draw_button() draws DRAW_BUTTON_MARGIN larger bottom/right than `rect`
             // and the tab's only other use of this rect is hit-testing — store the
@@ -681,6 +696,18 @@ static void draw_section_title(const char * title, double x, double y, double wi
 }
 
 // notes §13
+// notes §65: smaller if its column is too narrow
+static void render_text_in_column(tRectangle column, const char * text) {
+    double height = column.size.h;
+
+    while ((height > 8.0) && (get_text_width(text, height, eNoCache) > (column.size.w - 3.0))) {
+        height -= 0.5;
+    }
+    column.coord.y += column.size.h - height;
+    column.size.h   = height;
+    render_text(mainArea, column, text);
+}
+
 static double section_required_spacing(tPanelSection * section) {
     const double textHeight = 12.0; // matches the value/label render_text() calls below
     const double padding    = BUTTON_TEXT_PADDING + MIN_BUTTON_GAP;
@@ -715,9 +742,17 @@ static void synth_reload_panel_config(void) {
 
     snprintf(path, sizeof(path), "%s/%s", gLayoutsDir, gConfigFileName);
 
+    // Nothing may point into the old layout once it is freed. midiComms.c notes §38
+    gContextMenu.active = false;
+    mouse_forget_dials();
+    midi_hold_layout(true);
+    synth_forget_pending_edits();
+    synth_forget_program_parts();
+
     if (!load_panel_config(path, &gSynthPanelConfig)) {
         LOG_ERROR("Synth: couldn't load '%s' — dials will not render\n", path);
     }
+    midi_hold_layout(false);
     // The MIDI ports chosen for THIS device, which may be on a different interface from the last one
     // - see midi_set_port_scope(). Here rather than in synth_switch_device_config() because this is
     // the one path every configuration load takes, the first at start-up included.
@@ -726,7 +761,9 @@ static void synth_reload_panel_config(void) {
     gCurrentPage[0]     = '\0';
     gLastPageUnderCount = 0;
     build_page_list();
+    midi_hold_layout(true);
     synth_set_active_page_variant(-1);
+    midi_hold_layout(false);
 
     // notes §15
     if (gSynthPanelConfig.stateRequestSysExLen > 3) {
@@ -981,15 +1018,7 @@ static void synth_render_backup_progress(void) {
     set_rgb_colour((tRgb)RGB_GREY_2);
     render_rectangle(mainArea, (tRectangle){{0.0, 0.0}, {renderW, renderH}});
 
-    // Dialog box
-    set_rgb_colour((tRgb)RGB_GREY_5);
-    render_rectangle_with_border(mainArea, (tRectangle){{boxX, boxY}, {boxW, boxH}});
-
-    // Title bar
-    set_rgb_colour((tRgb)RGB_GREY_3);
-    render_rectangle(mainArea, (tRectangle){{boxX, boxY}, {boxW, titleH}});
-    set_rgb_colour((tRgb)RGB_BLACK);
-    render_text(mainArea, (tRectangle){{boxX + margin, boxY + 6.0}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, title);
+    draw_panel_chrome(mainArea, (tRectangle){{boxX, boxY}, {boxW, boxH}}, titleH, title);
 
     char         lineBuf[128];
 
@@ -1001,9 +1030,9 @@ static void synth_render_backup_progress(void) {
     render_text(mainArea, (tRectangle){{boxX + margin, boxY + titleH + margin + STANDARD_TEXT_HEIGHT + 6.0}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, lineBuf);
 
     // Progress bar
-    double       barY = boxY + boxH - margin - 8.0;
-    double       barW = boxW - margin * 2.0;
-    double       frac = (total > 0) ? ((double)current / (double)total) : 0.0;
+    double       barY        = boxY + boxH - margin - 8.0;
+    double       barW        = boxW - margin * 2.0;
+    double       frac        = (total > 0) ? ((double)current / (double)total) : 0.0;
 
     // notes §25
     set_rgb_colour((tRgb)RGB_GREY_2);
@@ -1015,9 +1044,11 @@ static void synth_render_backup_progress(void) {
 // An unavailable button is its label alone, dimmed - no face, no outline. On the dark palette a
 // disabled face is the background grey, and draw_button() then picks white text: brighter than an
 // enabled button's, which is the opposite of unavailable.
-static void draw_nav_button(tRectangle rect, const char * label, bool enabled, tRgb face) {
+static void draw_nav_button(tRectangle rect, const char * label, bool enabled, bool pressed) {
     if (enabled) {
-        draw_button(mainArea, rect, label, face);
+        tRgb face = (tRgb)RGB_GREY_7;
+
+        draw_button(mainArea, rect, label, pressed ? synthlib_button_held_colour(face) : face);   // notes §64
         return;
     }
     set_rgb_colour((tRgb)RGB_GREY_5);
@@ -1135,9 +1166,6 @@ void synth_render(tRectangle area) {
         double         prevWidth       = get_text_width("< Prev", navBtnHeight, eNoCache);
         double         nextWidth       = get_text_width("Next >", navBtnHeight, eNoCache);
         double         syncWidth       = get_text_width("Sync from synth", navBtnHeight, eNoCache);
-        tRgb           prevColour      = (gPressedPatchNav == 0) ? (tRgb)RGB_GREY_5 : (tRgb)RGB_GREY_7;
-        tRgb           nextColour      = (gPressedPatchNav == 1) ? (tRgb)RGB_GREY_5 : (tRgb)RGB_GREY_7;
-        tRgb           syncColour      = (gPressedPatchNav == 2) ? (tRgb)RGB_GREY_5 : (tRgb)RGB_GREY_7;
 
         gPrevPatchRect   = (tRectangle){{
                                             x + 460.0, y
@@ -1157,9 +1185,9 @@ void synth_render(tRectangle area) {
                                             syncWidth, navBtnHeight
                                         }
         };
-        draw_nav_button(gPrevPatchRect, "< Prev", prevNextEnabled, prevColour);
-        draw_nav_button(gNextPatchRect, "Next >", prevNextEnabled, nextColour);
-        draw_nav_button(gSyncPatchRect, "Sync from synth", navEnabled, syncColour);
+        draw_nav_button(gPrevPatchRect, "< Prev", prevNextEnabled, gPressedPatchNav == 0);
+        draw_nav_button(gNextPatchRect, "Next >", prevNextEnabled, gPressedPatchNav == 1);
+        draw_nav_button(gSyncPatchRect, "Sync from synth", navEnabled, gPressedPatchNav == 2);
         double syncEndX    = gSyncPatchRect.coord.x + syncWidth;
         double programEndX = draw_current_program(syncEndX + 24.0, y, navBtnHeight);
 
@@ -1430,13 +1458,20 @@ void synth_render(tRectangle area) {
                     };
 
                     // notes §42
-                    tRgb         colour       = disabled ? (tRgb)RGB_GREY_3
-                                : (isToggle && (dialVal != 0)) ? (tRgb)RGB_GREEN_ON
-                                : panel_dial_needs_value_menu(dial) ? dial->colour
-                                : (tRgb)RGB_GREY_7;
+                    tRgb         colour       = (isToggle && (dialVal != 0) && (dial->colourName[0] == '\0')) ? (tRgb)RGB_GREEN_ON : dial->colour;
+
+                    if (disabled) {
+                        colour = (tRgb)RGB_PANEL_UNAVAILABLE;
+                    } else if (panel_dial_is_binary(dial) && (dialVal < dial->nameCount) && panel_name_is_off(dial->names[dialVal])) {
+                        colour = synthlib_button_off_colour(colour);
+                    }
+
+                    if (synthlib_button_held(dial)) {
+                        colour = synthlib_button_held_colour(colour);   // notes §64
+                    }
                     draw_button(mainArea, dial->rect, name, colour);
                 } else {
-                    render_dial(mainArea, dial->rect, dialVal, synth_dial_max(dial), 0, disabled ? (tRgb)RGB_GREY_3 : dial->colour);
+                    render_dial(mainArea, dial->rect, dialVal, synth_dial_max(dial), 0, disabled ? (tRgb)RGB_PANEL_UNAVAILABLE : dial->colour);
                 }
 
                 // notes §43
@@ -1447,7 +1482,9 @@ void synth_render(tRectangle area) {
                 }
                 char valBuf[48]; // 24 was enough for every existing display mode, but not dialDisplaySignedHiLo's "High: N (or M)  Low: K" text (see that branch's own comment below)
 
-                if (dial->display == dialDisplayNames) {
+                if (panel_dial_scale_text(cfg, dial, dialVal, valBuf, sizeof(valBuf))) {
+                    // notes §65: in its unit
+                } else if (dial->display == dialDisplayNames) {
                     snprintf(valBuf, sizeof(valBuf), "%s",
                              (dialVal < dial->nameCount) ? dial->names[dialVal] : "?");
                 } else if (dial->display == dialDisplayRaw) {
@@ -1495,8 +1532,8 @@ void synth_render(tRectangle area) {
                                                           section->spacing, 12.0
                                                       }
                     };
-                    set_rgb_colour((tRgb)RGB_GREY_7);
-                    render_text(mainArea, valRect, valBuf);
+                    set_rgb_colour(disabled ? (tRgb)RGB_GREY_5 : (tRgb)RGB_GREY_7);
+                    render_text_in_column(valRect, valBuf);
                 }
                 // notes §49
                 bool   isSelfExplanatoryButton = (panel_dial_is_binary(dial) || panel_dial_needs_value_menu(dial))
@@ -1517,7 +1554,7 @@ void synth_render(tRectangle area) {
                     };
 
                     // notes §52
-                    set_rgb_colour((tRgb)RGB_GREY_7);
+                    set_rgb_colour(disabled ? (tRgb)RGB_GREY_5 : (tRgb)RGB_GREY_7);
                     render_text(mainArea, lblRect, dial->label);
                 }
             }

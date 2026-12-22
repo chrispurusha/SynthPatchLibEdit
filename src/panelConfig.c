@@ -19,6 +19,7 @@
 // Notes: Docs/code-notes/panelConfig.c.md - "// notes §k" refers there.
 
 #include <dirent.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,10 +29,35 @@
 #include "utilsGraphics.h"   // draw_button_bounds()
 #include "panelConfig.h"
 
-#define PANEL_LINE_LEN      1024
-#define PANEL_MAX_TOKENS    32
+#define PANEL_LINE_LEN       1024
+#define PANEL_MAX_TOKENS     32
 // notes §1
-#define PANEL_TOKEN_LEN     1024
+#define PANEL_TOKEN_LEN      1024
+
+// notes §16: a layout is hand-written, so its numbers are held to a range no sum here can overflow
+#define LAYOUT_NUMBER_MAX    (1L << 20)
+
+static int32_t layout_int(const char * text) {
+    long v = strtol(text, NULL, 0);
+
+    return (int32_t)((v > LAYOUT_NUMBER_MAX) ? LAYOUT_NUMBER_MAX : (v < -LAYOUT_NUMBER_MAX) ? -LAYOUT_NUMBER_MAX : v);
+}
+
+static uint32_t layout_count_to(const char * text, uint32_t most) {
+    int32_t v = layout_int(text);
+
+    return (v < 0) ? 0 : ((uint32_t)v > most) ? most : (uint32_t)v;
+}
+
+static uint32_t layout_count(const char * text) {
+    return layout_count_to(text, (uint32_t)LAYOUT_NUMBER_MAX);
+}
+
+static double layout_real(const char * text) {
+    double v = strtod(text, NULL);
+
+    return isfinite(v) ? fmin(fmax(v, -(double)LAYOUT_NUMBER_MAX), (double)LAYOUT_NUMBER_MAX) : 0.0;
+}
 
 // notes §2
 static uint32_t tokenize(const char * line, char tokens[][PANEL_TOKEN_LEN], uint32_t maxTokens) {
@@ -55,7 +81,7 @@ static uint32_t tokenize(const char * line, char tokens[][PANEL_TOKEN_LEN], uint
         bool atEnd   = (c == '\0');
         bool isSpace = (c == ' ') || (c == '\t') || atEnd;
 
-        if (isSpace && !inQuotes) {
+        if (atEnd || (isSpace && !inQuotes)) {   // the end closes a quote left open
             if (inToken) {
                 tokens[count][written] = '\0';
                 count++;
@@ -191,7 +217,151 @@ static bool find_section_colour(tPanelSection * section, const char * name, tRgb
         }
     }
 
+    // notes §15
+    static const struct {
+        const char * name;
+        tRgb         colour;
+    } kShared[] = {{"plugin", RGB_SECTION_PLUGIN}, {"output", RGB_SECTION_OUTPUT}, {"play", RGB_SECTION_PLAY}, {"control", RGB_SECTION_CONTROL}};
+
+    for (size_t i = 0; i < sizeof(kShared) / sizeof(kShared[0]); i++) {
+        if (strcmp(kShared[i].name, name) == 0) {
+            *outColour = kShared[i].colour;
+            return true;
+        }
+    }
+
     return false;
+}
+
+// ── "scale <name> <unit> key=value ..." - panelConfig.h notes §66 ──────────────
+static int32_t find_scale_index(const tPanelConfig * config, const char * name) {
+    for (uint32_t i = 0; i < config->scaleCount; i++) {
+        if (strcmp(config->scales[i].name, name) == 0) {
+            return (int32_t)i;
+        }
+    }
+
+    return -1;
+}
+
+static void parse_scale_points(tPanelScale * scale, char * spec, uint32_t lineNo) {
+    for (char * item = strtok(spec, ","); item; item = strtok(NULL, ",")) {
+        char * colon = strchr(item, ':');
+
+        if (!colon || (scale->pointCount >= PANEL_MAX_SCALE_POINTS)) {
+            LOG_ERROR("panelConfig line %u: scale point '%s' has no ':', or there are more than %u\n", lineNo, item, (unsigned)PANEL_MAX_SCALE_POINTS);
+            continue;
+        }
+        double at    = layout_real(item);
+
+        if ((scale->pointCount > 0) && (at <= scale->points[scale->pointCount - 1].at)) {
+            LOG_ERROR("panelConfig line %u: scale point '%s' is not above the one before\n", lineNo, item);
+            continue;
+        }
+        scale->points[scale->pointCount].at      = at;
+        scale->points[scale->pointCount++].value = layout_real(colon + 1);
+    }
+}
+
+static void parse_scale_words(tPanelScale * scale, char * spec, uint32_t lineNo) {
+    for (char * item = strtok(spec, ","); item; item = strtok(NULL, ",")) {
+        char * colon = strchr(item, ':');
+
+        if (!colon || (scale->wordCount >= PANEL_MAX_SCALE_WORDS)) {
+            LOG_ERROR("panelConfig line %u: scale text '%s' has no ':', or there are more than %u\n", lineNo, item, (unsigned)PANEL_MAX_SCALE_WORDS);
+            continue;
+        }
+        scale->words[scale->wordCount].at = layout_count(item);
+        snprintf(scale->words[scale->wordCount].text, sizeof(scale->words[0].text), "%s", colon + 1);
+        scale->wordCount++;
+    }
+}
+
+static void parse_scale_line(tPanelConfig * config, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
+    if ((tokenCount < 4) || (config->scaleCount >= PANEL_MAX_SCALES)) {
+        LOG_ERROR("panelConfig line %u: expected 'scale <name> <unit> points=...', and at most %u of them\n", lineNo, (unsigned)PANEL_MAX_SCALES);
+        return;
+    }
+    tPanelScale * scale = &config->scales[config->scaleCount++];
+
+    snprintf(scale->name, sizeof(scale->name), "%s", tokens[1]);
+    snprintf(scale->unit, sizeof(scale->unit), "%s", tokens[2]);
+
+    for (uint32_t i = 3; i < tokenCount; i++) {
+        char key[32];
+        char val[PANEL_TOKEN_LEN];
+
+        if (!split_kv(tokens[i], key, sizeof(key), val, sizeof(val))) {
+            LOG_ERROR("panelConfig line %u: expected key=value in scale, got '%s'\n", lineNo, tokens[i]);
+        } else if (strcmp(key, "points") == 0) {
+            parse_scale_points(scale, val, lineNo);
+        } else if (strcmp(key, "text") == 0) {
+            parse_scale_words(scale, val, lineNo);
+        } else if (strcmp(key, "logX") == 0) {
+            scale->logX = (strtoul(val, NULL, 0) != 0);
+        } else if (strcmp(key, "logY") == 0) {
+            scale->logY = (strtoul(val, NULL, 0) != 0);
+        } else if (strcmp(key, "signed") == 0) {
+            scale->isSigned = (strtoul(val, NULL, 0) != 0);
+        } else if (strcmp(key, "places") == 0) {
+            scale->places = layout_count_to(val, 6);
+        } else {
+            LOG_ERROR("panelConfig line %u: unknown scale key '%s'\n", lineNo, key);
+        }
+    }
+}
+
+// "NAME,NAME@dial:value,NAME@dial:value+dial:value"
+static void parse_scale_uses(const tPanelConfig * config, tPanelDial * dial, char * spec, uint32_t lineNo) {
+    uint32_t count = 1;
+
+    for (const char * c = spec; *c; c++) {
+        count += (*c == ',') ? 1 : 0;
+    }
+
+    free(dial->scales);
+    dial->scales     = calloc(count, sizeof(tPanelScaleUse));
+    dial->scaleCount = 0;
+
+    if (!dial->scales) {
+        return;
+    }
+
+    for (char * item = strtok(spec, ","); item; item = strtok(NULL, ",")) {
+        tPanelScaleUse * use   = &dial->scales[dial->scaleCount];
+        char *           when  = strchr(item, '@');
+
+        if (when) {
+            *when++ = '\0';
+        }
+        int32_t          index = find_scale_index(config, item);
+
+        if (index < 0) {
+            LOG_ERROR("panelConfig line %u: unknown scale '%s'\n", lineNo, item);
+            continue;
+        }
+        use->scale = (uint32_t)index;
+
+        for (uint32_t w = 0; when && (w < PANEL_MAX_SCALE_WHEN); w++) {
+            char * next  = strchr(when, '+');
+
+            if (next) {
+                *next++ = '\0';
+            }
+            char * colon = strchr(when, ':');
+
+            if (colon) {
+                *colon            = '\0';
+                snprintf(use->whenDial[w], sizeof(use->whenDial[w]), "%s", when);
+                use->whenValue[w] = layout_count(colon + 1);
+            } else {
+                LOG_ERROR("panelConfig line %u: scale condition '%s' has no ':'\n", lineNo, when);
+            }
+            when = next;
+        }
+
+        dial->scaleCount++;
+    }
 }
 
 // ── "dial <id> key=value ..." ────────────────────────────────────────────────
@@ -236,9 +406,14 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
                 LOG_ERROR("panelConfig line %u: unknown colour '%s'\n", lineNo, val);
             }
         } else if (strcmp(key, "max") == 0) {
-            dial->max = (uint32_t)strtoul(val, NULL, 0);
+            dial->max = layout_count(val);
+
+            if (dial->max < 2) {
+                LOG_ERROR("panelConfig line %u: max=%s, a dial needs at least two positions\n", lineNo, val);
+                dial->max = 2;
+            }
         } else if (strcmp(key, "variantMax") == 0) {
-            dial->variantMax = (uint32_t)strtoul(val, NULL, 0);
+            dial->variantMax = layout_count(val);
         } else if (strcmp(key, "names") == 0) {
             static char names[PANEL_MAX_NAMES][PANEL_LABEL_LEN];
 
@@ -253,6 +428,7 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
                 dial->nameCount = split_csv(val, names, PANEL_MAX_NAMES);
             }
             // notes §11
+            free(dial->names);
             dial->names   = (dial->nameCount > 0) ? malloc((size_t)dial->nameCount * PANEL_LABEL_LEN) : NULL;
 
             if (dial->names) {
@@ -276,59 +452,59 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
                 LOG_ERROR("panelConfig line %u: unknown display '%s'\n", lineNo, val);
             }
         } else if (strcmp(key, "offset") == 0) {
-            dial->storageOffset = (int32_t)strtol(val, NULL, 0);
+            dial->storageOffset = layout_int(val);
             dial->value         = (uint32_t)dial->storageOffset;   // display 0 until the device says otherwise
         } else if (strcmp(key, "displayOffset") == 0) {
-            dial->displayOffset = (int32_t)strtol(val, NULL, 0);
+            dial->displayOffset = layout_int(val);
         } else if (strcmp(key, "group") == 0) {
-            dial->paramGroup = (uint32_t)strtoul(val, NULL, 0);
+            dial->paramGroup = layout_count(val);
         } else if (strcmp(key, "param") == 0) {
-            dial->paramId = (uint32_t)strtoul(val, NULL, 0);
+            dial->paramId = layout_count(val);
         } else if (strcmp(key, "typ") == 0) {
-            dial->kronosTyp      = (uint32_t)strtoul(val, NULL, 0);
+            dial->kronosTyp      = layout_count(val);
             dial->hasKronosParam = true; // typ= is the one attribute of the five that marks this a Kronos-param dial at all — see hasKronosParam's own comment, panelConfig.h
         } else if (strcmp(key, "soc") == 0) {
-            dial->kronosSoc = (uint32_t)strtoul(val, NULL, 0);
+            dial->kronosSoc = layout_count(val);
         } else if (strcmp(key, "sub") == 0) {
-            dial->kronosSub = (uint32_t)strtoul(val, NULL, 0);
+            dial->kronosSub = layout_count(val);
         } else if (strcmp(key, "pid") == 0) {
-            dial->kronosPid = (uint32_t)strtoul(val, NULL, 0);
+            dial->kronosPid = layout_count(val);
         } else if (strcmp(key, "idx") == 0) {
-            dial->kronosIdx = (uint32_t)strtoul(val, NULL, 0);
+            dial->kronosIdx = layout_count(val);
         } else if (strcmp(key, "cc") == 0) {
-            dial->ccNumber = (uint32_t)strtoul(val, NULL, 0);
+            dial->ccNumber = layout_count(val);
         } else if (strcmp(key, "ccLsb") == 0) {
-            dial->ccLsbNumber = (uint32_t)strtoul(val, NULL, 0);
+            dial->ccLsbNumber = layout_count(val);
         } else if (strcmp(key, "nativeMax") == 0) {
-            dial->nativeMax = (uint32_t)strtoul(val, NULL, 0);
+            dial->nativeMax = layout_count(val);
         } else if (strcmp(key, "dumpOffset") == 0) {
-            dial->dumpOffset = (int32_t)strtol(val, NULL, 0);
+            dial->dumpOffset = layout_int(val);
         } else if (strcmp(key, "dumpPart") == 0) {
-            dial->dumpPart = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpPart = layout_count(val);
         } else if (strcmp(key, "dumpShift") == 0) {
-            dial->dumpShift = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpShift = layout_count_to(val, 31);
         } else if (strcmp(key, "dumpMask") == 0) {
-            dial->dumpMask = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpMask = layout_count(val);
         } else if (strcmp(key, "dumpBitOffset") == 0) {
-            dial->dumpBitOffset = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpBitOffset = layout_count(val);
         } else if (strcmp(key, "dumpBitWidth") == 0) {
-            dial->dumpBitWidth = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpBitWidth = layout_count_to(val, 16);
         } else if (strcmp(key, "dumpOffset2") == 0) {
-            dial->dumpOffset2 = (int32_t)strtol(val, NULL, 0);
+            dial->dumpOffset2 = layout_int(val);
         } else if (strcmp(key, "dumpBitOffset2") == 0) {
-            dial->dumpBitOffset2 = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpBitOffset2 = layout_count(val);
         } else if (strcmp(key, "dumpBitWidth2") == 0) {
-            dial->dumpBitWidth2 = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpBitWidth2 = layout_count_to(val, 16);
         } else if (strcmp(key, "dumpNativeMax") == 0) {
-            dial->dumpNativeMax = (uint32_t)strtoul(val, NULL, 0);
+            dial->dumpNativeMax = layout_count(val);
         } else if (strcmp(key, "dumpInvert") == 0) {
             dial->dumpInvert = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "dumpSigned") == 0) {
             dial->dumpSigned = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "col") == 0) {
-            dial->gridCol = strtod(val, NULL);
+            dial->gridCol = layout_real(val);
         } else if (strcmp(key, "row") == 0) {
-            dial->gridRow = strtod(val, NULL);
+            dial->gridRow = layout_real(val);
         } else if (strcmp(key, "noLabel") == 0) {
             dial->noLabel = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "readOnly") == 0) {
@@ -350,23 +526,29 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
             const char * colon = strchr(val, ':');
 
             if (colon) {
-                size_t idLen = (size_t)(colon - val);
+                size_t       idLen = (size_t)(colon - val);
 
                 if (idLen >= sizeof(dial->disabledUnlessDialId)) {
                     idLen = sizeof(dial->disabledUnlessDialId) - 1;
                 }
                 memcpy(dial->disabledUnlessDialId, val, idLen);
                 dial->disabledUnlessDialId[idLen] = '\0';
-                dial->disabledUnlessValue         = (uint32_t)strtoul(colon + 1, NULL, 0);
+                const char * dash  = NULL;
+
+                dial->disabledUnlessValue         = layout_count(colon + 1);
+                dash                              = strchr(colon + 1, '-');
+                dial->disabledUnlessMax           = dash ? layout_count(dash + 1) : dial->disabledUnlessValue;
             } else {
                 LOG_ERROR("panelConfig line %u: disableUnless missing ':<value>' — '%s'\n", lineNo, val);
             }
+        } else if (strcmp(key, "scale") == 0) {
+            parse_scale_uses(config, dial, val, lineNo);
         } else if (strcmp(key, "hiLoOffset") == 0) {
-            dial->hiLoOffset = (int32_t)strtol(val, NULL, 0);
+            dial->hiLoOffset = layout_int(val);
         } else if (strcmp(key, "hiLoCoarseScale") == 0) {
-            dial->hiLoCoarseScale = (uint32_t)strtoul(val, NULL, 0);
+            dial->hiLoCoarseScale = layout_count(val);
         } else if (strcmp(key, "hiLoFineScale") == 0) {
-            dial->hiLoFineScale = (uint32_t)strtoul(val, NULL, 0);
+            dial->hiLoFineScale = layout_count(val);
         } else {
             LOG_ERROR("panelConfig line %u: unknown dial attribute '%s'\n", lineNo, key);
         }
@@ -401,13 +583,13 @@ static void parse_graph_points(tPanelGraph * graph, const char * spec, uint32_t 
             bool         num = (*val == '-') || (*val == '.') || ((*val >= '0') && (*val <= '9'));
 
             if (strcmp(part, "x") == 0) {
-                point->xSegments = strtod(val, NULL);
+                point->xSegments = layout_real(val);
             } else if (strcmp(part, "t") == 0) {
                 strncpy(point->tDial, val, sizeof(point->tDial) - 1);
             } else if (strcmp(part, "X") == 0) {
                 strncpy(point->xDial, val, sizeof(point->xDial) - 1);
             } else if ((strcmp(part, "y") == 0) && num) {
-                point->yConst = strtod(val, NULL);
+                point->yConst = layout_real(val);
             } else if (strcmp(part, "y") == 0) {
                 strncpy(point->yDial, val, sizeof(point->yDial) - 1);
             } else {
@@ -434,7 +616,7 @@ static uint32_t parse_steps_fields(tStepsField * fields, const char * spec, bool
 
         if (colon) {
             *colon      = '\0';
-            field->bits = (uint32_t)strtoul(colon + 1, NULL, 0);
+            field->bits = layout_count(colon + 1);
         }
         strncpy(field->dial, part, sizeof(field->dial) - 1);
 
@@ -463,13 +645,13 @@ static void parse_steps_line(tPanelSteps * steps, char tokens[][PANEL_TOKEN_LEN]
         }
 
         if (strcmp(key, "width") == 0) {
-            steps->width = strtod(val, NULL);
+            steps->width = layout_real(val);
         } else if (strcmp(key, "height") == 0) {
-            steps->height = strtod(val, NULL);
+            steps->height = layout_real(val);
         } else if (strcmp(key, "count") == 0) {
-            steps->count = (uint32_t)strtoul(val, NULL, 0);
+            steps->count = layout_count(val);
         } else if (strcmp(key, "stride") == 0) {
-            steps->stride = (uint32_t)strtoul(val, NULL, 0);
+            steps->stride = layout_count(val);
         } else if (strcmp(key, "bits") == 0) {
             steps->bitFieldCount = parse_steps_fields(steps->bitFields, val, true, lineNo);
         } else if (strcmp(key, "bars") == 0) {
@@ -502,11 +684,11 @@ static void parse_graph_line(tPanelGraph * graph, char tokens[][PANEL_TOKEN_LEN]
         }
 
         if (strcmp(key, "width") == 0) {
-            graph->width = strtod(val, NULL);
+            graph->width = layout_real(val);
         } else if (strcmp(key, "height") == 0) {
-            graph->height = strtod(val, NULL);
+            graph->height = layout_real(val);
         } else if (strcmp(key, "segments") == 0) {
-            graph->segments = (uint32_t)strtoul(val, NULL, 0);
+            graph->segments = layout_count(val);
         } else if (strcmp(key, "readOnly") == 0) {
             graph->readOnly = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "points") == 0) {
@@ -534,9 +716,45 @@ static void parse_colour_line(tPanelSection * section, char tokens[][PANEL_TOKEN
     tPanelColour * colour = &section->colours[section->colourCount++];
 
     strncpy(colour->name, tokens[1], sizeof(colour->name) - 1);
-    colour->colour.red   = strtod(tokens[2], NULL);
-    colour->colour.green = strtod(tokens[3], NULL);
-    colour->colour.blue  = strtod(tokens[4], NULL);
+    colour->colour.red   = layout_real(tokens[2]);
+    colour->colour.green = layout_real(tokens[3]);
+    colour->colour.blue  = layout_real(tokens[4]);
+}
+
+// notes §67 of panelConfig.h: partEdit part=<n> from=<n> to=<n> [ccIn=1] send <bytes, dev, at, val, any:XX>
+static void parse_part_edit_line(tPanelConfig * config, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
+    if (config->partEditCount >= PANEL_MAX_PART_EDITS) {
+        LOG_ERROR("panelConfig line %u: too many partEdit lines (max %u)\n", lineNo, (unsigned)PANEL_MAX_PART_EDITS);
+        return;
+    }
+    uint32_t at      = config->partEditCount++;
+    bool     sending = false;
+
+    for (uint32_t t = 1; t < tokenCount; t++) {
+        const char * k       = tokens[t];
+        char         key[32] = "";
+        char         val[PANEL_TOKEN_LEN];
+
+        if (strcmp(k, "send") == 0) {
+            sending = true;
+        } else if (sending && (config->partEdits[at].sendLen < 16)) {
+            config->partEdits[at].send[config->partEdits[at].sendLen++] = (strcmp(k, "dev") == 0) ? PANEL_DUMP_DEVICE_BYTE
+                                                                          : (strcmp(k, "at") == 0) ? PANEL_DUMP_AT_BYTE
+                                                                          : (strcmp(k, "val") == 0) ? PANEL_DUMP_VALUE_BYTE
+                                                                          : (strncmp(k, "any:", 4) == 0) ? (int16_t)(PANEL_DUMP_LOOSE_BYTE | (strtoul(k + 4, NULL, 16) & 0x7F))
+                                                                          : (int16_t)strtoul(k, NULL, 16);
+        } else if (!sending && split_kv(k, key, sizeof(key), val, sizeof(val)) && (strcmp(key, "part") == 0)) {
+            config->partEdits[at].part = layout_count(val);
+        } else if (!sending && (strcmp(key, "from") == 0)) {
+            config->partEdits[at].from = layout_count(val);
+        } else if (!sending && (strcmp(key, "to") == 0)) {
+            config->partEdits[at].to = layout_count(val);
+        } else if (!sending && (strcmp(key, "ccIn") == 0)) {
+            config->partEdits[at].ccIn = (strtoul(val, NULL, 0) != 0);
+        } else {
+            LOG_ERROR("panelConfig line %u: partEdit cannot read '%s'\n", lineNo, k);
+        }
+    }
 }
 
 static void process_line(tPanelConfig * config, tPanelSection ** currentSection, double * pendingGap, const char * line, uint32_t lineNo) {
@@ -546,6 +764,11 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
     if (tokenCount == 0) {
         return; // blank line or comment-only
     }
+
+    for (uint32_t t = tokenCount; t < PANEL_MAX_TOKENS; t++) {
+        tokens[t][0] = '\0';   // a value left out reads as empty
+    }
+
     const char * keyword    = tokens[0];
 
     if (strcmp(keyword, "device") == 0) {
@@ -568,27 +791,27 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             config->manufacturerId[b] = (uint8_t)strtoul(tokens[1 + b], NULL, 0);
         }
     } else if (strcmp(keyword, "familyId") == 0) {
-        config->familyId = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->familyId = layout_count(tokens[1]);
     } else if (strcmp(keyword, "memberId") == 0) {
-        config->memberId = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->memberId = layout_count(tokens[1]);
     } else if (strcmp(keyword, "progNameLen") == 0) {
-        config->progNameLen = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->progNameLen = layout_count(tokens[1]);
     } else if (strcmp(keyword, "panelNameOffset") == 0) {
-        config->panelNameOffset = (int32_t)strtol(tokens[1], NULL, 0);
+        config->panelNameOffset = layout_int(tokens[1]);
     } else if (strcmp(keyword, "panelNameBitOffset") == 0) {
-        config->panelNameBitOffset = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->panelNameBitOffset = layout_count(tokens[1]);
     } else if (strcmp(keyword, "panelNameLen") == 0) {
-        config->panelNameLen = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->panelNameLen = layout_count(tokens[1]);
     } else if (strcmp(keyword, "presetNameOffset") == 0) {
-        config->presetNameOffset = (int32_t)strtol(tokens[1], NULL, 0);
+        config->presetNameOffset = layout_int(tokens[1]);
     } else if (strcmp(keyword, "presetNameBitOffset") == 0) {
-        config->presetNameBitOffset = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->presetNameBitOffset = layout_count(tokens[1]);
     } else if (strcmp(keyword, "presetNameLen") == 0) {
-        config->presetNameLen = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->presetNameLen = layout_count(tokens[1]);
     } else if (strcmp(keyword, "nameLineWidth") == 0) {
-        config->nameLineWidth = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->nameLineWidth = layout_count(tokens[1]);
     } else if (strcmp(keyword, "presetBankCount") == 0) {
-        config->presetBankCount = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->presetBankCount = layout_count(tokens[1]);
     } else if (strcmp(keyword, "bankSelect") == 0) {
         // notes §12
         if ((tokenCount < 4) || (config->bankCount >= PANEL_MAX_BANKS)) {
@@ -598,8 +821,8 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         tBankSelect * bank = &config->banks[config->bankCount++];
 
         strncpy(bank->name, tokens[1], sizeof(bank->name) - 1);
-        bank->msb           = (int32_t)strtol(tokens[2], NULL, 0);
-        bank->lsb           = (int32_t)strtol(tokens[3], NULL, 0);
+        bank->msb           = layout_int(tokens[2]);
+        bank->lsb           = layout_int(tokens[3]);
         bank->declaredMsb   = bank->msb;
         bank->declaredLsb   = bank->lsb;
         bank->msbDumpOffset = -1;
@@ -619,8 +842,8 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->bankMapReplySub  = (int32_t)strtol(tokens[2], NULL, 16);
 
         for (uint32_t b = 0; (b < config->bankCount) && (3 + (b * 2) + 1 < tokenCount); b++) {
-            config->banks[b].msbDumpOffset = (int32_t)strtol(tokens[3 + (b * 2)], NULL, 0);
-            config->banks[b].lsbDumpOffset = (int32_t)strtol(tokens[4 + (b * 2)], NULL, 0);
+            config->banks[b].msbDumpOffset = layout_int(tokens[3 + (b * 2)]);
+            config->banks[b].lsbDumpOffset = layout_int(tokens[4 + (b * 2)]);
         }
     } else if (strcmp(keyword, "dumpBlock") == 0) {
         // notes §14
@@ -666,19 +889,19 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             LOG_ERROR("panelConfig line %u: expected 'startupProgram <bank index> <program 0-127>'\n", lineNo);
             return;
         }
-        config->startupSlot = ((int32_t)strtol(tokens[1], NULL, 0) * 128) + (int32_t)strtol(tokens[2], NULL, 0);
+        config->startupSlot = (layout_int(tokens[1]) * 128) + layout_int(tokens[2]);
     } else if (strcmp(keyword, "programChangeTransmit") == 0) {
         if (tokenCount < 4) {
             LOG_ERROR("panelConfig line %u: expected 'programChangeTransmit <offset> <shift> <mask>'\n", lineNo);
             return;
         }
-        config->pcTransmitOffset = (int32_t)strtol(tokens[1], NULL, 0);
-        config->pcTransmitShift  = (uint32_t)strtoul(tokens[2], NULL, 0);
-        config->pcTransmitMask   = (uint32_t)strtoul(tokens[3], NULL, 0);
+        config->pcTransmitOffset = layout_int(tokens[1]);
+        config->pcTransmitShift  = layout_count_to(tokens[2], 31);
+        config->pcTransmitMask   = layout_count(tokens[3]);
     } else if (strcmp(keyword, "gridColWidth") == 0) {
-        config->gridColWidth = strtod(tokens[1], NULL);
+        config->gridColWidth = layout_real(tokens[1]);
     } else if (strcmp(keyword, "gridRowHeight") == 0) {
-        config->gridRowHeight = strtod(tokens[1], NULL);
+        config->gridRowHeight = layout_real(tokens[1]);
     } else if (strcmp(keyword, "scrollDial") == 0) {
         strncpy(config->scrollDialId, tokens[1], sizeof(config->scrollDialId) - 1);
     } else if (strcmp(keyword, "identityQuery") == 0) {
@@ -686,7 +909,7 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
     } else if (strcmp(keyword, "channelDetect") == 0) {
         config->channelFixed = (strcmp(tokens[1], "no") == 0);
     } else if (strcmp(keyword, "midiChannel") == 0) {
-        config->midiChannel = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->midiChannel = layout_count(tokens[1]);
     } else if (strcmp(keyword, "midiPort") == 0) {
         join_tokens(tokens, 1, tokenCount, config->midiPortName, sizeof(config->midiPortName));
     } else if (strcmp(keyword, "stateRequestSysEx") == 0) {
@@ -714,11 +937,11 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->bitstreamDump = (strcmp(tokens[1], "bitstream") == 0);
         config->partsDump     = (strcmp(tokens[1], "parts") == 0);
     } else if (strcmp(keyword, "dumpChecksum") == 0) {
-        config->dumpChecksumFrom = (int32_t)strtol(tokens[1], NULL, 0);   // "dumpChecksum <first byte>"
+        config->dumpChecksumFrom = layout_int(tokens[1]);   // "dumpChecksum <first byte>"
     } else if (strcmp(keyword, "dumpBankAt") == 0) {
-        config->dumpBankAt = (int32_t)strtol(tokens[1], NULL, 0);
+        config->dumpBankAt = layout_int(tokens[1]);
     } else if (strcmp(keyword, "dumpProgramAt") == 0) {
-        config->dumpProgramAt = (int32_t)strtol(tokens[1], NULL, 0);
+        config->dumpProgramAt = layout_int(tokens[1]);
     } else if (strcmp(keyword, "dumpPart") == 0) {
         // notes §65: dumpPart reply <bytes, * any> dataAt <n> length <n> send <bytes, dev = device byte>
         if (config->dumpPartCount >= PANEL_MAX_DUMP_PARTS) {
@@ -735,10 +958,10 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
                 } else if (strcmp(k, "send") == 0) {
                     mode = 2;
                 } else if ((strcmp(k, "dataAt") == 0) && (t + 1 < tokenCount)) {
-                    config->dumpParts[at].dataAt = (uint32_t)strtoul(tokens[++t], NULL, 0);
+                    config->dumpParts[at].dataAt = layout_count(tokens[++t]);
                     mode                         = 0;
                 } else if ((strcmp(k, "length") == 0) && (t + 1 < tokenCount)) {
-                    config->dumpParts[at].length = (uint32_t)strtoul(tokens[++t], NULL, 0);
+                    config->dumpParts[at].length = layout_count(tokens[++t]);
                     mode                         = 0;
                 } else if ((mode == 1) && (config->dumpParts[at].replyLen < 16)) {
                     config->dumpParts[at].reply[config->dumpParts[at].replyLen++] = (strcmp(k, "*") == 0) ? PANEL_DUMP_ANY_BYTE : (int16_t)strtoul(k, NULL, 16);
@@ -750,12 +973,16 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
                 }
             }
         }
+    } else if (strcmp(keyword, "partEdit") == 0) {
+        parse_part_edit_line(config, tokens, tokenCount, lineNo);
+    } else if (strcmp(keyword, "scale") == 0) {
+        parse_scale_line(config, tokens, tokenCount, lineNo);
     } else if (strcmp(keyword, "dumpReplyCommand") == 0) {
-        config->dumpReplyCommand = (int32_t)strtol(tokens[1], NULL, 0);
+        config->dumpReplyCommand = layout_int(tokens[1]);
     } else if (strcmp(keyword, "dumpPayloadAt") == 0) {
-        config->dumpPayloadAt = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->dumpPayloadAt = layout_count(tokens[1]);
     } else if (strcmp(keyword, "dumpBodyLength") == 0) {
-        config->dumpBodyLength = (uint32_t)strtoul(tokens[1], NULL, 0);
+        config->dumpBodyLength = layout_count(tokens[1]);
     } else if (strcmp(keyword, "supportsKorgProgramDump") == 0) {
         config->supportsKorgProgramDump = (strcmp(tokens[1], "no") != 0);
     } else if (strcmp(keyword, "productId") == 0) {
@@ -799,22 +1026,22 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         }
         tModeTab * modeTab = &config->modeTabs[config->modeTabCount++];
 
-        modeTab->mode = (uint32_t)strtoul(tokens[1], NULL, 0);
+        modeTab->mode = layout_count(tokens[1]);
         join_tokens(tokens, 2, tokenCount, modeTab->tab, sizeof(modeTab->tab));
     } else if (strcmp(keyword, "showIf") == 0) {
         if (!*currentSection || (tokenCount < 3)) {
             LOG_ERROR("panelConfig line %u: expected 'showIf <dumpOffset> <value>' inside a page\n", lineNo);
             return;
         }
-        (*currentSection)->showIfOffset = (int32_t)strtol(tokens[1], NULL, 0);
-        (*currentSection)->showIfValue  = (uint32_t)strtoul(tokens[2], NULL, 0);
+        (*currentSection)->showIfOffset = layout_int(tokens[1]);
+        (*currentSection)->showIfValue  = layout_count(tokens[2]);
     } else if (strcmp(keyword, "showIfDumpSize") == 0) {
         if (!*currentSection || (tokenCount < 3)) {
             LOG_ERROR("panelConfig line %u: expected 'showIfDumpSize <min bytes> <max bytes>' inside a page\n", lineNo);
             return;
         }
-        (*currentSection)->showIfDumpMin = (int32_t)strtol(tokens[1], NULL, 0);
-        (*currentSection)->showIfDumpMax = (int32_t)strtol(tokens[2], NULL, 0);
+        (*currentSection)->showIfDumpMin = layout_int(tokens[1]);
+        (*currentSection)->showIfDumpMax = layout_int(tokens[2]);
     } else if (strcmp(keyword, "graph") == 0) {
         if (!*currentSection) {
             LOG_ERROR("panelConfig line %u: 'graph' outside a section\n", lineNo);
@@ -833,7 +1060,7 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             return;
         }
         (*currentSection)->hasVariantParamDelta = true;
-        (*currentSection)->variantParamDelta    = (int32_t)strtol(tokens[1], NULL, 0);
+        (*currentSection)->variantParamDelta    = layout_int(tokens[1]);
     } else if (strcmp(keyword, "tabLabel") == 0) {
         if ((tokenCount < 4) || (config->tabLabelCount >= PANEL_MAX_TAB_LABELS)) {
             LOG_ERROR("panelConfig line %u: expected 'tabLabel \"<tab>\" <dumpOffset> <names>' (max %u)\n", lineNo, (unsigned)PANEL_MAX_TAB_LABELS);
@@ -843,7 +1070,7 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
 
         strncpy(tabLabel->tab, tokens[1], sizeof(tabLabel->tab) - 1);
         normalise_page_path(tabLabel->tab);
-        tabLabel->dumpOffset = (int32_t)strtol(tokens[2], NULL, 0);
+        tabLabel->dumpOffset = layout_int(tokens[2]);
         tabLabel->nameCount  = split_csv(tokens[3], tabLabel->names, PANEL_MAX_NAMES);
     } else if (strcmp(keyword, "pageVariant") == 0) {
         if ((tokenCount < 5) || (config->pageVariantCount >= PANEL_MAX_PAGE_VARIANTS)) {
@@ -856,9 +1083,9 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         strncpy(variant->base, tokens[2], sizeof(variant->base) - 1);
         normalise_page_path(variant->variant);
         normalise_page_path(variant->base);
-        variant->typDelta     = (int32_t)strtol(tokens[3], NULL, 0);
-        variant->dumpDelta    = (int32_t)strtol(tokens[4], NULL, 0);
-        variant->paramDelta   = (tokenCount > 5) ? (int32_t)strtol(tokens[5], NULL, 0) : 0;
+        variant->typDelta     = layout_int(tokens[3]);
+        variant->dumpDelta    = layout_int(tokens[4]);
+        variant->paramDelta   = (tokenCount > 5) ? layout_int(tokens[5]) : 0;
         variant->showIfOffset = -1;
     } else if (strcmp(keyword, "variantShowIf") == 0) {
         tPageVariant * variant = NULL;
@@ -882,9 +1109,9 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             LOG_ERROR("panelConfig line %u: variantShowIf names no earlier pageVariant '%s'\n", lineNo, tokens[1]);
             return;
         }
-        variant->showIfOffset  = (int32_t)strtol(tokens[2], NULL, 0);
-        variant->showIfMin     = (int32_t)strtol(tokens[3], NULL, 0);
-        variant->showIfMax     = (int32_t)strtol(tokens[4], NULL, 0);
+        variant->showIfOffset  = layout_int(tokens[2]);
+        variant->showIfMin     = layout_int(tokens[3]);
+        variant->showIfMax     = layout_int(tokens[4]);
     } else if (strcmp(keyword, "section") == 0) {
         if (!*currentSection) {
             LOG_ERROR("panelConfig line %u: 'section' with no preceding 'page'\n", lineNo);
@@ -899,18 +1126,18 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         join_tokens(tokens, 1, tokenCount, (*currentSection)->title, sizeof((*currentSection)->title));
     } else if (strcmp(keyword, "dialSize") == 0) {
         if (*currentSection) {
-            (*currentSection)->dialSize = strtod(tokens[1], NULL);
+            (*currentSection)->dialSize = layout_real(tokens[1]);
         }
     } else if (strcmp(keyword, "spacing") == 0) {
         if (*currentSection) {
-            (*currentSection)->spacing = strtod(tokens[1], NULL);
+            (*currentSection)->spacing = layout_real(tokens[1]);
         }
     } else if (strcmp(keyword, "hidden") == 0) {
         if (*currentSection) {
             (*currentSection)->hidden = true;
         }
     } else if (strcmp(keyword, "gap") == 0) {
-        *pendingGap += strtod(tokens[1], NULL);
+        *pendingGap += layout_real(tokens[1]);
     } else if (strcmp(keyword, "color") == 0) {
         if (!*currentSection) {
             LOG_ERROR("panelConfig line %u: 'color' with no preceding 'page'\n", lineNo);
@@ -942,11 +1169,23 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
 
         // notes §4
         strncpy(columnLabel->page, (*currentSection)->page, sizeof(columnLabel->page) - 1);
-        columnLabel->col = (int32_t)strtol(tokens[1], NULL, 0);
+        columnLabel->col = layout_int(tokens[1]);
         join_tokens(tokens, 2, tokenCount, columnLabel->label, sizeof(columnLabel->label));
     } else {
         LOG_ERROR("panelConfig line %u: unknown directive '%s'\n", lineNo, keyword);
     }
+}
+
+// notes §17
+static void free_panel_config(tPanelConfig * config) {
+    for (uint32_t s = 0; s < config->sectionCount; s++) {
+        for (uint32_t d = 0; d < config->sections[s].dialCount; d++) {
+            free(config->sections[s].dials[d].names);
+            free(config->sections[s].dials[d].scales);
+        }
+    }
+
+    memset(config, 0, sizeof(*config));
 }
 
 bool load_panel_config(const char * path, tPanelConfig * config) {
@@ -956,7 +1195,7 @@ bool load_panel_config(const char * path, tPanelConfig * config) {
         LOG_ERROR("panelConfig: failed to open '%s'\n", path);
         return false;
     }
-    memset(config, 0, sizeof(*config));
+    free_panel_config(config);
     config->supportsIdentity        = true;  // overridden by an explicit "identityQuery no" line
     config->supportsKorgProgramDump = true;  // overridden by an explicit "supportsKorgProgramDump no" line — see its own field comment in panelConfig.h
     config->panelNameOffset         = -1;    // overridden by an explicit "panelNameOffset" line
@@ -977,7 +1216,7 @@ bool load_panel_config(const char * path, tPanelConfig * config) {
     char            line[PANEL_LINE_LEN];
     uint32_t        lineNo         = 0;
 
-    while (fgets(line, sizeof(line), file)) {
+    while (!feof(file) && fgets(line, sizeof(line), file)) {
         lineNo++;
 
         size_t len = strlen(line);
@@ -1164,9 +1403,7 @@ bool panel_dial_needs_value_menu(const tPanelDial * dial) {
     // notes §8
     return dial
            && (dial->display == dialDisplayNames)
-           && ((dial->nameCount > 2) || dial->asMenu)
-           && (dial->ccNumber == 0)
-           && ((dial->dumpBitWidth > 0) || (dial->paramId != 0))
+           && (dial->asMenu || ((dial->nameCount > 2) && (dial->ccNumber == 0) && ((dial->dumpBitWidth > 0) || (dial->paramId != 0))))
            && !dial->asDial;
 }
 
@@ -1174,9 +1411,90 @@ bool panel_dial_is_disabled(const tPanelDial * dial, tPanelConfig * config) {
     if (!dial || (dial->disabledUnlessDialId[0] == '\0')) {
         return false;
     }
-    tPanelDial * gate = find_panel_dial_anywhere(config, dial->disabledUnlessDialId);
+    tPanelDial * gate  = find_panel_dial_anywhere(config, dial->disabledUnlessDialId);
 
-    return gate && (get_panel_dial_value(gate) != dial->disabledUnlessValue);
+    if (!gate) {
+        return false;
+    }
+    uint32_t     value = get_panel_dial_value(gate);
+
+    return (value < dial->disabledUnlessValue) || (value > dial->disabledUnlessMax);
+}
+
+bool panel_name_is_off(const char * name) {
+    return (strcasecmp(name, "Off") == 0) || (strcasecmp(name, "Rest") == 0) || (strcasecmp(name, "Bypass") == 0);
+}
+
+// ── a dial's value in its unit - panelConfig.h notes §66 ──────────────────────
+static double scale_value(const tPanelScale * scale, double v) {
+    uint32_t i     = 1;
+
+    while ((i + 1 < scale->pointCount) && (v > scale->points[i].at)) {
+        i++;
+    }
+    double   x0    = scale->points[i - 1].at;
+    double   x1    = scale->points[i].at;
+    double   y0    = scale->points[i - 1].value;
+    double   y1    = scale->points[i].value;
+    double   share = (scale->logX && (x0 > 0.0) && (v > 0.0)) ? log(v / x0) / log(x1 / x0) : (v - x0) / (x1 - x0);
+
+    return (scale->logY && ((y0 * y1) > 0.0)) ? y0 * pow(y1 / y0, share) : y0 + (share * (y1 - y0));
+}
+
+static void scale_format(const tPanelScale * scale, double value, char * out, size_t len) {
+    const char * unit   = scale->unit;
+    double       size   = fabs(value);
+    int          places = (int)scale->places;
+
+    if (strcmp(unit, "ms") == 0) {
+        bool seconds = size >= 999.5;
+
+        size   = seconds ? size / 1000.0 : size;
+        unit   = seconds ? "s" : unit;
+        places = seconds ? ((size < 9.995) ? 2 : 1) : ((size < 9.95) ? 1 : 0);
+    } else if (strcmp(unit, "Hz") == 0) {
+        bool kilo = size >= 999.5;
+
+        size   = kilo ? size / 1000.0 : size;
+        unit   = kilo ? "kHz" : unit;
+        places = kilo ? 2 : (size < 0.01) ? 4 : (size < 0.9995) ? 3 : (size < 99.995) ? 2 : 0;
+    }
+    bool         zero   = size < (0.5 * pow(10.0, -places));
+
+    snprintf(out, len, "%s%.*f %s", (zero || ((value > 0.0) && !scale->isSigned)) ? "" : (value > 0.0) ? "+" : "-", places, zero ? 0.0 : size, unit);
+}
+
+bool panel_dial_scale_text(tPanelConfig * config, const tPanelDial * dial, uint32_t value, char * out, size_t len) {
+    for (uint32_t u = 0; u < dial->scaleCount; u++) {
+        const tPanelScaleUse * use   = &dial->scales[u];
+        const tPanelScale *    scale = &config->scales[use->scale];
+        bool                   holds = true;
+
+        for (uint32_t w = 0; w < PANEL_MAX_SCALE_WHEN; w++) {
+            const tPanelDial * gate = (use->whenDial[w][0] != '\0') ? find_panel_dial_anywhere(config, use->whenDial[w]) : NULL;
+
+            holds = holds && ((gate == NULL) || (get_panel_dial_value(gate) == use->whenValue[w]));
+        }
+
+        if (!holds) {
+            continue;
+        }
+
+        for (uint32_t w = 0; w < scale->wordCount; w++) {
+            if (scale->words[w].at == value) {
+                snprintf(out, len, "%s", scale->words[w].text);
+                return true;
+            }
+        }
+
+        if (scale->pointCount < 2) {
+            return false;
+        }
+        scale_format(scale, scale_value(scale, value), out, len);
+        return true;
+    }
+
+    return false;
 }
 
 uint32_t get_panel_dial_value(const tPanelDial * dial) {
@@ -1246,6 +1564,7 @@ uint32_t scan_panel_configs(const char * dir, tPanelConfigCandidate * outCandida
         candidate->description[sizeof(candidate->description) - 1] = '\0';
     }
     closedir(dp);
+    free_panel_config(&scratch);
     return count;
 }
 

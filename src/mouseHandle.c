@@ -30,12 +30,14 @@
 #include "synthComms.h"
 #include "synthGraphics.h"
 #include "mouseHandle.h"
+#include "midiComms.h"
 #include "appMenuBar.h"
 #include "fileBrowser.h"
 #include "bankBrowser.h"
 #include "alertDialog.h"
 #include "geometry.h"    // dial_drag_pixels_for_full_range() — the shared Shift-slows-the-drag policy
 #include "inputState.h"
+#include "buttonPress.h"
 #include "panelGraph.h"
 #include "panelSteps.h"
 
@@ -85,6 +87,12 @@ static tPanelDial * gPressedToggleDial    = NULL;
 // notes §4
 static tPanelDial * gPressedValueMenuDial = NULL;
 
+void mouse_forget_dials(void) {
+    gDraggedDial          = NULL;
+    gPressedToggleDial    = NULL;
+    gPressedValueMenuDial = NULL;
+}
+
 // notes §5
 static void arm_dial_press(tPanelDial * dial, tCoord coord) {
     // notes §6
@@ -101,11 +109,15 @@ static void arm_dial_press(tPanelDial * dial, tCoord coord) {
         // Opens on RELEASE, not here — see gPressedValueMenuDial's own
         // comment above for why.
         gPressedValueMenuDial = dial;
+        synthlib_button_press(dial);   // drawn held - synthGraphics.c notes §64
+        synthlib_request_redraw();
         return;
     }
 
     if (panel_dial_is_binary(dial)) {
         gPressedToggleDial = dial;
+        synthlib_button_press(dial);
+        synthlib_request_redraw();
         return;
     }
     gDraggedDial   = dial;
@@ -128,7 +140,9 @@ static void arm_dial_press(tPanelDial * dial, tCoord coord) {
 // notes §8
 static void synth_commit_prog_name_edit(void) {
     gProgNameEdit.active = false;
+    midi_hold_layout(true);
     synth_set_program_name(gProgNameEdit.buffer);
+    midi_hold_layout(false);
 }
 
 // ── Coordinate helpers ────────────────────────────────────────────────────────
@@ -263,6 +277,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         return;   // left button only
     }
     bool pressed = (button == mouseButtonLeftDown);
+
+    if (!pressed && (synthlib_button_release() != NULL)) {
+        synthlib_request_redraw();
+    }
 
     // notes §14
     if (synthlib_popups_dispatch_click(coord, pressed ? mouseButtonLeftDown : mouseButtonLeftUp)) {

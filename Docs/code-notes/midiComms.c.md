@@ -436,3 +436,11 @@ The byte parser that used to be the body of midi_read_cb() is midi_receive_bytes
 port: the Mac's callback walks the packet list and hands each packet to it, and winmm's input callback
 (platform/windows/synthlibMidiWin.c) hands it each short message and each SysEx buffer. The parser was
 moved, not changed.
+
+## 38. `midi_hold_layout()`
+
+Incoming MIDI is handled on CoreMIDI's thread and connecting on the MIDI thread, both reading the layout, while a device
+switch replaces it on the UI thread. One lock keeps them apart: held for each packet, for the connect steps and the
+debounced dump request, and by the UI thread around the load, a dial edit, a patch step or rename and the frame's queued
+sends - an edit and an incoming dump change the same program bytes. It is not recursive and never held across midi_wait(),
+which on the Mac delivers callbacks.

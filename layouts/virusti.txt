@@ -1,0 +1,636 @@
+# Access Virus TI - generated from TiAlike's parameter tables (pages, ranges, position names, units, and the byte
+# of a Single each parameter is). Regenerate rather than edit by hand.
+#
+# Its own USB MIDI port, "Virus TI USB Plugin I/O". From Access's published SysEx: F0 00 20 33 01 <device>, then
+# 30 00 40 asks for the Single in the edit buffer, and the reply (10 00 40) is 524 bytes: pages A and B, a checksum,
+# pages C and D, a checksum. dumpOffset counts from page A's first byte, so page C starts at 257, past the checksum.
+# An edit is one parameter change, <page> 40 <number> <value>, to the edit buffer (part 40): pages A, B, C and D are
+# 70, 71, 6E and 6F. Device 10 reaches any device number. Nothing here writes to a bank. The instrument reports its
+# own knobs with the same message, or page A's as controllers, as its settings say.
+
+device          Access Virus TI
+description     Generated from TiAlike; the edit buffer, one parameter change per edit
+manufacturerId  0x00 0x20 0x33
+familyId        0x01
+memberId        0x00
+identityQuery   no
+midiChannel     1
+channelDetect   no
+midiPort        Virus TI USB Plugin
+supportsKorgProgramDump no
+dumpFormat      parts
+dumpPart reply F0 00 20 33 01 * 10 00 40 dataAt 9 length 513
+partEdit part=0 from=0 to=127 ccIn=1 send F0 00 20 33 01 any:10 70 40 at val
+partEdit part=0 from=128 to=255 send F0 00 20 33 01 any:10 71 40 at val
+partEdit part=0 from=257 to=384 send F0 00 20 33 01 any:10 6E 40 at val
+partEdit part=0 from=385 to=512 send F0 00 20 33 01 any:10 6F 40 at val
+stateRequestSysEx 0xF0 0x00 0x20 0x33 0x01 0x10 0x30 0x00 0x40 0xF7
+panelNameOffset 240
+panelNameLen    10
+
+list names1 "Sine,Triangle,Wave 3,Wave 4,Wave 5,Wave 6,Wave 7,Wave 8,Wave 9,Wave 10,Wave 11,Wave 12,Wave 13,Wave 14,Wave 15,Wave 16,Wave 17,Wave 18,Wave 19,Wave 20,Wave 21,Wave 22,Wave 23,Wave 24,Wave 25,Wave 26,Wave 27,Wave 28,Wave 29,Wave 30,Wave 31,Wave 32,Wave 33,Wave 34,Wave 35,Wave 36,Wave 37,Wave 38,Wave 39,Wave 40,Wave 41,Wave 42,Wave 43,Wave 44,Wave 45,Wave 46,Wave 47,Wave 48,Wave 49,Wave 50,Wave 51,Wave 52,Wave 53,Wave 54,Wave 55,Wave 56,Wave 57,Wave 58,Wave 59,Wave 60,Wave 61,Wave 62,Wave 63,Wave 64,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-"
+list names2 "Sine,HarmncSweep,Glass Sweep,Draw Bars,Clusters,Insine Out,Landing,Liquid Metal,Opposition,Overtunes 1,Overtunes 2,Scale Trix,Sine Rider,Sqr Series,Upsine Down,Thumbs Up,Waterphone,E-Chime,Tinkabell,Bellfizz,Bellentine,Robot Wars,Alternator,Finger Bass,Fizzybar,Flutes,HP Love,Majestix,Hotch Potch,Resynater,Smooth Rough,Sawsalito,Bells 1,Bells 2,SportReport,Metal Guru,Bat Cave,Acetate,Buzzbizz,Buzzpartout,Vanish,Overbones,Pulsechecker,Stratosfear,Sooty Sweep,Throaty,Didgitalis,Evil,Chords,FM Grit,Bellsarnie,Octavius,Eat Pulse,Sinzin,Sine System,Clip Sweep,Roughage,Waving,Pling Saw,E-Peas,Bump Sweep,Filter Sqr,Fourmant,Formantera,Sundial 1,Sundial 2,Sundial 3,Clipdial 1,Clipdial 2,Voxonix"
+list names2 "Solenoid,KlingKlang,Violator,Potassium,Pile Up,Tincanali,Sniper,Squeezy,Decomposer,Morfants,Pingvox,Adenoids,Nasal,Partialism,TableDance,Cascade,Prismism,Friction,Robotix,Whizzfizz,Spangly,Fluxbin,Fiboglide,Fibonice,Fibonasty,Penetrator,Blinder,Element 5,Bad Signs,Domina7rix,User,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-"
+list names3 "Sine,Triangle,Saw,Square,S&H,S&G,Wave 3,Wave 4,Wave 5,Wave 6,Wave 7,Wave 8,Wave 9,Wave 10,Wave 11,Wave 12,Wave 13,Wave 14,Wave 15,Wave 16,Wave 17,Wave 18,Wave 19,Wave 20,Wave 21,Wave 22,Wave 23,Wave 24,Wave 25,Wave 26,Wave 27,Wave 28,Wave 29,Wave 30,Wave 31,Wave 32,Wave 33,Wave 34,Wave 35,Wave 36,Wave 37,Wave 38,Wave 39,Wave 40,Wave 41,Wave 42,Wave 43,Wave 44,Wave 45,Wave 46,Wave 47,Wave 48,Wave 49,Wave 50,Wave 51,Wave 52,Wave 53,Wave 54,Wave 55,Wave 56,Wave 57,Wave 58,Wave 59,Wave 60,Wave 61,Wave 62,Wave 63,Wave 64"
+list names4 "Off,Patch Volume,Osc 1 Interpolation,Panorama,Transpose,Portamento,Osc 1 Shape/Index,Osc 1 Pulse Width,Osc 1 Wave Select,Osc 1 Pitch,Slot 6 Amount 3,Osc 2 Shape/Index,Osc 2 Pulse Width,Osc 2 Wave Select,Osc 2 Pitch,Osc 2 Detune,Osc 2 FM Amount,FiltEnv > Osc 2 Pitch,FiltEnv>FM/Sync,Osc 2 Interpolation,Osc Balance,Sub Osc Volume,Osc Volume,Noise Volume,Filter 1 Cutoff,Filter 2 Cutoff,Filter 1 Resonance,Filter 2 Resonance,Filter 1 Env Amount,Filter 2 Env Amount,Slot 5 Amount 2,Slot 5 Amount 3,Filter Balance,Filter Env Attack,Filter Env Decay,Filter Env Sustain,Filter Env Slope,Filter Env Release,Amp Env Attack,Amp Env Decay,Amp Env Sustain,Amp Env Slope,Amp Env Release,LFO 1 Rate,LFO 1 Contour"
+list names4 "LFO 1>Osc 1 Pitch,LFO 1>Osc 2 Pitch,LFO 1>Pulse Width,LFO 1>Resonance,LFO 1>Filter Gain,LFO 2 Rate,LFO 2 Contour,LFO 2>Shape,LFO 2>FM Amount,LFO 2>Cutoff 1,LFO 2>Cutoff 2,LFO 2>Panorama,LFO 3 Rate,LFO 3 Assign Amt,Unison Detune,Pan Spread,Unison LFO Phase,Chorus Mix,Chorus Mod Rate,Chorus Mod Depth,Chorus Delay,Chorus Feedback,Delay Send,Delay Time,Delay Feedback,Delay Mod Rate,Delay Mod Depth,Reverb Send,Osc 1 Wavetable Index,Osc 2 Wavetable Index,Slot 6 Amount 2,Slot 4 Amount 2,Slot 4 Amount 3,Filterbank Reso,Filterbank Poles,Slot 2 Amount 3,Filterbank Slope,Slot 1 Amount 1,Slot 2 Amount 1,Slot 2 Amount 2,Slot 3 Amount 1,Slot 3 Amount 2,Slot 3 Amount 3,-,Punch Intensity,Ring Modulator"
+list names4 "Noise Color,Delay Coloration,Slot 1 Amount 2,Slot 1 Amount 3,Distortion Intensity,Filterbank Freq,Osc 3 Volume,Osc 3 Pitch,Osc 3 Detune,LFO 1 Assign Amt,LFO 2 Assign Amt,Phaser Mix,Phaser Mod Rate,Phaser Mod Depth,Phaser Frequency,Phaser Feedback,-,Reverb Time,Reverb Damping,Reverb Color,Reverb PreDelay,-,Surround Balance,Arp Note Length,Arp Swing Factor,Arp Pattern,EQ Mid Gain,EQ Mid Frequency,-,Slot 4 Amount 1,Slot 5 Amount 1,Slot 6 Amount 1,Osc 1 F-Shift,Osc 2 F-Shift,Osc 1 F-Spread,Osc 2 F-Spread,Distortion Mix"
+list names5 "Off,Pitch Bend,Chan Pressure,Mod Wheel,Breath,Controller 3,Foot Pedal,Data Entry,Balance,Controller 9,Expression,Controller 12,Controller 13,Controller 14,Controller 15,Controller 16,Hold Pedal,Portamento Sw,Sost Pedal,Amp Envelope,Filter Envelope,LFO 1 bipolar,LFO 2 bipolar,LFO 3 bipolar,Velocity On,Velocity Off,Key Follow,Random,Arp Input,LFO 1 unipolar,LFO 2 unipolar,LFO 3 unipolar,1% constant,10% constant,AnaKey1 Fine,AnaKey2 Fine,AnaKey1Coarse,AnaKey2Coarse,Envelope 3,Envelope 4"
+list names6 "Off,Light,Soft,Medium,Hard,Digital,Wave Shaper,Rectifier,Bit Reducer Old,Rate Reducer Old,Low Pass,High Pass,Wide,Soft Bounce,Hard Bounce,Sine Fold,Triangle Fold,Sawtooth Fold,Rate Reducer,Bit Reducer,Mint Overdrive,Curry Overdrive,Saffron Overdrive,Onion Overdrive,Pepper Overdrive,Chili Overdrive"
+list names7 "Off,Simple Delay,Ping Pong 2:1,Ping Pong 4:3,Ping Pong 4:1,Ping Pong 8:7,Pattern 1+1,Pattern 2+1,Pattern 3+1,Pattern 4+1,Pattern 5+1,Pattern 2+3,Pattern 2+5,Pattern 3+2,Pattern 3+3,Pattern 3+4,Pattern 3+5,Pattern 4+3,Pattern 4+5,Pattern 5+2,Pattern 5+3,Pattern 5+4,Pattern 5+5"
+list names8 "Off,On,Auto,Note,Quantise 1/64,Quantise 1/32,Quantise 1/16,Quantise 1/8,Quantise 1/4,Quantise 1/2,Quantise 3/64,Quantise 3/32,Quantise 3/16,Quantise 3/8,Quantise 1/24,Quantise 1/12,Quantise 1/6,Quantise 1/3,Quantise 2/3,Quantise 3/4,Quantise 1/1"
+
+scale Osc1Semi "st" points="0:-48,16:-48,112:48,127:48" signed=1
+scale Osc2Detune "ct" points="0:0,16:0.8,33:3.3,74:11.5,77:12,80:12.6,96:20.6,112:31.6,127:49.1" signed=1 places=1
+scale Sub "dB" points="1:-52.9,10:-33,15:-29.1,22:-25,28:-22.6,35:-20,40:-18.2,48:-15.4,66:-11.8,77:-9.7,90:-7.3,104:-4.6,122:-1,127:0" logX=1 places=1 text="0:-inf dB"
+scale Osc3Volume "dB" points="1:-42.1,127:0" logX=1 places=1 text="0:-inf dB"
+scale Osc3Semi "st" points="0:-64,127:63" signed=1
+scale Osc3Detune "ct" points="0:0,16:-0.7,32:-2.9,80:-11.6,96:-18.9,112:-29.1,127:-45.4" places=1
+scale Cutoff "Hz" points="0:24.8,127:24060" logY=1
+scale EnvAmount1 "st" points="0:0,33:-16,66:-47,74:-57,124:-115,127:-120"
+scale EnvAmount12 "st" points="0:0,33:16,66:47,74:57,124:115,127:120" signed=1
+scale Volume "dB" points="1:-69.3,2:-63.2,3:-59.7,4:-57.2,5:-55.3,6:-53.7,13:-45.1,16:-41.5,24:-34.3,44:-22.2,48:-19.9,64:-15.8,127:0" places=1 text="0:-inf dB"
+scale AmpAttack "ms" points="0:0.1,12:0.3,21:1.6,22:1.8,24:2.7,29:4.2,31:4.9,32:5.5,35:7,61:67,63:79,67:112,68:124,71:158,72:175,79:317,108:3950,119:10100,120:11200,122:14900,123:17900,124:22400,126:29800,127:35800" logY=1
+scale AmpDecay "ms" points="0:0.9,3:1.5,4:1.9,5:2.1,7:3,8:3.8,10:5,11:6,12:7.5,14:10,16:15,25:33,26:35,28:43,49:126,97:1020,112:2230,127:6250" logY=1
+scale AmpSustain "dB" points="1:-47.6,10:-27.7,17:-22.9,33:-16.6,44:-13.5,48:-12.4,64:-9.6,84:-6.5,101:-4,119:-1.3,127:0" logX=1 places=1 text="0:-90.3 dB"
+scale AmpSustainTime "ms" points="0:-1.9,1:-2.6,2:-4,3:-5.7,6:-19,7:-28,9:-44,10:-52,12:-78,13:-91,22:-258,43:-2010,50:-4590,58:-15900,59:-18800,60:-22800,61:-30900,62:-52400,63:-110300,65:318100,66:151300,67:89200,68:65900,70:45900,78:13200,86:5220,107:670,115:263,116:224,119:126,121:82,122:54,126:12,127:7.6" logY=1 signed=1 text="64:Hold"
+scale FilterAttack "ms" points="0:0.1,1:3.1,2:3.6,4:5.5,5:6.2,11:17,12:22,14:29,16:44,19:56,21:67,23:79,27:112,28:124,49:364,97:2930,112:6420,127:18000" logY=1
+scale Lfo1Rate "Hz" points="0:0.0035,1:0.007,3:0.015,5:0.025,6:0.031,9:0.043,15:0.069,29:0.191,45:0.458,90:3.58,109:10.15,119:25.65,120:27.86,122:41.04,123:48.6,124:56.15,125:70.09,126:85.21,127:100" logY=1
+scale A106ChorusRate "Hz" points="0:0.0017,1:0.0035,2:0.0052,3:0.0074,5:0.013,8:0.02,15:0.035,18:0.042,27:0.083,32:0.113,46:0.241,90:1.79,109:5.08,119:12.82,120:13.93,122:20.52,123:24.3,124:28.08,125:35.05,126:42.61,127:50.16" logY=1
+scale B95LoweqGain "dB" points="0:-16,127:15.75" signed=1 places=2
+scale B45LoweqFrequency "Hz" points="0:32,127:458" logY=1
+scale B93MideqFrequency "Hz" points="0:19.69,4:19.69,124:20160,127:22230" logY=1
+scale B46HigheqFrequency "Hz" points="0:1830,127:23950" logY=1
+scale C7ReverbPredelay "ms" points="0:0,92:502" logY=1
+scale Portamento "ms" points="1:2.9,3:2.9,4:4.4,6:4.4,7:5.8,8:5.8,9:7.3,10:7.3,13:12,15:15,16:19,18:20,25:33,28:45,30:57,32:80,37:90,45:115,50:135,58:171,64:215,74:271,84:369,91:493,96:647,104:863,110:1150,112:1300,119:1660,125:2190,127:2440" logY=1 text="0:Off"
+
+page       Prog | Osc
+section    oscqosc1
+title      OSC 1
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial OscShape label="Shape" color=section max=128 display=raw dumpPart=0 dumpOffset=17 dumpMask=0x7F
+dial PulseWidth label="Width" color=section max=128 display=raw dumpPart=0 dumpOffset=18 dumpMask=0x7F
+dial Osc1Wave label="Wave" color=section max=128 names=@names1 asMenu=1 dumpPart=0 dumpOffset=19 dumpMask=0x7F disableUnless=Osc1Model:0-1
+dial Osc1Waveb label="Table" color=section max=128 names=@names2 asMenu=1 dumpPart=0 dumpOffset=19 dumpMask=0x7F disableUnless=Osc1Model:2-7
+dial Osc1Semi label="Semi" color=section max=128 display=signed displayOffset=64 scale=Osc1Semi dumpPart=0 dumpOffset=20 dumpMask=0x7F
+
+page       Prog | Osc
+section    oscqosc2
+title      OSC 2
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc2Shape label="Shape" color=section max=128 display=raw dumpPart=0 dumpOffset=22 dumpMask=0x7F
+dial Osc2Width label="Width" color=section max=128 display=raw dumpPart=0 dumpOffset=23 dumpMask=0x7F
+dial Osc2Wave label="Wave" color=section max=128 names=@names1 asMenu=1 dumpPart=0 dumpOffset=24 dumpMask=0x7F disableUnless=Osc2Model:0-1
+dial Osc2Waveb label="Table" color=section max=128 names=@names2 asMenu=1 dumpPart=0 dumpOffset=24 dumpMask=0x7F disableUnless=Osc2Model:2-7
+dial Osc2Semi label="Semi" color=section max=128 display=signed displayOffset=64 scale=Osc1Semi dumpPart=0 dumpOffset=25 dumpMask=0x7F
+dial Osc2Detune label="Detune" color=section max=128 display=raw scale=Osc2Detune dumpPart=0 dumpOffset=26 dumpMask=0x7F
+dial Fm label="FM" color=section max=128 display=raw dumpPart=0 dumpOffset=27 dumpMask=0x7F
+dial Sync label="Sync" color=section max=2 names="OFF,ON" dumpPart=0 dumpOffset=28 dumpMask=0x7F
+
+page       Prog | Osc
+section    oscqmix
+title      MIX
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial OscBalance label="Balance" color=section max=128 display=raw dumpPart=0 dumpOffset=33 dumpMask=0x7F
+dial OscVolume label="Volume" color=section max=128 display=raw dumpPart=0 dumpOffset=36 dumpMask=0x7F
+dial Sub label="Sub" color=section max=128 display=raw scale=Sub dumpPart=0 dumpOffset=34 dumpMask=0x7F
+dial SubShape label="Shape" color=section max=2 names="SQUARE,TRI" dumpPart=0 dumpOffset=35 dumpMask=0x7F
+dial Noise label="Noise" color=section max=128 display=raw scale=Sub dumpPart=0 dumpOffset=37 dumpMask=0x7F
+dial NoiseColor label="Color" color=section max=128 display=raw dumpPart=0 dumpOffset=39 dumpMask=0x7F
+dial Ring label="Ring" color=section max=128 display=raw scale=Sub dumpPart=0 dumpOffset=50 dumpMask=0x7F
+dial Punch label="Punch" color=section max=128 display=raw dumpPart=0 dumpOffset=164 dumpMask=0x7F
+
+page       Prog | Osc
+section    oscqosc3
+title      OSC 3
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc3Mode label="Mode" color=section max=68 display=raw dumpPart=0 dumpOffset=169 dumpMask=0x7F
+dial Osc3Volume label="Volume" color=section max=128 display=raw scale=Osc3Volume dumpPart=0 dumpOffset=170 dumpMask=0x7F
+dial Osc3Semi label="Semi" color=section max=128 display=signed displayOffset=64 scale=Osc3Semi dumpPart=0 dumpOffset=171 dumpMask=0x7F
+dial Osc3Detune label="Detune" color=section max=128 display=raw scale=Osc3Detune dumpPart=0 dumpOffset=172 dumpMask=0x7F
+
+page       Prog | Osc
+section    oscqmodel
+title      MODEL
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc1Model label="Osc 1" color=section max=8 names="CLASSIC,HYPER,WAVE,PWM,GRAIN,GRAIN+,FORMANT,FORM+" asMenu=1 dumpPart=0 dumpOffset=287 dumpMask=0x7F
+dial Osc2Model label="Osc 2" color=section max=8 names="CLASSIC,HYPER,WAVE,PWM,GRAIN,GRAIN+,FORMANT,FORM+" asMenu=1 dumpPart=0 dumpOffset=292 dumpMask=0x7F
+
+page       Prog | Osc
+section    oscqkeyandmod
+title      KEY AND MOD
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc1Keyfollow label="Key 1" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=21 dumpMask=0x7F
+dial Osc2Keyfollow label="Key 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=31 dumpMask=0x7F
+dial Osc2FiltEnvAmt label="2 Env" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=29 dumpMask=0x7F
+dial FmFiltEnvAmt label="FM Env" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=30 dumpMask=0x7F
+dial OscFmMode label="FM Mode" color=section max=7 names="Pos Triangle,Triangle,Wave,Noise,In L,In L+R,In R" asMenu=1 dumpPart=0 dumpOffset=162 dumpMask=0x7F
+dial OscInitPhase label="Phase" color=section max=128 display=raw dumpPart=0 dumpOffset=163 dumpMask=0x7F
+
+page       Prog | Tables
+section    tablesqosc1table
+title      OSC 1 TABLE
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc1WavetableSync label="Sync" color=section max=128 display=raw dumpPart=0 dumpOffset=294 dumpMask=0x7F
+dial Osc1WavetableFormants label="Formant" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=299 dumpMask=0x7F
+dial Osc1WavetableInternal label="Detune" color=section max=128 display=raw dumpPart=0 dumpOffset=300 dumpMask=0x7F
+dial Osc1WavetableInterpol label="Smooth" color=section max=128 display=raw dumpPart=0 dumpOffset=301 dumpMask=0x7F
+
+page       Prog | Tables
+section    tablesqosc2table
+title      OSC 2 TABLE
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial Osc2WavetableSync label="Sync" color=section max=128 display=raw dumpPart=0 dumpOffset=314 dumpMask=0x7F
+dial Osc2WavetableFormants label="Formant" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=319 dumpMask=0x7F
+dial Osc2WavetableInternal label="Detune" color=section max=128 display=raw dumpPart=0 dumpOffset=320 dumpMask=0x7F
+dial Osc2WavetableInterpol label="Smooth" color=section max=128 display=raw dumpPart=0 dumpOffset=321 dumpMask=0x7F
+
+page       Prog | Filter
+section    filterqfilter1
+title      FILTER 1
+dialSize   40
+spacing    50
+color      section 0.90 0.55 0.20
+dial Cutoff label="Cutoff" color=section max=128 display=raw scale=Cutoff dumpPart=0 dumpOffset=40 dumpMask=0x7F
+dial Resonance label="Reso" color=section max=128 display=raw dumpPart=0 dumpOffset=42 dumpMask=0x7F
+dial FilterMode label="Mode" color=section max=8 names="LP,HP,BP,BS,A1,A2,A3,A4" asMenu=1 dumpPart=0 dumpOffset=51 dumpMask=0x7F
+dial Saturation label="Sat" color=section max=15 names="OFF,LIGHT,SOFT,MIDDLE,HARD,DIGITAL,SHAPER,RECT,BITS,RATE,RATE+,LOW,LOW+,HIGH,HIGH+" asMenu=1 dumpPart=0 dumpOffset=49 dumpMask=0x7F
+
+page       Prog | Filter
+section    filterqfilter2
+title      FILTER 2
+dialSize   40
+spacing    50
+color      section 0.90 0.55 0.20
+dial Cutoff2 label="Cutoff" color=section max=128 display=raw scale=Cutoff@FilterLink:0 dumpPart=0 dumpOffset=41 dumpMask=0x7F
+dial Resonance2 label="Reso" color=section max=128 display=raw dumpPart=0 dumpOffset=43 dumpMask=0x7F
+dial Filter2Mode label="Mode" color=section max=4 names="LP,HP,BP,BS" asMenu=1 dumpPart=0 dumpOffset=52 dumpMask=0x7F
+
+page       Prog | Filter
+section    filterqrouting
+title      ROUTING
+dialSize   40
+spacing    50
+color      section 0.90 0.55 0.20
+dial Routing label="Route" color=section max=4 names="SER4,SER6,PAR4,SPLIT" asMenu=1 dumpPart=0 dumpOffset=53 dumpMask=0x03
+dial Balance label="Balance" color=section max=128 display=raw dumpPart=0 dumpOffset=48 dumpMask=0x7F
+dial FilterLink label="Link" color=section max=2 names="OFF,ON" dumpPart=0 dumpOffset=160 dumpMask=0x7F
+
+page       Prog | Filter
+section    filterqmod
+title      MOD
+dialSize   40
+spacing    50
+color      section 0.90 0.55 0.20
+dial EnvAmount1 label="Env 1" color=section max=128 display=raw scale=EnvAmount1@Filter1EnvPolarity:0,EnvAmount12@Filter1EnvPolarity:1 dumpPart=0 dumpOffset=44 dumpMask=0x7F
+dial EnvAmount2 label="Env 2" color=section max=128 display=raw scale=EnvAmount1@Filter2EnvPolarity:0,EnvAmount12@Filter2EnvPolarity:1 dumpPart=0 dumpOffset=45 dumpMask=0x7F
+dial Key1 label="Key 1" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=46 dumpMask=0x7F
+dial Key2 label="Key 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=47 dumpMask=0x7F
+
+page       Prog | Filter
+section    filterqenvelope
+title      ENVELOPE
+dialSize   40
+spacing    50
+color      section 0.90 0.55 0.20
+dial Filter1EnvPolarity label="Env 1" color=section max=2 names="Negative,Positive" dumpPart=0 dumpOffset=158 dumpMask=0x7F
+dial Filter2EnvPolarity label="Env 2" color=section max=2 names="Negative,Positive" dumpPart=0 dumpOffset=159 dumpMask=0x7F
+dial FilterKeytrackBase label="Key Base" color=section max=128 display=raw dumpPart=0 dumpOffset=161 dumpMask=0x7F
+
+page       Prog | Amp
+section    ampqoutput
+title      OUTPUT
+dialSize   40
+spacing    50
+dial Volume label="Volume" color=output max=128 display=raw scale=Volume dumpPart=0 dumpOffset=91 dumpMask=0x7F
+
+page       Prog | Amp
+section    ampqvelocity
+title      VELOCITY
+dialSize   40
+spacing    50
+dial Osc1ShapeVelocity label="Shape 1" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=175 dumpMask=0x7F
+dial Osc2ShapeVelocity label="Shape 2" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=176 dumpMask=0x7F
+dial PulsewidthVelocity label="PW" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=177 dumpMask=0x7F
+dial FmAmountVelocity label="FM" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=178 dumpMask=0x7F
+dial Flt1EnvamtVelocity label="Env 1" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=182 dumpMask=0x7F
+dial Flt2EnvamtVelocity label="Env 2" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=183 dumpMask=0x7F
+dial Resonance1Velocity label="Reso 1" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=184 dumpMask=0x7F
+dial Resonance2Velocity label="Reso 2" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=185 dumpMask=0x7F
+dial AmpVelocity label="Amp" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=188 dumpMask=0x7F
+dial PanoramaVelocity label="Pan" color=control max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=189 dumpMask=0x7F
+
+page       Prog | Env 1-2
+section    env12qampenvg
+title      AMP ENV
+color      line 0.85 0.75 0.25
+graph width=480 height=80 segments=4 points="x=0,y=0;t=AmpAttack,y=1;t=AmpDecay,y=AmpSustain;x=3,y=AmpSustain;t=AmpRelease,y=0"
+
+page       Prog | Env 1-2
+section    env12qampenv
+dialSize   40
+spacing    50
+color      section 0.85 0.75 0.25
+dial AmpAttack label="Attack" color=section max=128 display=raw scale=AmpAttack dumpPart=0 dumpOffset=59 dumpMask=0x7F
+dial AmpDecay label="Decay" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=60 dumpMask=0x7F
+dial AmpSustain label="Sustain" color=section max=128 display=raw scale=AmpSustain dumpPart=0 dumpOffset=61 dumpMask=0x7F
+dial AmpSustainTime label="Time" color=section max=128 display=signed displayOffset=64 scale=AmpSustainTime dumpPart=0 dumpOffset=62 dumpMask=0x7F
+dial AmpRelease label="Release" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=63 dumpMask=0x7F
+
+page       Prog | Env 1-2
+section    env12qfilterenvg
+title      FILTER ENV
+color      line 0.85 0.75 0.25
+graph width=480 height=80 segments=4 points="x=0,y=0;t=FilterAttack,y=1;t=FilterDecay,y=FilterSustain;x=3,y=FilterSustain;t=FilterRelease,y=0"
+
+page       Prog | Env 1-2
+section    env12qfilterenv
+dialSize   40
+spacing    50
+color      section 0.85 0.75 0.25
+dial FilterAttack label="Attack" color=section max=128 display=raw scale=FilterAttack dumpPart=0 dumpOffset=54 dumpMask=0x7F
+dial FilterDecay label="Decay" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=55 dumpMask=0x7F
+dial FilterSustain label="Sustain" color=section max=128 display=raw dumpPart=0 dumpOffset=56 dumpMask=0x7F
+dial FilterSustainTime label="Time" color=section max=128 display=signed displayOffset=64 scale=AmpSustainTime dumpPart=0 dumpOffset=57 dumpMask=0x7F
+dial FilterRelease label="Release" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=58 dumpMask=0x7F
+dial EnvAmount1b label="Filt 1" color=section max=128 display=raw scale=EnvAmount1@Filter1EnvPolarity:0,EnvAmount12@Filter1EnvPolarity:1 dumpPart=0 dumpOffset=44 dumpMask=0x7F
+dial EnvAmount2b label="Filt 2" color=section max=128 display=raw scale=EnvAmount1@Filter2EnvPolarity:0,EnvAmount12@Filter2EnvPolarity:1 dumpPart=0 dumpOffset=45 dumpMask=0x7F
+dial Osc2FiltEnvAmtb label="Osc 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=29 dumpMask=0x7F
+dial FmFiltEnvAmtb label="FM" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=30 dumpMask=0x7F
+
+page       Prog | Env 3-4
+section    env34qenv3g
+title      ENV 3
+color      line 0.85 0.75 0.25
+graph width=480 height=80 segments=4 points="x=0,y=0;t=Env3Attack,y=1;t=Env3Decay,y=Env3Sustain;x=3,y=Env3Sustain;t=Env3Release,y=0"
+
+page       Prog | Env 3-4
+section    env34qenv3
+dialSize   40
+spacing    50
+color      section 0.85 0.75 0.25
+dial Env3Attack label="Attack" color=section max=128 display=raw scale=FilterAttack dumpPart=0 dumpOffset=337 dumpMask=0x7F
+dial Env3Decay label="Decay" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=338 dumpMask=0x7F
+dial Env3Sustain label="Sustain" color=section max=128 display=raw dumpPart=0 dumpOffset=339 dumpMask=0x7F
+dial Env3SustainTime label="Time" color=section max=128 display=signed displayOffset=64 scale=AmpSustainTime dumpPart=0 dumpOffset=340 dumpMask=0x7F
+dial Env3Release label="Release" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=341 dumpMask=0x7F
+
+page       Prog | Env 3-4
+section    env34qenv4g
+title      ENV 4
+color      line 0.85 0.75 0.25
+graph width=480 height=80 segments=4 points="x=0,y=0;t=Env4Attack,y=1;t=Env4Decay,y=Env4Sustain;x=3,y=Env4Sustain;t=Env4Release,y=0"
+
+page       Prog | Env 3-4
+section    env34qenv4
+dialSize   40
+spacing    50
+color      section 0.85 0.75 0.25
+dial Env4Attack label="Attack" color=section max=128 display=raw scale=FilterAttack dumpPart=0 dumpOffset=342 dumpMask=0x7F
+dial Env4Decay label="Decay" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=343 dumpMask=0x7F
+dial Env4Sustain label="Sustain" color=section max=128 display=raw dumpPart=0 dumpOffset=344 dumpMask=0x7F
+dial Env4SustainTime label="Time" color=section max=128 display=signed displayOffset=64 scale=AmpSustainTime dumpPart=0 dumpOffset=345 dumpMask=0x7F
+dial Env4Release label="Release" color=section max=128 display=raw scale=AmpDecay dumpPart=0 dumpOffset=346 dumpMask=0x7F
+
+page       Prog | LFO
+section    lfoqlfo1
+title      LFO 1
+dialSize   40
+spacing    50
+color      section 0.45 0.75 0.45
+dial Lfo1Rate label="Rate" color=section max=128 display=raw scale=Lfo1Rate@Lfo1Clock:0 dumpPart=0 dumpOffset=67 dumpMask=0x7F
+dial Lfo1Shape label="Shape" color=section max=68 names=@names3 asMenu=1 dumpPart=0 dumpOffset=68 dumpMask=0x7F
+dial Lfo1Pitch label="Pitch" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=74 dumpMask=0x7F
+dial Lfo1EnvMode label="Env Mode" color=section max=2 names="OFF,ON" dumpPart=0 dumpOffset=69 dumpMask=0x7F
+dial Lfo1Mode label="Mode" color=section max=2 names="Poly,Mono" dumpPart=0 dumpOffset=70 dumpMask=0x7F
+dial Lfo1Symmetry label="Symmetry" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=71 dumpMask=0x7F
+dial Lfo1Keyfollow label="Key" color=section max=128 display=raw dumpPart=0 dumpOffset=72 dumpMask=0x7F
+dial Lfo1Keytrigger label="Trigger" color=section max=128 display=raw dumpPart=0 dumpOffset=73 dumpMask=0x7F
+dial Lfo1Clock label="Clock" color=section max=22 names="Off,1/64,1/32,1/16,1/8,1/4,1/2,3/64,3/32,3/16,3/8,1/24,1/12,1/6,1/3,2/3,3/4,1/1,2/1,4/1,8/1,16/1" asMenu=1 dumpPart=0 dumpOffset=146 dumpMask=0x7F
+dial Osc2Lfo1Amount label="Osc 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=75 dumpMask=0x7F
+dial PwLfo1Amount label="PW" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=76 dumpMask=0x7F
+dial ResoLfo1Amount label="Reso" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=77 dumpMask=0x7F
+dial FiltgainLfo1Amount label="Gain" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=78 dumpMask=0x7F
+
+page       Prog | LFO
+section    lfoqlfo2
+title      LFO 2
+dialSize   40
+spacing    50
+color      section 0.45 0.75 0.45
+dial Lfo2Rate label="Rate" color=section max=128 display=raw scale=Lfo1Rate@Lfo2Clock:0 dumpPart=0 dumpOffset=79 dumpMask=0x7F
+dial Lfo2Shape label="Shape" color=section max=68 names=@names3 asMenu=1 dumpPart=0 dumpOffset=80 dumpMask=0x7F
+dial Lfo2Cutoff label="Cutoff" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=88 dumpMask=0x7F
+dial Lfo2EnvMode label="Env Mode" color=section max=2 names="OFF,ON" dumpPart=0 dumpOffset=81 dumpMask=0x7F
+dial Lfo2Mode label="Mode" color=section max=2 names="Poly,Mono" dumpPart=0 dumpOffset=82 dumpMask=0x7F
+dial Lfo2Symmetry label="Symmetry" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=83 dumpMask=0x7F
+dial Lfo2Keyfollow label="Key" color=section max=128 display=raw dumpPart=0 dumpOffset=84 dumpMask=0x7F
+dial Lfo2Keytrigger label="Trigger" color=section max=128 display=raw dumpPart=0 dumpOffset=85 dumpMask=0x7F
+dial Lfo2Clock label="Clock" color=section max=22 names="Off,1/64,1/32,1/16,1/8,1/4,1/2,3/64,3/32,3/16,3/8,1/24,1/12,1/6,1/3,2/3,3/4,1/1,2/1,4/1,8/1,16/1" asMenu=1 dumpPart=0 dumpOffset=147 dumpMask=0x7F
+dial ShapeLfo2Amount label="Shape" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=86 dumpMask=0x7F
+dial FmLfo2Amount label="FM" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=87 dumpMask=0x7F
+dial Cutoff2Lfo2Amount label="Cutoff 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=89 dumpMask=0x7F
+dial PanLfo2Amount label="Pan" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=90 dumpMask=0x7F
+
+page       Prog | LFO
+section    lfoqlfo3
+title      LFO 3
+dialSize   40
+spacing    50
+color      section 0.45 0.75 0.45
+dial Lfo3Rate label="Rate" color=section max=128 display=raw scale=Lfo1Rate@Lfo3Clock:0 dumpPart=0 dumpOffset=135 dumpMask=0x7F
+dial Lfo3Shape label="Shape" color=section max=68 names=@names3 asMenu=1 dumpPart=0 dumpOffset=136 dumpMask=0x7F
+dial Lfo3Amount label="Amount" color=section max=128 display=raw dumpPart=0 dumpOffset=140 dumpMask=0x7F
+dial Lfo3Fade label="Fade" color=section max=128 display=raw dumpPart=0 dumpOffset=141 dumpMask=0x7F
+dial Lfo3Mode label="Mode" color=section max=2 names="Poly,Mono" dumpPart=0 dumpOffset=137 dumpMask=0x7F
+dial Lfo3Keyfollow label="Key" color=section max=128 display=raw dumpPart=0 dumpOffset=138 dumpMask=0x7F
+dial Lfo3Destination label="Dest" color=section max=7 names="Osc 1 Pitch,Osc 1+2 Pitch,Osc 2 Pitch,Osc 1 Pulse Width,Osc 1+2 Pulse Width,Osc 2 Pulse Width,Sync Phase" asMenu=1 dumpPart=0 dumpOffset=139 dumpMask=0x7F
+dial Lfo3Clock label="Clock" color=section max=22 names="Off,1/64,1/32,1/16,1/8,1/4,1/2,3/64,3/32,3/16,3/8,1/24,1/12,1/6,1/3,2/3,3/4,1/1,2/1,4/1,8/1,16/1" asMenu=1 dumpPart=0 dumpOffset=149 dumpMask=0x7F
+
+page       Prog | LFO
+section    lfoqlfoassign
+title      LFO ASSIGN
+dialSize   40
+spacing    50
+color      section 0.45 0.75 0.45
+dial Lfo1AssignDest label="1 Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=207 dumpMask=0x7F
+dial Lfo1AssignAmount label="1 Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=208 dumpMask=0x7F
+dial Lfo2AssignDest label="2 Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=209 dumpMask=0x7F
+dial Lfo2AssignAmount label="2 Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=210 dumpMask=0x7F
+
+page       Prog | Mod 1-3
+section    mod13qslot1
+title      SLOT 1
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod1Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=192 dumpMask=0x7F
+dial Mod1Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=193 dumpMask=0x7F
+dial Mod1Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=194 dumpMask=0x7F
+dial Assign1Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=347 dumpMask=0x7F
+dial Assign1Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=348 dumpMask=0x7F
+dial Assign1Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=349 dumpMask=0x7F
+dial Assign1Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=350 dumpMask=0x7F
+
+page       Prog | Mod 1-3
+section    mod13qslot2
+title      SLOT 2
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod2Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=195 dumpMask=0x7F
+dial Mod2Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=196 dumpMask=0x7F
+dial Mod2Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=197 dumpMask=0x7F
+dial Assign2Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=198 dumpMask=0x7F
+dial Assign2Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=199 dumpMask=0x7F
+dial Assign2Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=351 dumpMask=0x7F
+dial Assign2Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=352 dumpMask=0x7F
+
+page       Prog | Mod 1-3
+section    mod13qslot3
+title      SLOT 3
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod3Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=200 dumpMask=0x7F
+dial Mod3Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=201 dumpMask=0x7F
+dial Mod3Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=202 dumpMask=0x7F
+dial Assign3Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=203 dumpMask=0x7F
+dial Assign3Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=204 dumpMask=0x7F
+dial Assign3Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=205 dumpMask=0x7F
+dial Assign3Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=206 dumpMask=0x7F
+
+page       Prog | Mod 4-6
+section    mod46qslot4
+title      SLOT 4
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod4Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=231 dumpMask=0x7F
+dial Mod4Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=232 dumpMask=0x7F
+dial Mod4Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=233 dumpMask=0x7F
+dial Assign4Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=353 dumpMask=0x7F
+dial Assign4Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=354 dumpMask=0x7F
+dial Assign4Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=355 dumpMask=0x7F
+dial Assign4Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=356 dumpMask=0x7F
+
+page       Prog | Mod 4-6
+section    mod46qslot5
+title      SLOT 5
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod5Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=234 dumpMask=0x7F
+dial Mod5Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=235 dumpMask=0x7F
+dial Mod5Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=236 dumpMask=0x7F
+dial Assign5Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=357 dumpMask=0x7F
+dial Assign5Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=358 dumpMask=0x7F
+dial Assign5Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=359 dumpMask=0x7F
+dial Assign5Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=360 dumpMask=0x7F
+
+page       Prog | Mod 4-6
+section    mod46qslot6
+title      SLOT 6
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial Mod6Source label="Source" color=section max=40 names=@names5 asMenu=1 dumpPart=0 dumpOffset=237 dumpMask=0x7F
+dial Mod6Dest label="Dest" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=238 dumpMask=0x7F
+dial Mod6Amount label="Amount" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=239 dumpMask=0x7F
+dial Assign6Destination2 label="Dest 2" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=361 dumpMask=0x7F
+dial Assign6Amount2 label="Amt 2" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=362 dumpMask=0x7F
+dial Assign6Destination3 label="Dest 3" color=section max=128 names=@names4 asMenu=1 dumpPart=0 dumpOffset=363 dumpMask=0x7F
+dial Assign6Amount3 label="Amt 3" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=364 dumpMask=0x7F
+
+page       Prog | Drive
+section    driveqdistortion
+title      DISTORTION
+dialSize   40
+spacing    50
+color      section 0.85 0.35 0.30
+dial DistortionCurve label="Curve" color=section max=26 names=@names6 asMenu=1 dumpPart=0 dumpOffset=228 dumpMask=0x7F
+dial DistortionIntensity label="Amount" color=section max=128 display=raw dumpPart=0 dumpOffset=229 dumpMask=0x7F
+dial PatchDistortionTreble label="Treble" color=section max=128 display=raw dumpPart=0 dumpOffset=327 dumpMask=0x7F
+dial PatchDistortionHighCu label="High Cut" color=section max=128 display=raw dumpPart=0 dumpOffset=328 dumpMask=0x7F
+dial PatchDistortionMix label="Mix" color=section max=128 display=raw dumpPart=0 dumpOffset=329 dumpMask=0x7F
+dial PatchDistortionQualit label="Quality" color=section max=128 display=raw dumpPart=0 dumpOffset=330 dumpMask=0x7F
+dial PatchDistortionTone12 label="Tone" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=331 dumpMask=0x7F
+
+page       Prog | Drive
+section    driveqcharacter
+title      CHARACTER
+dialSize   40
+spacing    50
+color      section 0.85 0.35 0.30
+dial CharacterType label="Type" color=section max=9 names="Analog Boost,Vintage 1,Vintage 2,Vintage 3,Pad Opener,Lead Enhancer,Bass Enhancer,Stereo Widener,Speaker Cabinet" asMenu=1 dumpPart=0 dumpOffset=283 dumpMask=0x7F
+dial BassIntensity label="Amount" color=section max=128 display=raw dumpPart=0 dumpOffset=225 dumpMask=0x7F
+dial BassTune label="Tune" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=226 dumpMask=0x7F
+
+page       Prog | Drive
+section    driveqfilterbank
+title      FILTERBANK
+dialSize   40
+spacing    50
+color      section 0.85 0.35 0.30
+dial FilterBankType label="Type" color=section max=12 names="Off,Ring Modulator,Frequency Shifter,Vowel Filter,Comb Filter,1 Pole XFade,2 Pole XFade,4 Pole XFade,6 Pole XFade,LP VariSlope,HP VariSlope,BP VariSlope" asMenu=1 dumpPart=0 dumpOffset=276 dumpMask=0x7F
+dial FilterBankMix label="Mix" color=section max=128 display=raw dumpPart=0 dumpOffset=277 dumpMask=0x7F
+dial FilterBankCombFrequen label="Freq" color=section max=97 display=raw dumpPart=0 dumpOffset=278 dumpMask=0x7F
+dial FilterBankStereoPhase label="Stereo" color=section max=128 display=raw dumpPart=0 dumpOffset=279 dumpMask=0x7F
+dial FilterBankFilterType label="Shape L" color=section max=128 display=raw dumpPart=0 dumpOffset=280 dumpMask=0x7F
+dial FilterBankShapeR label="Shape R" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=281 dumpMask=0x7F
+dial FilterBankResonance label="Reso" color=section max=128 display=raw dumpPart=0 dumpOffset=282 dumpMask=0x7F
+
+page       Prog | Mod FX
+section    modfxqchorus
+title      CHORUS
+dialSize   40
+spacing    50
+color      section 0.35 0.75 0.75
+dial ChorusType label="Type" color=section max=7 names="Off,Classic,Vintage,Hyper Chorus,Air Chorus,Vibrato,Rotary Speaker" asMenu=1 dumpPart=0 dumpOffset=103 dumpMask=0x7F
+dial ChorusMix2 label="Mix 2" color=section max=128 display=raw dumpPart=0 dumpOffset=104 dumpMask=0x7F
+dial ChorusMix label="Mix" color=section max=128 display=raw dumpPart=0 dumpOffset=105 dumpMask=0x7F
+dial ChorusRate label="Rate" color=section max=128 display=raw scale=A106ChorusRate dumpPart=0 dumpOffset=106 dumpMask=0x7F
+dial ChorusDistance label="Distance" color=section max=128 display=raw dumpPart=0 dumpOffset=107 dumpMask=0x7F
+dial ChorusAmount label="Depth" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=108 dumpMask=0x7F
+dial ChorusFeedback label="Feedback" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=109 dumpMask=0x7F
+dial ChorusLfoShape label="LFO" color=section max=6 names="Sine,Triangle,Saw,Square,S&H,S&G" asMenu=1 dumpPart=0 dumpOffset=110 dumpMask=0x7F
+dial ChorusXOver label="X Over" color=section max=128 display=raw dumpPart=0 dumpOffset=111 dumpMask=0x7F
+
+page       Prog | Mod FX
+section    modfxqphaser
+title      PHASER
+dialSize   40
+spacing    50
+color      section 0.35 0.75 0.75
+dial PhaserMode label="Stages" color=section max=6 names="1 Stage,2 Stages,3 Stages,4 Stages,5 Stages,6 Stages" asMenu=1 dumpPart=0 dumpOffset=212 dumpMask=0x7F
+dial PhaserMix label="Mix" color=section max=128 display=raw dumpPart=0 dumpOffset=213 dumpMask=0x7F
+dial PhaserRate label="Rate" color=section max=128 display=raw scale=A106ChorusRate dumpPart=0 dumpOffset=214 dumpMask=0x7F
+dial PhaserDepth label="Depth" color=section max=128 display=raw dumpPart=0 dumpOffset=215 dumpMask=0x7F
+dial PhaserFrequency label="Freq" color=section max=128 display=raw dumpPart=0 dumpOffset=216 dumpMask=0x7F
+dial PhaserFeedback label="Feedback" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=217 dumpMask=0x7F
+dial PhaserSpread label="Spread" color=section max=128 display=raw dumpPart=0 dumpOffset=218 dumpMask=0x7F
+
+page       Prog | Mod FX
+section    modfxqeq
+title      EQ
+dialSize   40
+spacing    50
+color      section 0.35 0.75 0.75
+dial LoweqGain label="Low" color=section max=128 display=signed displayOffset=64 scale=B95LoweqGain dumpPart=0 dumpOffset=223 dumpMask=0x7F
+dial LoweqFrequency label="Low Hz" color=section max=128 display=raw scale=B45LoweqFrequency dumpPart=0 dumpOffset=173 dumpMask=0x7F
+dial MideqGain label="Mid" color=section max=128 display=signed displayOffset=64 scale=B95LoweqGain dumpPart=0 dumpOffset=220 dumpMask=0x7F
+dial MideqFrequency label="Mid Hz" color=section max=128 display=raw scale=B93MideqFrequency dumpPart=0 dumpOffset=221 dumpMask=0x7F
+dial MideqQFactor label="Mid Q" color=section max=128 display=raw dumpPart=0 dumpOffset=222 dumpMask=0x7F
+dial HigheqGain label="High" color=section max=128 display=signed displayOffset=64 scale=B95LoweqGain dumpPart=0 dumpOffset=224 dumpMask=0x7F
+dial HigheqFrequency label="High Hz" color=section max=128 display=raw scale=B46HigheqFrequency dumpPart=0 dumpOffset=174 dumpMask=0x7F
+
+page       Prog | Effects
+section    effectsqdelay
+title      DELAY
+dialSize   40
+spacing    50
+color      section 0.70 0.60 0.90
+dial DelayMode label="Mode" color=section max=23 names=@names7 asMenu=1 dumpPart=0 dumpOffset=112 dumpMask=0x7F
+dial DelaySend label="Send" color=section max=128 display=raw dumpPart=0 dumpOffset=113 dumpMask=0x7F
+dial DelayTapeDelayTime label="Time" color=section max=128 display=raw dumpPart=0 dumpOffset=114 dumpMask=0x7F
+dial DelayFeedback label="Feedback" color=section max=128 display=raw dumpPart=0 dumpOffset=115 dumpMask=0x7F
+dial DlyRateRevDecay label="Rate" color=section max=128 display=raw scale=A106ChorusRate dumpPart=0 dumpOffset=116 dumpMask=0x7F
+dial DlyDepth label="Depth" color=section max=128 display=raw dumpPart=0 dumpOffset=117 dumpMask=0x7F
+dial DelayLfoShape label="LFO" color=section max=6 names="Sine,Triangle,Saw,Square,S&H,S&G" asMenu=1 dumpPart=0 dumpOffset=118 dumpMask=0x7F
+dial DelayColor label="Color" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=119 dumpMask=0x7F
+dial DelayClock label="Clock" color=section max=17 names="Off,1/64,1/32,1/16,1/8,1/4,1/2,3/64,3/32,3/16,3/8,1/24,1/12,1/6,1/3,2/3,3/4" asMenu=1 dumpPart=0 dumpOffset=148 dumpMask=0x7F
+
+page       Prog | Effects
+section    effectsqtape
+title      TAPE
+dialSize   40
+spacing    50
+color      section 0.70 0.60 0.90
+dial DelayType label="Type" color=section max=4 names="Classic,Tape Clocked,Tape Free,Tape Doppler" asMenu=1 dumpPart=0 dumpOffset=267 dumpMask=0x7F
+dial DelayTapeDelayRatio label="Ratio" color=section max=7 names="1/4,2/4,3/4,4/4,4/3,4/2,4/1" asMenu=1 dumpPart=0 dumpOffset=269 dumpMask=0x7F
+dial DelayTapeDelayLeftClo label="Left" color=section max=6 names="1/32,1/16,2/16,3/16,4/16,5/16" asMenu=1 dumpPart=0 dumpOffset=270 dumpMask=0x7F
+dial DelayTapeDelayRightCl label="Right" color=section max=6 names="1/32,1/16,2/16,3/16,4/16,5/16" asMenu=1 dumpPart=0 dumpOffset=271 dumpMask=0x7F
+dial DelayTapeDelayBandwid label="Band" color=section max=128 display=raw dumpPart=0 dumpOffset=274 dumpMask=0x7F
+
+page       Prog | Effects
+section    effectsqreverb
+title      REVERB
+dialSize   40
+spacing    50
+color      section 0.70 0.60 0.90
+dial ReverbMode label="Mode" color=section max=4 names="Off,Reverb,Feedback 1,Feedback 2" asMenu=1 dumpPart=0 dumpOffset=258 dumpMask=0x7F
+dial ReverbSend label="Send" color=section max=128 display=raw dumpPart=0 dumpOffset=259 dumpMask=0x7F
+dial ReverbType label="Type" color=section max=4 names="Ambience,Small Room,Large Room,Hall" asMenu=1 dumpPart=0 dumpOffset=260 dumpMask=0x7F
+dial ReverbTime label="Time" color=section max=128 display=raw dumpPart=0 dumpOffset=261 dumpMask=0x7F
+dial ReverbDamping label="Damping" color=section max=128 display=raw dumpPart=0 dumpOffset=262 dumpMask=0x7F
+dial ReverbColor label="Color" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=263 dumpMask=0x7F
+dial ReverbPredelay label="Predelay" color=section max=93 display=raw scale=C7ReverbPredelay@ReverbClock:0 dumpPart=0 dumpOffset=264 dumpMask=0x7F
+dial ReverbClock label="Clock" color=section max=17 names="Off,1/64,1/32,1/16,1/8,1/4,1/2,3/64,3/32,3/16,3/8,1/24,1/12,1/6,1/3,2/3,3/4" asMenu=1 dumpPart=0 dumpOffset=265 dumpMask=0x7F
+dial ReverbFeedback label="Feedback" color=section max=128 display=raw dumpPart=0 dumpOffset=266 dumpMask=0x7F
+
+page       Prog | Arp
+section    arpqarpeggiator
+title      ARPEGGIATOR
+dialSize   40
+spacing    50
+color      section 0.55 0.75 0.40
+dial ArpMode label="Mode" color=section max=8 names="Off,Up,Down,Up&Down,As Played,Random,Chord,Arp>Matrix" asMenu=1 dumpPart=0 dumpOffset=143 dumpMask=0x07
+dial ArpPattern label="Pattern" color=section max=64 display=raw dumpPart=0 dumpOffset=130 dumpMask=0x3F
+dial ArpOctaves label="Octaves" color=section max=4 names="1,2,3,4" asMenu=1 dumpPart=0 dumpOffset=131 dumpMask=0x03
+dial ArpClock label="Clock" color=section max=18 names="1/16,1/128,1/64,1/32,1/16,1/8,1/4,3/128,3/64,3/32,3/16,1/48,1/24,1/12,1/6,1/3,3/8,1/2" asMenu=1 dumpPart=0 dumpOffset=145 dumpMask=0x1F
+
+page       Prog | Arp
+section    arpqrhythm
+title      RHYTHM
+dialSize   40
+spacing    50
+color      section 0.55 0.75 0.40
+dial ArpNoteLength label="Length" color=section max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=133 dumpMask=0x7F
+dial ArpSwing label="Swing" color=section max=128 display=raw dumpPart=0 dumpOffset=134 dumpMask=0x7F
+dial ArpHold label="Hold" color=section max=2 names="Off,On" dumpPart=0 dumpOffset=132 dumpMask=0x01
+
+page       Prog | Global
+section    globalqplay
+title      PLAY
+dialSize   40
+spacing    50
+dial KeyMode label="Keys" color=play max=6 names="POLY,MONO 1,MONO 2,MONO 3,MONO 4,HOLD" asMenu=1 dumpPart=0 dumpOffset=94 dumpMask=0x7F
+dial Portamento label="Porta" color=play max=128 display=raw scale=Portamento dumpPart=0 dumpOffset=5 dumpMask=0x7F
+dial Pan label="Pan" color=play max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=10 dumpMask=0x7F
+dial Transpose label="Trans" color=play max=128 display=signed displayOffset=64 scale=Osc3Semi dumpPart=0 dumpOffset=93 dumpMask=0x7F
+
+page       Prog | Global
+section    globalqunison
+title      UNISON
+dialSize   40
+spacing    50
+dial UnisonVoices label="Voices" color=play max=16 names="OFF,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" asMenu=1 dumpPart=0 dumpOffset=505 dumpMask=0x7F
+dial UnisonDetune label="Detune" color=play max=128 display=raw dumpPart=0 dumpOffset=506 dumpMask=0x7F
+dial UnisonSpread label="Spread" color=play max=128 display=raw dumpPart=0 dumpOffset=507 dumpMask=0x7F
+dial UnisonPhase label="Phase" color=play max=128 display=signed displayOffset=64 dumpPart=0 dumpOffset=508 dumpMask=0x7F
+
+page       Prog | Global
+section    globalqcontrol
+title      CONTROL
+dialSize   40
+spacing    50
+dial ClockTempo label="Tempo" color=control max=128 display=raw dumpPart=0 dumpOffset=144 dumpMask=0x7F
+dial ControlSmoothMode label="Smooth" color=control max=21 names=@names8 asMenu=1 dumpPart=0 dumpOffset=153 dumpMask=0x7F
+dial BenderRangeUp label="Bend Up" color=control max=128 display=signed displayOffset=64 scale=Osc3Semi dumpPart=0 dumpOffset=154 dumpMask=0x7F
+dial BenderRangeDown label="Bend Dn" color=control max=128 display=signed displayOffset=64 scale=Osc3Semi dumpPart=0 dumpOffset=155 dumpMask=0x7F

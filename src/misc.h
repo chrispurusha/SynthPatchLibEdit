@@ -21,6 +21,8 @@
 #ifndef __MISC_H__
 #define __MISC_H__
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -34,6 +36,9 @@ void init_settings(void);
 
 // notes §3
 void load_saved_settings(void);
+
+// Controls > Classic Look / Shaded Look: applied at once and saved
+void save_shaded_look(bool shaded);
 
 // notes §4
 const char * synth_temp_dir(void);

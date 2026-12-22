@@ -81,7 +81,9 @@ void synth_flush_pending_cc(void);
 // for CC_DEBOUNCE_MS — see hasPendingDumpSend's own comment in panelConfig.h.
 // Call once per frame from the render loop, alongside synth_flush_pending_cc().
 void synth_flush_pending_dump_sends(void);
-void synth_flush_pending_part_sends(void);   // notes §109: "dumpFormat parts", an edited program sent back
+void synth_forget_program_parts(void);     // another device chosen: nothing of the last one's program is kept or sent
+void synth_forget_pending_edits(void);     // before a layout load: an edit waiting to go belongs to the old synth
+void synth_flush_pending_part_sends(void); // notes §109: "dumpFormat parts", an edited program sent back
 
 // notes §11
 void synth_flush_pending_param_send(void);

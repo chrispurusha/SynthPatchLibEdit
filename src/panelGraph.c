@@ -96,7 +96,7 @@ double panel_graph_render(tArea area, tPanelSection * section, tCoord origin) {
     double      segments[PANEL_GRAPH_MAX_POINTS];
     uint32_t    count = graph_points(section, points, segments);
     tRgb        line  = (section->colourCount > 0) ? section->colours[0].colour : (tRgb)RGB_WHITE;
-    tGraphStyle style = {(tRgb)RGB_GREY_5, line, (tRgb)RGB_GREY_7, (tRgb)RGB_WHITE, graph_axis(section)};
+    tGraphStyle style = {(tRgb)RGB_GREY_5, line, (tRgb)RGB_GREY_7, (tRgb)RGB_WHITE, graph_axis(section), true};
 
     section->graph.rect = (tRectangle){
         origin, {

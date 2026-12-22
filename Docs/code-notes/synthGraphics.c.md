@@ -602,6 +602,8 @@ per contrasting_text_colour(), so an arbitrarily dark
 dial->colour here stays readable the same way the
 dropdown's own items do.
 
+(2026-12-21: the colours above are replaced by section 65.)
+
 ## 43. in `synth_render()`
 
 A disabled or readOnly dial takes no interaction at all (see
@@ -794,3 +796,20 @@ or a saved folder since moved or renamed), the app uses the copy `do-build` and 
 in its own `Contents/Resources/layouts` (2026-12-08). Nothing is saved, so a folder chosen later
 still wins. macOS only: the Windows build keeps `layouts\` beside the exe, which is the working
 directory when it is double-clicked.
+
+## 64. A held button
+
+Tabs, Prev/Next/Sync, toggles and value-menu buttons all draw held through `synthlib_button_held_colour()`: halfway
+to white, and pushed in when the look is Shaded (SynthLib buttonPress.h notes §2). It marks the NEXT button drawn, so
+call it only for a held button and directly before drawing it. Tabs and Prev/Next/Sync have their own pressed index;
+a dial's button is SynthLib's held button, its id the dial's address, let go at the top of `handle_mouse_button()`
+on every release, before a popup can take the event.
+
+## 65. Buttons and values as on the AllAlike panels
+
+Grey means unavailable and nothing else. An Off/On button is its section's colour when on and that colour dimmed
+(`synthlib_button_off_colour()`) when off; a dial with no `color=` keeps the green. A pair whose first name is OFF, REST or
+BYPASS dims the same way; any other pair (Dual LP / HP-LP) keeps full colour in both positions, neither being "off".
+
+A value's text comes from the dial's scale first (panelConfig.h notes §66), then its names, then its number. Text wider than
+its column is drawn smaller, so "0.0080 Hz" does not run into the next dial.

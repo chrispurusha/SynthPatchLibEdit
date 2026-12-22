@@ -27,6 +27,8 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "geometry.h"
@@ -51,7 +53,15 @@ extern "C" {
 #define PANEL_DUMP_DEVICE_BYTE     (-2)            // a send prefix byte replaced by the device byte
 #define PANEL_DUMP_COPY_BYTE       (-3)            // a send prefix byte copied from the same place in the reply
 #define PANEL_MAX_LISTS            128             // notes §53 (the Z1's value tables are shared lists)
+#define PANEL_DUMP_AT_BYTE         (-4)            // notes §67: a partEdit's byte number, and its value
+#define PANEL_DUMP_VALUE_BYTE      (-5)
+#define PANEL_DUMP_LOOSE_BYTE      (0x100)         // or'ed with a byte: sent as it stands, any byte matches
+#define PANEL_MAX_PART_EDITS       8               // notes §67
 #define PANEL_MAX_COLUMN_LABELS    32
+#define PANEL_MAX_SCALES           96              // notes §66
+#define PANEL_MAX_SCALE_POINTS     48
+#define PANEL_MAX_SCALE_WORDS      6
+#define PANEL_MAX_SCALE_WHEN       2
 
 typedef enum {
     dialDisplayRaw = 0,
@@ -80,6 +90,33 @@ typedef struct {
     uint32_t itemCount;
 } tPanelList;
 
+// notes §66: a dial's value in its unit
+typedef struct {
+    char     name[PANEL_ID_LEN];
+    char     unit[8];
+    bool     logX;
+    bool     logY;
+    bool     isSigned;      // a "+" on what is above zero
+    uint32_t places;        // decimals; ms and Hz choose their own
+    struct {
+        double at;
+        double value;
+    }        points[PANEL_MAX_SCALE_POINTS];
+    uint32_t pointCount;
+    struct {
+        uint32_t at;
+        char     text[12];
+    }        words[PANEL_MAX_SCALE_WORDS];
+    uint32_t wordCount;
+} tPanelScale;
+
+// One of a dial's scales, and the other dials' positions it holds for
+typedef struct {
+    uint32_t scale;
+    char     whenDial[PANEL_MAX_SCALE_WHEN][PANEL_ID_LEN];
+    uint32_t whenValue[PANEL_MAX_SCALE_WHEN];
+} tPanelScaleUse;
+
 // notes §5
 typedef struct {
     char    page[PANEL_PAGE_LEN];
@@ -88,67 +125,70 @@ typedef struct {
 } tColumnLabel;
 
 typedef struct {
-    char         id[PANEL_ID_LEN];          // e.g. "f1cut" — looked up by find_panel_dial()
-    char         label[PANEL_LABEL_LEN];    // e.g. "F1 Cut"
-    char         colourName[PANEL_ID_LEN];  // as written in the file, e.g. "f1"
-    tRgb         colour;                    // resolved against the section's colour table at parse time
-    uint32_t     max;                       // count of valid display-space positions: 0..max-1
-    tDialDisplay display;
-    char (*names)[PANEL_LABEL_LEN];         // notes §53: nameCount labels on the heap, when display == dialDisplayNames
-    uint32_t     nameCount;
-    double       gapBefore;                 // extra flow-space inserted before this dial
-    tRectangle   rect;                      // populated by layout_panel_section(); used for render + hit-test
+    char             id[PANEL_ID_LEN];         // e.g. "f1cut" — looked up by find_panel_dial()
+    char             label[PANEL_LABEL_LEN];   // e.g. "F1 Cut"
+    char             colourName[PANEL_ID_LEN]; // as written in the file, e.g. "f1"
+    tRgb             colour;                   // resolved against the section's colour table at parse time
+    uint32_t         max;                      // count of valid display-space positions: 0..max-1
+    tDialDisplay     display;
+    char (*names)[PANEL_LABEL_LEN];            // notes §53: nameCount labels on the heap, when display == dialDisplayNames
+    uint32_t         nameCount;
+    tPanelScaleUse * scales;                   // notes §66: on the heap; the first that holds gives the text
+    uint32_t         scaleCount;
+    double           gapBefore;                // extra flow-space inserted before this dial
+    tRectangle       rect;                     // populated by layout_panel_section(); used for render + hit-test
 
     // notes §6
-    char         linkedMaxDialId[PANEL_ID_LEN];
-    char         linkedMinDialId[PANEL_ID_LEN];
+    char             linkedMaxDialId[PANEL_ID_LEN];
+    char             linkedMinDialId[PANEL_ID_LEN];
 
     // notes §7
-    char         disabledUnlessDialId[PANEL_ID_LEN];
-    uint32_t     disabledUnlessValue;
+    char             disabledUnlessDialId[PANEL_ID_LEN];
+    uint32_t         disabledUnlessValue;   // to disabledUnlessMax, both included
+    uint32_t         disabledUnlessMax;
 
     // notes §8
-    int32_t      storageOffset; // storage_value = display_value + storageOffset (e.g. 1-5 vs 0-4 for "type")
-    int32_t      displayOffset; // dialDisplaySigned only — shown_value = display_value - displayOffset; see that enum value's own comment above. Unrelated to storageOffset: never touches the wire.
-    uint32_t     paramGroup;    // SysEx parameter group
-    uint32_t     paramId;       // SysEx parameter ID
+    int32_t          storageOffset; // storage_value = display_value + storageOffset (e.g. 1-5 vs 0-4 for "type")
+    int32_t          displayOffset; // dialDisplaySigned only — shown_value = display_value - displayOffset; see that enum value's own comment above. Unrelated to storageOffset: never touches the wire.
+    uint32_t         paramGroup;    // SysEx parameter group
+    uint32_t         paramId;       // SysEx parameter ID
 
     // notes §9
-    bool         wireSigned;
-    bool         ccShare;       // notes §63: the device divides 0-127 into max equal shares
+    bool             wireSigned;
+    bool             ccShare;   // notes §63: the device divides 0-127 into max equal shares
 
     // notes §51
-    uint32_t     variantMax;    // 0 = the same range on a pageVariant's tab as on its base
+    uint32_t         variantMax; // 0 = the same range on a pageVariant's tab as on its base
 
     // notes §10
-    bool         hasKronosParam;
-    uint32_t     kronosTyp;
-    uint32_t     kronosSoc;
-    uint32_t     kronosSub;
-    uint32_t     kronosPid;
-    uint32_t     kronosIdx;
-    uint32_t     ccNumber;      // MIDI CC number; 0 = not CC-controlled (send SysEx param change instead)
+    bool             hasKronosParam;
+    uint32_t         kronosTyp;
+    uint32_t         kronosSoc;
+    uint32_t         kronosSub;
+    uint32_t         kronosPid;
+    uint32_t         kronosIdx;
+    uint32_t         ccNumber;  // MIDI CC number; 0 = not CC-controlled (send SysEx param change instead)
     // notes §11
-    uint32_t     ccLsbNumber;
-    uint8_t      ccMsbLatched;  // last raw byte seen on ccNumber; only meaningful when ccLsbNumber != 0
-    uint8_t      ccLsbLatched;  // last raw byte seen on ccLsbNumber; only meaningful when ccLsbNumber != 0
-    uint32_t     nativeMax;     // native/SysEx value range when paired with a CC (0 = no native pairing)
-    uint32_t     value;         // live storage-space value (display_value + storageOffset); wide enough
-                                // for a 14-bit CC pair, not just a single byte
-    uint8_t      nativeValue;   // live native value, if nativeMax != 0; unused otherwise
+    uint32_t         ccLsbNumber;
+    uint8_t          ccMsbLatched; // last raw byte seen on ccNumber; only meaningful when ccLsbNumber != 0
+    uint8_t          ccLsbLatched; // last raw byte seen on ccLsbNumber; only meaningful when ccLsbNumber != 0
+    uint32_t         nativeMax;    // native/SysEx value range when paired with a CC (0 = no native pairing)
+    uint32_t         value;        // live storage-space value (display_value + storageOffset); wide enough
+                                   // for a 14-bit CC pair, not just a single byte
+    uint8_t          nativeValue;  // live native value, if nativeMax != 0; unused otherwise
 
     // notes §12
-    bool         hasPendingCc;
-    uint32_t     pendingRawValue;
-    double       pendingSinceMs;
+    bool             hasPendingCc;
+    uint32_t         pendingRawValue;
+    double           pendingSinceMs;
 
     // notes §13
-    bool         hasPendingDumpSend;
-    uint32_t     pendingDumpRawValue;
-    double       pendingDumpSinceMs;
+    bool             hasPendingDumpSend;
+    uint32_t         pendingDumpRawValue;
+    double           pendingDumpSinceMs;
 
     // notes §14
-    bool         dumpSendAwaitingFreshData;
+    bool             dumpSendAwaitingFreshData;
 
     // Where this dial's value lives in a full program-dump byte buffer (a
     // different wire format from individual parameter-change messages, but
@@ -378,6 +418,8 @@ typedef struct {
     uint32_t      sectionCount;
     tPanelList    lists[PANEL_MAX_LISTS];
     uint32_t      listCount;
+    tPanelScale   scales[PANEL_MAX_SCALES];
+    uint32_t      scaleCount;
     tColumnLabel  columnLabels[PANEL_MAX_COLUMN_LABELS];
     uint32_t      columnLabelCount;
     // notes §47
@@ -399,6 +441,15 @@ typedef struct {
         uint32_t sendLen;
     }        dumpParts[PANEL_MAX_DUMP_PARTS];
     uint32_t dumpPartCount;
+    struct {                               // notes §67: one byte of a part as a message of its own
+        uint32_t part;
+        uint32_t from;
+        uint32_t to;
+        bool     ccIn;
+        int16_t  send[16];
+        uint32_t sendLen;
+    }        partEdits[PANEL_MAX_PART_EDITS];
+    uint32_t partEditCount;
     int32_t  dumpProgramAt;                // the reply byte holding the program number; -1 = none
     int32_t  dumpChecksumFrom;             // notes §65: a sum7 of the sent bytes from here to the data's end; -1 = none
     int32_t  stateRequestDeviceAt;         // "dev" in stateRequestSysEx; -1 = none
@@ -492,6 +543,12 @@ const char * get_panel_list_item(const tPanelConfig * config, const char * listN
 // Number of items in the named list, or 0 if it doesn't exist — e.g. for
 // validating/clamping a value parsed off the wire against the list it names.
 uint32_t get_panel_list_count(const tPanelConfig * config, const char * listName);
+
+// notes §66: `value` in the unit of the first of the dial's scales that holds now; false if none does.
+bool panel_dial_scale_text(tPanelConfig * config, const tPanelDial * dial, uint32_t value, char * out, size_t len);
+
+// "Off", "Rest" or "Bypass" - the positions a button is dimmed on.
+bool panel_name_is_off(const char * name);
 
 #ifdef __cplusplus
 }

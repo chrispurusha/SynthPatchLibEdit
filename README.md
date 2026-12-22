@@ -11,12 +11,13 @@ It was called SynthEdit until December 2026. Settings carry over on the first la
 | Korg Z1 | The most complete: every Program, Multi Set, Arpeggio pattern and Global/MIDI parameter on its own page, envelope and key-track graphs you can drag, an arpeggio step grid, patch names, Prev/Next across both banks, and backup/restore of programs |
 | Moog Voyager | Most controls checked on the hardware, patch names, Prev/Next, backup/restore |
 | Korg Kronos | Live sync and every AL-1 parameter in EXi slot 1; only Filter A/B Cutoff in slot 2 |
-| Novation Supernova II | Every program parameter (162 dials on the same pages as Sn2Alike), read from a program dump and checked against a backup; an edit sends the whole program to the edit buffer, never to memory; banks A-H followed in both directions |
-| Nord Lead 3 | 112 dials, read from a program dump; the 61 with a controller edit the sound live and are checked on the instrument, the rest are read-only for now; slot A only |
-| Waldorf Pulse 2 | All 85 sound parameters on its own USB port, read from the edit buffer and checked on the instrument; an edit sends the whole sound back to the edit buffer, never to a memory slot |
+| Novation Supernova II | 230 dials on the same pages as Sn2Alike, values in their units, read from a program dump; 94 edit live by controller, the rest send the whole program to the edit buffer, never to memory; banks A-H followed in both directions. The controllers are not yet checked on the instrument |
+| Nord Lead 3 | 216 dials, values in their units, read from a program dump; the 61 controllers edit the sound live and were checked on the instrument, the rest are read-only for now; slot A only |
+| Waldorf Pulse 2 | 91 dials, values in their units, on its own USB port, read from the edit buffer; edits go live by controller (not yet checked on the instrument), or as the whole sound to the edit buffer where there is none, never to a memory slot |
+| Access Virus TI | New and not yet checked on the instrument: 255 dials on the same pages as TiAlike, on its own USB port, read from the edit buffer; every edit is one parameter change to the edit buffer, never to a bank |
 | Moog Minitaur | 37 controls from Moog's published controller chart, read from one state request and each checked on the instrument; Legato Glide unconfirmed |
 
-The Supernova II, Nord Lead 3 and Pulse 2 layouts are generated from the matching plug-ins in [AllAlike](https://github.com/chrispurusha/AllAlike), so their parameter maps are shared.
+The Supernova II, Nord Lead 3, Pulse 2 and Virus TI layouts are generated from the matching plug-ins in [AllAlike](https://github.com/chrispurusha/AllAlike), so their parameter maps are shared.
 
 ## Still to do
 
@@ -51,15 +52,13 @@ What a user would notice is missing, by synth. Things built but not yet tried on
 
 **Novation Supernova II**
 - Store to a memory slot and bank backup (only the edit buffer is written today)
-- The panel restyled to match the plug-ins (two-option buttons, values in units)
 
 **Nord Lead 3**
 - Slots B-D (each its own sound and MIDI channel)
-- The 51 parameters with no controller: send them as a whole program
+- The parameters with no controller: send them as a whole program
 - Store to a memory location, bank backup, names
 
 **Waldorf Pulse 2**
-- Controllers for live edits (today a change goes as a whole sound every half second)
 - Sound dumps: request and save single sounds and all sounds as `.syx`
 
 **Moog Minitaur**

@@ -912,3 +912,24 @@ number, so a bank of programs can answer and only the current one is kept; `dev`
 device byte there too. `panelNameOffset`/`panelNameLen` count from the first message's data. In a `send`, `*` copies
 the byte at the same place in the reply (the Pulse 2's device byte). `dumpChecksum <first>` appends the low seven
 bits of the sum of the sent bytes from `<first>` to the end of the data (the Pulse 2's checksum, from byte 1). synthComms.c notes §109.
+
+## 66. `scale` - a dial's value in its unit
+
+`scale <name> <unit> points="0:1.5,127:56000" [logX=1] [logY=1] [signed=1] [places=<n>] [text="0:Off,127:Hold"]`, at the
+top level and before the dials that use it. A point is `<dial value>:<value in the unit>`; between points the value runs
+straight, or straight on a log axis with `logX`/`logY`, so an exponential law is two points and not a table of 128. ms and Hz
+choose their own decimals and turn into s and kHz; other units take `places`. `text` names the values that are words.
+
+A dial names its scale with `scale=NAME`. Where the law depends on another control, list them:
+`scale=NAME@<dial>:<value>+<dial>:<value>,NAME2@...` - the first whose conditions hold gives the text, and with none the dial
+shows its number as before. The text is drawn from the dial's current value, so it follows a drag.
+
+`disableUnless=<dial>:<lo>-<hi>` takes a range as well as one value (the Virus's Wave and Table are one byte, and which of the
+two applies depends on the oscillator's model).
+
+## 67. `partEdit` - one byte of a part as a message of its own
+
+`partEdit part=<n> from=<n> to=<n> [ccIn=1] send <bytes>`: an edit of any dial whose byte is in `from..to` of that part sends
+these bytes, with `at` the byte's number counted from `from`, `val` its new value, `dev` the device byte and `any:XX` sending
+XX while matching any byte on the way in. F7 is added. The same message arriving sets the dial. `ccIn=1`: controller n arriving
+sets byte `from + n`. A device with `partEdit` lines never has its whole program sent back.

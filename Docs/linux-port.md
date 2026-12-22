@@ -28,3 +28,6 @@ start a program in its own folder, so the Read Me says to start it from a termin
 A real synth on Linux (the VM tests used a fake device answering identity requests), the x86_64 build on any
 machine, dial drags with the cursor hidden (`GLFW_CURSOR_DISABLED`) on real hardware, and reconnecting after sleep
 (`miscLinux.c` has a TODO for logind's PrepareForSleep).
+
+The 2026-12-21 build (eight layouts, shaded look, `midi_hold_layout()`) is cross-built for both machines but has not been run on
+Linux: test build and steps in the VM transfer folder.

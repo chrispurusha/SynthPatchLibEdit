@@ -1759,6 +1759,16 @@ static uint8_t * restore_read_file(const char * path, uint32_t * outLen) {
     return data;
 }
 
+static bool is_one_sysex(const uint8_t * data, uint32_t length) {
+    bool whole = (length >= 2) && (data[0] == MIDI_SYSEX_START) && (data[length - 1] == MIDI_SYSEX_END);
+
+    for (uint32_t i = 1; whole && (i + 1 < length); i++) {
+        whole = (data[i] < 0x80);
+    }
+
+    return whole;
+}
+
 // notes §91
 static bool restore_validate_moog_dump(const uint8_t * data, uint32_t length, uint8_t expectedMode, const char * what,
                                        char * reason, size_t reasonSize) {
@@ -1770,7 +1780,7 @@ static bool restore_validate_moog_dump(const uint8_t * data, uint32_t length, ui
         return false;
     }
 
-    if ((length < 6) || (data[0] != MIDI_SYSEX_START) || (data[length - 1] != MIDI_SYSEX_END)) {
+    if ((length < 6) || !is_one_sysex(data, length)) {
         snprintf(reason, reasonSize, "This file doesn't look like a raw SysEx capture (%u bytes) — was it saved by this app's own Backup, unmodified?", (unsigned)length);
         LOG_ERROR("Restore: %s doesn't look like a raw SysEx capture (%u bytes)\n", what, (unsigned)length);
         return false;
@@ -1806,7 +1816,7 @@ static bool restore_validate_korg_dump(const uint8_t * data, uint32_t length, ch
     uint32_t       n       = cfg->manufacturerIdLen;
     uint32_t       funcPos = 3 + n; // F0 + mfrId(n) + (0x30|channel) + familyId, THEN func — see is_synth_sysex()'s own comment (synthComms.c)
 
-    if ((length < funcPos + 4) || (data[0] != MIDI_SYSEX_START) || (data[length - 1] != MIDI_SYSEX_END)) {
+    if ((length < funcPos + 5) || !is_one_sysex(data, length)) {
         snprintf(reason, reasonSize, "This file doesn't look like a raw SysEx capture (%u bytes) — was it saved by this app's own Backup, unmodified?", (unsigned)length);
         LOG_ERROR("Restore: Patch by Number dump doesn't look like a raw SysEx capture (%u bytes)\n", (unsigned)length);
         return false;

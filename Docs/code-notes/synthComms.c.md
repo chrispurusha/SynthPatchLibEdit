@@ -68,12 +68,9 @@ anything only ever built and read back within this app) — only breaks
 against the real synth's own byte-for-byte-correct dumps/writes.
 Returns number of decoded bytes written.
 
-## 6. `encode_8to7()`
+## 6. (removed)
 
-── 8-to-7 bit encoding ───────────────────────────────────────────────────────
-See decode_7to8()'s own comment above — bit index == in-group data-byte
-index, fixed the same day/same reason (was (6-j), mirrored).
-Returns number of MIDI bytes written (always ceil(dataLen/7)*8).
+`encode_8to7()` had no caller left and went on 2026-12-21.
 
 ## 7. `read_korg_bitpacked_field()`
 
@@ -1477,3 +1474,19 @@ Otherwise its bank is requested, "bank" in `stateRequestSysEx` replaced by the c
 and not again while that bank is on its way (60 s, or until its program 127 is in). Sync
 (`synth_request_state_dump_fresh()`) asks the device whatever is kept: a program stored from the panel changes
 memory behind the copy.
+
+## 111. Edits of one byte, and what an unread program allows
+
+With `partEdit` lines (panelConfig.h notes §67) an edit marks its byte and `flush_part_bytes()` sends the marked ones, two every
+20 ms, always with the byte's newest value: a fast drag sends fewer messages, never a queue of old ones.
+
+A dial that is a whole byte can be sent before any program has been read. One that shares its byte with others cannot, because
+the neighbours' bits are unknown and would be overwritten: it is not sent until a program arrives. Nor does an edit on a parts
+device ever fall through to a Korg parameter change, which it did before.
+
+An incoming controller is written into the kept copy of the program, so there is no need to ask for the program again; asking
+used to bring back the old value. Changing layout forgets the kept parts: they are another instrument's.
+
+Checked 2026-12-21 over virtual MIDI ports against software emulations: every Supernova II dial (91 by controller, 137 in the
+program) and 248 of 249 Virus TI dials arrived at the right place with the right value; the other is the clock tempo, which
+follows the host.

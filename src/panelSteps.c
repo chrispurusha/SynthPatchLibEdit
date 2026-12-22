@@ -187,14 +187,21 @@ double panel_steps_render(tArea area, tPanelSection * section, tCoord origin) {
         double dim     = playing ? 1.0 : 0.35;
 
         for (uint32_t row = 0; row < g.rows; row++) {
-            uint32_t     field = 0;
-            uint32_t     bit   = 0;
+            uint32_t     field  = 0;
+            uint32_t     bit    = 0;
             row_bit(steps, row, &field, &bit);
-            tPanelDial * dial  = step_dial(steps->bitFields[field].dial, step, steps->stride);
-            bool         set   = dial && ((get_panel_dial_value(dial) >> bit) & 1u);
+            tPanelDial * dial   = step_dial(steps->bitFields[field].dial, step, steps->stride);
+            bool         set    = dial && ((get_panel_dial_value(dial) >> bit) & 1u);
 
-            set_rgb_colour(set ? scaled(on, dim) : scaled((tRgb)RGB_GREY_3, dim));
-            render_rectangle(area, (tRectangle){{x + CELL_GAP, g.gridTop + (row * g.cellH) + CELL_GAP}, {g.colW - (2.0 * CELL_GAP), g.cellH - (2.0 * CELL_GAP)}});
+            tRgb         colour = set ? scaled(on, dim) : scaled((tRgb)RGB_GREY_3, dim);
+            tRectangle   cell   = {{x + CELL_GAP, g.gridTop + (row * g.cellH) + CELL_GAP}, {g.colW - (2.0 * CELL_GAP), g.cellH - (2.0 * CELL_GAP)}};
+
+            if (dial_style() == eDialStyleShaded) {   // notes §4
+                render_led_shaded(area, cell, colour, false);
+            } else {
+                set_rgb_colour(colour);
+                render_rectangle(area, cell);
+            }
         }
 
         for (uint32_t b = 0; b < steps->barCount; b++) {

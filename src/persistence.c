@@ -31,6 +31,9 @@
 #include "misc.h"
 #include "prefs.h"
 #include "synthlibPersistence.h"
+#include "utilsGraphics.h"
+
+#define PREF_LOOK    "knobStyle"    // 0 Classic, 1 Shaded, as in the other SynthLib apps
 
 // Must run before any other prefs_get_*/prefs_set_*/prefs_has_key call — see this function's own
 // declaration comment (misc.h) for why it's called separately from, and well before,
@@ -68,6 +71,12 @@ void set_saved_device_config(const char * filename) {
 // the settings file is loaded before any of these get_* calls.
 void load_saved_settings(void) {
     synthlib_load_window_and_dial_mode(TARGET_FRAME_BUFF_WIDTH, TARGET_FRAME_BUFF_HEIGHT);
+    set_dial_style((prefs_get_int(PREF_LOOK, (long)eDialStyleShaded) == (long)eDialStyleClassic) ? eDialStyleClassic : eDialStyleShaded);   // notes §4
+}
+
+void save_shaded_look(bool shaded) {
+    set_dial_style(shaded ? eDialStyleShaded : eDialStyleClassic);
+    prefs_set_int(PREF_LOOK, (long)dial_style());
 }
 
 // Key BASE for get_last_backup_folder()/set_last_backup_folder() below —

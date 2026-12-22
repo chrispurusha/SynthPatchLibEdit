@@ -38,7 +38,18 @@
 #include <time.h>       // nanosleep()
 #endif
 
-static void                   (*gWakeCb)(void) = NULL;
+static void                    (*gWakeCb)(void) = NULL;
+
+// notes §38
+static pthread_mutex_t         gLayoutLock                                = PTHREAD_MUTEX_INITIALIZER;
+
+void midi_hold_layout(bool hold) {
+    if (hold) {
+        pthread_mutex_lock(&gLayoutLock);
+    } else {
+        pthread_mutex_unlock(&gLayoutLock);
+    }
+}
 static pthread_t               gMidiThread                                = 0;
 // gSendMutex moved into SynthLib with the send primitive it guarded — see synthlibMidi.c.
 
@@ -154,6 +165,19 @@ static void midi_receive_bytes(MIDIEndpointRef src, const uint8_t * data, uint32
 
 // notes §8
 static bool midi_send_to(const uint8_t * data, uint32_t length, MIDIEndpointRef dest) {
+    // One whole SysEx or nothing: some instruments lock up on a broken one
+    if ((length > 0) && (data[0] == MIDI_SYSEX_START)) {
+        bool whole = (length >= 2) && (data[length - 1] == MIDI_SYSEX_END);
+
+        for (uint32_t i = 1; whole && (i + 1 < length); i++) {
+            whole = (data[i] < 0x80);
+        }
+
+        if (!whole) {
+            LOG_ERROR("Not sent: a SysEx of %u bytes that is not one whole message\n", (unsigned)length);
+            return false;
+        }
+    }
     // notes §9
     return synthlib_midi_send_to(data, length, dest);
 }
@@ -401,8 +425,8 @@ static void connect_all_midi_sources(void) {
     ItemCount srcCount = MIDIGetNumberOfSources();
 
     for (ItemCount i = 0; i < srcCount; i++) {
-        char name[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
-        MIDIEndpointRef src = MIDIGetSource(i);
+        char            name[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
+        MIDIEndpointRef src                               = MIDIGetSource(i);
 
         synthlib_midi_port_name(src, name, sizeof(name));
         LOG_DEBUG("MIDI source %lu: %s (ref=0x%08X)\n", (unsigned long)i, name, (unsigned)src);
@@ -672,7 +696,7 @@ static void dispatch_sysex(MIDIEndpointRef src, const uint8_t * data, uint32_t l
 
 // ── MIDI input bytes (CoreMIDI's read thread; winmm's callback on Windows) ────
 
-static void midi_receive_bytes(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
+static void midi_receive_held(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
     for (uint32_t b = 0; b < length; b++) {
         uint8_t byte = data[b];
 
@@ -752,6 +776,12 @@ static void midi_receive_bytes(MIDIEndpointRef src, const uint8_t * data, uint32
     }
 }
 
+static void midi_receive_bytes(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
+    midi_hold_layout(true);
+    midi_receive_held(src, data, length);
+    midi_hold_layout(false);
+}
+
 #if !defined (_WIN32) && !defined (__linux__)
 
 static void midi_read_cb(const MIDIPacketList * pktList, void * readProcRefCon, void * srcConnRefCon) {
@@ -812,7 +842,7 @@ static int midi_scan_devices(void) {
     }
 
     for (ItemCount i = 0; i < destCount; i++) {
-        MIDIEndpointRef dest = MIDIGetDestination(i);
+        MIDIEndpointRef dest                             = MIDIGetDestination(i);
 
         if ((onlyDest != 0) && (dest != onlyDest)) {
             continue;
@@ -823,7 +853,7 @@ static int midi_scan_devices(void) {
         synthlib_midi_port_name(dest, buf, sizeof(buf));
         LOG_DEBUG("MIDI dest %lu: %s (ref=0x%08X)\n", (unsigned long)i, buf, (unsigned)dest);
 #else
-        CFStringRef     name = NULL;
+        CFStringRef     name                             = NULL;
 
         MIDIObjectGetStringProperty(dest, kMIDIPropertyDisplayName, &name);
 
@@ -991,7 +1021,9 @@ static void * midi_thread(void * arg) {
 
             if (!synth_panel_config()->supportsIdentity) {
                 // notes §35
+                midi_hold_layout(true);
                 connect_without_identity();
+                midi_hold_layout(false);
 
                 if (!gDevice.connected) {
                     // No destination visible yet — wait up to 2 s in 100 ms
@@ -1005,7 +1037,9 @@ static void * midi_thread(void * arg) {
                 // Pump run loop for 500 ms — collects all identity replies and
                 // services any CoreMIDI notifications that arrive during the wait.
                 midi_wait(0.5);
+                midi_hold_layout(true);
                 process_identity_replies();
+                midi_hold_layout(false);
 
                 if (!gDevice.connected) {
                     // notes §36
@@ -1024,7 +1058,9 @@ static void * midi_thread(void * arg) {
                 gStateDumpDebounceTicks--;
 
                 if (gStateDumpDebounceTicks == 0) {
+                    midi_hold_layout(true);
                     synth_request_state_dump();
+                    midi_hold_layout(false);
                 }
             }
         }

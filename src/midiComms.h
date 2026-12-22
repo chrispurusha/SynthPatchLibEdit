@@ -33,6 +33,7 @@ int start_midi_thread(void);
 
 // notes §1
 void midi_request_reconnect(void);
+void midi_hold_layout(bool hold);   // the UI thread, around replacing the layout
 
 // UI thread. The MIDI Ports dialogue's choice is kept per device configuration; call this with the
 // configuration's file name whenever it changes (synth_reload_panel_config() does).

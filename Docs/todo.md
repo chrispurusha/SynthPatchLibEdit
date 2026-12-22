@@ -12,7 +12,7 @@ CT (priority order)
 - Next week (CT 2026-12-10): optimisations and architecture improvements across the projects, and code shared into SynthLib (the parts reader, layout parsing, MIDI port choice) - see SynthLib/TODO.md
 - The to test items below, need to go into a to-test.md, similar to G2-Edit.
 - Corruption on Voyager panel - corrupted name string. Possible when merging MIDI note data from Ableton whilst changing parameters.
-- Pulse 2: layouts/pulse2.txt is generated from Pulse2Alike (2026-12-10) and reads and writes the edit buffer whole. Still to do: controllers for live edits (every parameter has one - from Waldorf's published CC chart, repo is public), so a knob moves the sound at once rather than as a whole sound every 0.5 s
+- CHECK ON HARDWARE Pulse 2: every dial but LFO 1/2 Phase and Arp Pattern now goes out on its controller (channel 12), live
 - Pulse 2 sound dumps (CT 2026-10-17): request and save single sounds and DUMP ALL SOUNDS as .syx through the layout, the way the other synths back up; Pulse2Alike will import them for A/B against the instrument
 
 - Hardware-patch plug-in (CT 2026-12-10, idea): like Moog's Minitaur plug-in, a VST3/AU that keeps a hardware synth's patch in the DAW project and sends it to the instrument when the project loads, for every device with a layout - the patch saved with the song, not in the synth's memory
@@ -20,16 +20,15 @@ CT (priority order)
 
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 
-- Supernova II in full: rebuild layouts/sn2.txt from Sn2Alike - the same tabs, sections, names, order and colours, and the program dump map from its patch code (sn2.txt today is two CCs and no SysEx); confirm on the hardware
 - Restyle the existing layouts (Voyager, Minitaur, Z1, Kronos) to the AllAlike rules: controls left to right in signal order, uppercase section titles, the shared section colours (PLAY rose, OUTPUT sage, CONTROL wheat, PLUG-IN steel blue), global settings as the last tab
-- New layouts generated from an Alike's tables where SynthPatchLibEdit has none: Nord Lead 3, Supernova II and Pulse 2 done 2026-12-10
-- Renderer to match (decide whether to share through SynthLib): two-option flip buttons, a list only for 3+, OFF/REST/BYPASS dimmed, values in units while dragging, text shrinking to fit, grey only for unavailable
-- Layout keywords the above needs and the parser lacks: a section colour by shared name, a unit or law per dial (ms, Hz, dB, semitones), a button kind for two-option controls
+- CHECK ON HARDWARE Virus TI (layouts/virusti.txt, new 2026-12-21): read the edit buffer, turn dials both ways; edit buffer only, no store or bank list yet
+- CHECK ON HARDWARE Supernova II: the 91 live controllers and the new Depths page (both right on an emulation)
+- CHECK BY EYE: units on the dials, dimmed Off buttons, coloured pair buttons - all layouts
+- Prophecy: a layout generated from ProphAlike's tables
 - Apply the AllAlike work to SynthPatchLibEdit (CT 2026-12-08): each Alike's parameter tables, program dump map and hardware link become that instrument's layout and librarian here - Supernova II (Sn2Alike), Virus TI (TiAlike), Pulse 2 (Pulse2Alike), Nord Lead 3 (Nl3Alike), Prophecy (ProphAlike)
-- Virus TI: a new layout generated from TiAlike's pages - CCs, single dump request and parse, parameter changes, the edit buffer only; justified from Access's published SysEx documentation
 - Librarian from the Alikes' hardware code: send to the edit buffer, store to a slot (one flash write, confirmed), request and back up a bank, names - Pulse2Alike's Store Sound to Slot and Restore are the model
-- Generate layouts from an Alike's tables rather than copy them by hand, so a correction in one reaches the other (ask before adding a tool - repo is public)
-- Test without hardware first: drive a layout over IAC against a software emulation of the instrument where one is on this machine (kept off the repo), then confirm on the real instrument
+- The layout generator is private (reads each Alike's compiled tables); ask before adding it here - repo is public
+- Emulation test rig (private, 2026-12-21) covers Supernova II and Virus TI; rerun it after a change to dumpFormat parts or partEdit
 - With the same test rig: layouts from the makers' published MIDI specs for Virus A/B/C, Waldorf microQ and Microwave XT, and Nord Lead 2X - instruments no Alike covers yet
 
 Nord Lead 3 (layouts/nl3.txt, generated from Nl3Alike 2026-12-10)
@@ -37,8 +36,6 @@ Nord Lead 3 (layouts/nl3.txt, generated from Nl3Alike 2026-12-10)
 - The four slots (A-D, each its own sound and MIDI channel): the editor reads and edits slot A only (request byte 00, channel 2) - add a slot choice that sets both the channel and the request's slot byte, or one tab per slot
 - The 51 parameters with no controller are read-only: send them as a whole program to the slot (command 30 back, the instrument plays it from the next note) - the librarian's send-to-edit-buffer, built generically
 - Store to a memory location and bank backup (request 31 bank program), names through the same bitstream reader
-- Panel: switches of two options as flip buttons, the morph pages' -128..127 amounts, values in units (Nl3Alike's formatters)
-- Where the generator lives: it is in Claude's scratchpad, reading AllAlike/Nl3Alike/plugin/nl3Params.c and nl3Plugin.c - repo is public, ask before adding it as a tool
 
 Bugs
 
@@ -53,6 +50,7 @@ Bugs
 - CHECK ON HARDWARE (built 2026-09-12): an identity synth whose reply arrives on another input than the chosen one now connects, and MIDI Ports says 'heard on Y (not the chosen Z)'
 - Finish the race review: synthBackup.c's 154 statics, the panel dial values and the name cache were not examined - see findings 2026-09-02
 - CHECK BY EYE (built 2026-09-12): with the Voyager loaded and no Program Change seen, Prev and Next show as dim labels with no button face; after a program change on the synth they become buttons
+- CHECK BY EYE (built 2026-12-21): Shaded Look - tabs, Prev/Next/Sync, toggles and value buttons push in while held; the backup progress box
 - CHECK ON HARDWARE (built 2026-09-12): Voyager with a complete name cache, connect without a Program Change - a uniquely named patch shows 'Preset N (by name)' in grey and Prev/Next work; a duplicated name (e.g. two INITs) stays unknown
 - CHECK ON HARDWARE (built 2026-09-12): change preset on the Voyager, or with Prev/Next - the label turns white 'Preset N' once the dump's name agrees with the cache; Store Patch to Current Slot... is refused in every other state, with the reason
 - CHECK ON HARDWARE (built 2026-09-12, ONE flash write): Store Patch to Current Slot... on a confirmed preset, after an edit and after a rename in SynthPatchLibEdit - confirm dialog names the slot, the write lands, the cache takes the new name
@@ -71,6 +69,10 @@ Bugs
 - Z1: Global's User Scale 2 (128 notes), the 16 user group names and the MIDI program-select maps - tables too big for dials (see the grid/table item)
 - CHECK BY HAND (Z1, built 2026-10-07): drag the envelope points on EG 1-4 and Amp > EG - times move sideways, levels up and down, Shift locks to one direction; the dials follow
 - Z1: the PE knobs' Parameter list beyond entry 158 names the current oscillator model's own parameters; it shows "OSC Model n" for now
+
+Linux
+
+- Run the 2026-12-21 build in the Ubuntu VM (steps in linux-port.md's transfer folder), then on any x86_64 machine
 
 SynthLib
 
@@ -95,11 +97,8 @@ Kronos
 Supernova II
 
 - layouts/sn2.txt is generated from Sn2Alike (2026-12-10): reads A000 and sends edits to the edit buffer. Still to do:
-- The three oscillator Shape switches (stored as type codes 0, 1, 4) and Unison (voices in bits of byte 238 with a flag): a layout way to map a choice to non-contiguous stored values
 - Name editing, Store to a memory location (command 02 writes flash - one write, confirmed), and bank backup through the librarian
 - At connect the current program is unknown, so A000 is shown whatever the instrument is on until it or the app changes program: settle it by name against the kept bank, as the Z1 does (startupProgram, synthComms.c notes §101)
 
-- First see whether the layout format can describe a device with no single-parameter message, where an edit sends the whole edit buffer (two messages) and fields share bytes
-- Then take the panel from Sn2Alike's pages, values in their units where Sn2Alike shows them
 - The same for the other devices the plug-ins have taught us about: Nord Lead 3, Virus TI, Pulse 2 - each a layout, the maps in each Alike's docs; buttons of two options flip rather than open a list
 - Undo and redo (owner 2026-12-14: every app and plug-in needs them): edits in the editor, librarian moves, renames and deletes, through SynthLib's shared stack when built (SynthLib `TODO.md`); G2Alike's `undo.c` is the model

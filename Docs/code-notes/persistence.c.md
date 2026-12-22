@@ -22,3 +22,9 @@ The application was SynthEdit until 2026-12-08. `prefs_init_renamed()` copies
 `~/Library/Application Support/SynthEdit` (`%APPDATA%\SynthEdit` on Windows) to the new name's
 folder on the first launch after the rename, so MIDI ports, the layouts folder and the name
 caches carry over (SynthLib prefs.h notes §2). The old folder is left for an old build.
+
+## 4. The look
+
+Controls > Classic Look / Shaded Look, saved as `knobStyle` (0 Classic, 1 Shaded), the key the other SynthLib apps
+use. Shaded unless Classic was chosen. SynthLib's own default is Classic, so an app that never calls
+`set_dial_style()` stays flat - which is what this one did until 2026-12-21.
