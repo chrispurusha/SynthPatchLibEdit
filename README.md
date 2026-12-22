@@ -1,6 +1,6 @@
 # SynthPatchLibEdit
 
-An editor and librarian for hardware synthesizers, for macOS and Windows (experimental), built to support a variety of synthesizers. Synth-specific data — panel layout, controls, SysEx identity — lives in per-device layout files (see `layouts/`), not hardcoded in the app. Work in progress.
+An editor and librarian for hardware synthesizers, for macOS, Windows (experimental) and Linux (experimental), built to support a variety of synthesizers. Synth-specific data — panel layout, controls, SysEx identity — lives in per-device layout files (see `layouts/`), not hardcoded in the app. Work in progress.
 
 It was called SynthEdit until December 2026. Settings carry over on the first launch, and the old GitHub address still leads here.
 
@@ -128,10 +128,11 @@ After editing source files, run from the repository root:
 ### Windows
 
 Built on the Mac by cross-compiling, or on Windows itself - see `Docs/windows-port.md`. `./do-release-windows beta`
-makes the release zips.
+makes the release zip, one file with an `x64` and an `arm64` folder.
 
 ### Linux
 
-Cross-compiled on the Mac with zig - see `Docs/linux-port.md`. `./do-release-linux beta` makes the release tarball.
+Cross-compiled on the Mac with zig - see `Docs/linux-port.md`. `./do-release-linux beta` makes the release `.tar.gz`, one file with an
+`x86_64` and an `aarch64` folder. How to install and set it up is in its `Read Me First.txt` (`platform/linux/`).
 
 See [THIRD_PARTY.md](./THIRD_PARTY.md) for open-source acknowledgments.

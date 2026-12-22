@@ -1,3 +1,6 @@
 // The exe's icon. GLFW looks the window icon up by this name too (win32_window.c), so Explorer,
 // the title bar and the taskbar all show it.
 GLFW_ICON ICON "appIcon.ico"
+
+// Run as the user: without this Windows takes "Patch" in the exe's name for an installer and asks for an administrator.
+1 24 "app.manifest"

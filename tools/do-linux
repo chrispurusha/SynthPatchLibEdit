@@ -113,13 +113,15 @@ for ARCH in $ARCHS; do
     echo "==> SynthPatchLibEdit for $ARCH-linux (glibc $GLIBC), $( (( DEBUG )) && echo Debug || echo Release) (${#SOURCES} files)"
 
     for src in $SOURCES; do
+        # zig's cache keeps __TIME__ from an earlier build, so a file using it is given something new each time
+        stamp=(); grep -qE '__TIME__|SYNTHLIB_(APP_INIT|UPDATE_TICK)' $src && stamp=(-DBUILT_AT=$(date +%s))
         prefix=''; [[ $src == $SL/* ]] && prefix=sl_    # SynthLib and the app may share a file name
         if [[ $src == *.cpp ]]; then
             OBJECTS+=($OBJ/$prefix${${src:t}%.*}-cxx.o)
-            $ZIG c++ $TARGET -std=gnu++20 $FLAGS $WARNINGS -c $src -o $OBJECTS[-1] &
+            $ZIG c++ $TARGET -std=gnu++20 $FLAGS $stamp $WARNINGS -c $src -o $OBJECTS[-1] &
         else
             OBJECTS+=($OBJ/$prefix${${src:t}%.*}.o)
-            $ZIG cc $TARGET -std=gnu17 $FLAGS $WARNINGS -c $src -o $OBJECTS[-1] &
+            $ZIG cc $TARGET -std=gnu17 $FLAGS $stamp $WARNINGS -c $src -o $OBJECTS[-1] &
         fi
     done
     wait

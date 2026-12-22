@@ -37,6 +37,9 @@ is compiled from source: Windows does not use `libSynthLib.a` (`SynthLib/Docs/bu
 Mac's AppIcon) into the exe as `GLFW_ICON`, the name GLFW loads for the window, so Explorer, the title
 bar and the taskbar all show it. Both scripts run windres on it and link the result.
 
+**Manifest.** `app.rc` also carries `app.manifest`, which asks to run as the user (`asInvoker`). Without it Windows
+takes the "Patch" in the exe's name for an installer and asks for an administrator (2026-12-22).
+
 The Mac script was written on Windows; it first ran on the Mac on 2026-11-07, building both
 architectures through `do-release-windows` (it had been committed without its executable bit).
 
