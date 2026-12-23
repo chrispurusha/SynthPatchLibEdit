@@ -22,7 +22,7 @@ be handled deliberately now.
 THE MODIFIER SEAM (SynthLib/src/inputState.h). GLFW hands `mods` to both this and key_cb, giving
 the modifier state at the moment of the event, so the shell pushes it once and every reader —
 shift_modifier_held() in mouseHandle.c's dial drags today — reads state rather than polling the
-window. G2-Edit's shell does exactly the same, and the G2 VST3 plug-in pushes the same bits from an
+window. G2Alike's shell does exactly the same, and the G2 VST3 plug-in pushes the same bits from an
 NSEvent, which is why the translation itself is SynthLib's and not written out here.
 The shims that used to sit here — set the modifier state, fetch and scale the cursor, decode the
 button, call the handler, request a redraw — are SynthLib's now, written once for all three
@@ -68,7 +68,7 @@ Command file format: one command per file, first line only —
   MENU <bar>[/<item>[/<sub>]] — run a menu item by label (matched anywhere in it,
                       case-insensitively, levels separated by '/'). OMIT the last level and that
                       menu is LISTED instead of clicked, which is how a test finds what is there.
-                      Ported from G2-Edit 2026-08-29 so the renderer toggle could be exercised.
+                      Ported from G2Alike 2026-08-29 so the renderer toggle could be exercised.
   PAGE <page id>          — synth_set_current_page()
   SET <dialId> <value>    — find_panel_dial_anywhere() + synth_set_panel_dial_value()
   DEVICE <filename>       — synth_switch_device_config()
@@ -108,7 +108,7 @@ MENU <bar>[/<item>[/<subitem>]] — runs a menu item by label without going near
 are matched case-insensitively anywhere in the label and separated by '/', so
 'MENU Exp/Use Metal' reaches an item by a fragment of its text. OMIT THE LAST LEVEL and the
 deepest menu reached is LISTED rather than clicked, which is how a test discovers what is there.
-Ported from G2-Edit's backdoor, which has had this since the menu bar moved in-window; driving
+Ported from G2Alike's backdoor, which has had this since the menu bar moved in-window; driving
 menus by screen coordinate meant re-deriving them every time a window moved.
 
 ## 7. in `backdoor_screenshot()`
@@ -117,7 +117,7 @@ Rows come back tightly packed (w*3 bytes). This used to be a bare glReadPixels w
 GL_PACK_ALIGNMENT of 1 in front of it, so at any width where w*3 is not a multiple of 4 GL
 padded every row — which both sheared the PNG (stride mismatch against stbi's w*3) and
 OVERRAN this w*h*3 buffer. The alignment now lives inside the backend call, alongside
-G2-Edit's and EmuUtility's, which both already had it.
+G2Alike's and EmuUtility's, which both already had it.
 
 ## 8. in `backdoor_dispatch()`
 
@@ -235,7 +235,7 @@ requests a redraw when it changes — contextMenu.h's own comment
 from the main render loop"; SynthPatchLibEdit never actually called it
 anywhere until now (2026-07-11 user report: the hover highlight on
 a value-menu dropdown didn't track the mouse the way it does on
-G2-Edit). A no-op cheap early-return when no menu is open
+G2Alike). A no-op cheap early-return when no menu is open
 (gContextMenu.active check lives inside the function itself), so
 unconditional every frame is fine — also needed for the
 hover-dwell submenu-opening timer to elapse even while the mouse
@@ -250,6 +250,6 @@ frame so a hover-dwell timer elapses while the mouse sits still. See synthlibPop
 The command channel is live only in a process launched with `SYNTHPATCHLIBEDIT_BACKDOOR=1` (2026-10-05). The name before the 2026-12-08 rename, `SYNTHEDIT_BACKDOOR=1`, still works. Every
 instance on the machine resolves the same temp directory, so with the channel always on, a test
 instance and the owner's own Xcode session took turns consuming each other's commands: a `DEVICE`
-meant for the test instance switched the owner's live session to another synth. G2-Edit's channel
+meant for the test instance switched the owner's live session to another synth. G2Alike's channel
 has been gated the same way (`G2_EDIT_BACKDOOR=1`) from the start. Read once; the check costs
 nothing per frame after that.

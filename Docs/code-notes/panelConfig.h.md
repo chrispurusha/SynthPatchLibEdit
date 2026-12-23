@@ -615,7 +615,7 @@ case included, plus 2-way selectors that aren't semantically on/off
 "Keyb"/"On/Ext"). All of these are still a single click-to-flip button
 (mouseHandle.c) — only the on/off ones get the green/grey highlight;
 the rest render as a plain button showing the current state's name (same
-idea as G2-Edit's keyboard-tracking "KB" button), since colouring, say,
+idea as G2Alike's keyboard-tracking "KB" button), since colouring, say,
 Filters' Mode green for "HP/LP" would imply an on/off meaning it doesn't
 have.
 

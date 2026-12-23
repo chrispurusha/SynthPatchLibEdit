@@ -328,7 +328,7 @@ Every one of those actions needs the device: there is nothing to read a patch fr
 to send one. Each used to LOG_ERROR and return, which made the menu item look broken — you click
 "Open File...", no browser appears, no message, nothing (owner report 2026-07-26; the file
 browser genuinely never opens because synth_backup_restore_edit_buffer() bails before
-open_file_browser_read()). Same silent-failure class the G2-Edit reverse-queue work closed by
+open_file_browser_read()). Same silent-failure class the G2Alike reverse-queue work closed by
 routing op results to show_alert().
 
 Returns TRUE when there is NO device, so call sites read as `if (warn_if_not_connected(...)) {
@@ -1155,7 +1155,7 @@ removed.
 Inverse of convert_preset_dump_to_panel_dump() above — inserts a
 preset-number byte and flips the mode byte the other way, turning a Panel
 Dump into a Single Preset Dump addressed to a chosen destination. Used by
-synth_store_patch_to_bank() below ("Store Patch to Bank…", G2-Edit
+synth_store_patch_to_bank() below ("Store Patch to Bank…", G2Alike
 naming): the ONLY way to write the current live edit buffer to a specific
 stored location is the same "SEND PRESET(S)" mechanism Restore > Patch by
 Number already proved works (see [[project_voyager_restore_mechanism]] in

@@ -31,7 +31,7 @@
 static tPanelDial * gMenuDial = NULL;
 
 // PANEL_MAX_NAMES + 1 for the {NULL, ...} sentinel item — see menus.h's own
-// comment / G2-Edit's menus.c for why SynthLib walks items until label==NULL
+// comment / G2Alike's menus.c for why SynthLib walks items until label==NULL
 // rather than taking an explicit count.
 static tMenuItem    gDialMenuItems[PANEL_MAX_NAMES + 1];
 

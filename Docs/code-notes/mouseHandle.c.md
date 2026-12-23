@@ -94,7 +94,7 @@ the window, so the shared one takes no window argument.
 
 shift_held(win) USED TO BE HERE, polling glfwGetKey() through a hand-declared extern. It is now
 SynthLib's shift_modifier_held(), reading state that graphics.c pushes from the `mods` argument
-GLFW already hands every key and mouse-button callback. G2-Edit and the G2 VST3 plug-in read the
+GLFW already hands every key and mouse-button callback. G2Alike and the G2 VST3 plug-in read the
 same predicate, the plug-in pushing from an NSEvent instead — see SynthLib/src/inputState.h.
 
 THE OLD COMMENT ARGUED FOR THE POLL, so here is why that argument does not survive. It said a
@@ -109,7 +109,7 @@ reporting a key this process could no longer see.
 ## 11. `clamp_dial_value()`
 
 The Shift-slows-the-drag policy is SynthLib's dial_drag_pixels_for_full_range() (geometry.h) now,
-shared with G2-Edit's canvas dials so that "finer" cannot come to mean two different things. It was
+shared with G2Alike's canvas dials so that "finer" cannot come to mean two different things. It was
 local here first, including the reasoning for its floor and the Clock Div bug that shaped it; that
 reasoning went with it.
 
@@ -128,7 +128,7 @@ every later cursor_pos event keeps changing that dial's value AND sending it to 
 simply moving the mouse silently edits real hardware. synthComms.c also relies on the invariant
 that only one dial is ever under an active drag at a time.
 
-Called once per frame from the render loop; a no-op unless the pointer really is stuck. G2-Edit
+Called once per frame from the render loop; a no-op unless the pointer really is stuck. G2Alike
 does the same with recover_lost_cursor(); EmuUtility with recover_lost_dial_drag().
 
 ## 14. in `handle_mouse_button()`

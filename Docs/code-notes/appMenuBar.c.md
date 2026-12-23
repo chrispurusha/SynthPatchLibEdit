@@ -61,4 +61,4 @@ macOS is Metal only now, so the switch went and the greyed "Renderer: <name>" re
 was the only item left. A whole top-level menu for one line of information is not worth the width,
 and the About box prints the renderer anyway (see synthlib_about_text()).
 
-If something genuinely experimental turns up again, G2-Edit still has the pattern to copy.
+If something genuinely experimental turns up again, G2Alike still has the pattern to copy.

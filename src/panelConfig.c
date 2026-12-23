@@ -601,7 +601,7 @@ static void parse_graph_points(tPanelGraph * graph, const char * spec, uint32_t 
     }
 }
 
-// notes §60: "a33:2,a34:8" - a dial id, and for bit fields how many bits
+// panelConfig.h notes §60: "a33:2,a34:8" - a dial id, and for bit fields how many bits
 static uint32_t parse_steps_fields(tStepsField * fields, const char * spec, bool withBits, uint32_t lineNo) {
     char     item[PANEL_TOKEN_LEN];
     uint32_t count = 0;
@@ -943,7 +943,7 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
     } else if (strcmp(keyword, "dumpProgramAt") == 0) {
         config->dumpProgramAt = layout_int(tokens[1]);
     } else if (strcmp(keyword, "dumpPart") == 0) {
-        // notes §65: dumpPart reply <bytes, * any> dataAt <n> length <n> send <bytes, dev = device byte>
+        // panelConfig.h notes §65: dumpPart reply <bytes, * any> dataAt <n> length <n> send <bytes, dev = device byte>
         if (config->dumpPartCount >= PANEL_MAX_DUMP_PARTS) {
             LOG_ERROR("panelConfig line %u: too many dumpPart lines (max %u)\n", lineNo, (unsigned)PANEL_MAX_DUMP_PARTS);
         } else {
@@ -1588,7 +1588,7 @@ int32_t panel_mode_for_tab(const tPanelConfig * config, const char * tab) {
     return -1;
 }
 
-// notes §59
+// panelConfig.h notes §59
 bool panel_section_fits_dump(const tPanelSection * section, uint32_t length) {
     if (section->showIfDumpMin < 0) {
         return true;

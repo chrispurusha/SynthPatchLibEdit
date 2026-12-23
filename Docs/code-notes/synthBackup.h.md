@@ -10,7 +10,7 @@ device's Current Program Dump) or a specific STORED preset by number
 (Voyager's Single Preset Dump) — and save the exact bytes off the wire to
 a file the user picks, verbatim, as a generic .syx SysEx capture.
 Deliberately opaque — this file has no idea what any of those bytes mean,
-same spirit as G2-Edit's bank backup treating patch content as an opaque
+same spirit as G2Alike's bank backup treating patch content as an opaque
 blob rather than re-serializing it.
 
 No restore yet, and no whole-bank iteration — see the "how much work"
@@ -90,7 +90,7 @@ Preset Dump can only address one preset per request, unlike
 synth_backup_bank()'s single All Presets Dump message above) and saves
 each as its own .syx file in a folder the user picks, plus a "Patches.txt"
 index listing every preset number + decoded name once the whole sweep
-finishes — the file-per-patch-plus-list-file shape G2-Edit's own patch
+finishes — the file-per-patch-plus-list-file shape G2Alike's own patch
 browser uses, adapted here since Moog's wire format has nothing like
 G2's SUB_COMMAND_LIST_NAMES sweep to lean on (no batch name-only reply —
 see synth_request_single_preset_dump()'s own comment, synthComms.h).
@@ -189,7 +189,7 @@ memory — show an explicit confirmation naming exactly what will be
 overwritten before sending. Each is a no-op (logs and returns) if no
 device is connected.
 
-Moved into the File menu (2026-07-14, matching G2-Edit's own placement —
+Moved into the File menu (2026-07-14, matching G2Alike's own placement —
 its File menu holds every single-patch operation regardless of whether
 the other end is a file or a bank slot, reserving Backup/Restore for
 bulk whole-bank operations only) — these were previously split across
@@ -322,8 +322,8 @@ loop, alongside synth_backup_flush_restore_folder().
 
 ## 24. `tNameSweepPurpose`
 
-── Load/Store (explicit bank-location transfer, G2-Edit naming) ────────────
-G2-Edit's File menu has "Load Patch from Bank…" (device → edit buffer, by
+── Load/Store (explicit bank-location transfer, G2Alike naming) ────────────
+G2Alike's File menu has "Load Patch from Bank…" (device → edit buffer, by
 number) and "Store Patch to Bank…" (edit buffer → device, by number) —
 added here 2026-07-11 at the owner's explicit request to follow that same
 naming/placement convention, distinct from both Open/Save (disk files) and
@@ -451,7 +451,7 @@ no-op unless a capture is actually waiting to show its save dialog.
 
 ── Progress reporting for the two bulk sweeps above ─────────────────────────
 Read by synth_render() (synthGraphics.cpp) each frame to draw a progress
-overlay — same idea as G2-Edit's own render_bank_backup_progress()/
+overlay — same idea as G2Alike's own render_bank_backup_progress()/
 render_bank_restore_progress() (graphics.cpp there), collapsed into ONE
 overlay in SynthPatchLibEdit's own render code since only one of these sweeps can
 ever be active at a time (synth_backup_bank_to_folder()/

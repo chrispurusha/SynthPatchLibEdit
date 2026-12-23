@@ -225,7 +225,7 @@ picked — open_bank_browser() (bankBrowser.h) copies each item's `name` interna
 returning, but the callback only gets back (bank1Indexed, location1Indexed), not the original
 tPanelConfigCandidate, so the filename each entry actually corresponds to has to survive here
 instead. Same "app keeps its own menu/dialog context" idea as every other stash-a-static-before-
-opening-then-read-it-back-in-the-callback spot in this codebase family (e.g. G2-Edit's own
+opening-then-read-it-back-in-the-callback spot in this codebase family (e.g. G2Alike's own
 tMenuContext, or this app's synthBackup.c gStoreArmedPresetNumber and friends).
 
 ## 18. `on_startup_device_chosen()`
@@ -297,14 +297,14 @@ this just flags the request; the MIDI thread clears it and rescans.
 
 ── Bulk operation progress overlay ─────────────────────────────────────────
 Shown while a Backup > Bank (Individual Files) export or Restore > Bank
-(Individual Files) sweep is running — same idea as G2-Edit's own
+(Individual Files) sweep is running — same idea as G2Alike's own
 render_bank_backup_progress()/render_bank_restore_progress() (graphics.cpp
 there), collapsed into ONE overlay here since SynthPatchLibEdit only ever has one
 such sweep active at a time (both directions guard against overlapping —
 see synth_backup_bank_to_folder()/synth_backup_restore_folder()'s own
 comments, synthBackup.h) rather than G2's own backup/restore-can-run-
 independently shape. Purely visual — doesn't block mouse input to
-whatever's underneath, same as G2-Edit's own version; the bulk sweeps
+whatever's underneath, same as G2Alike's own version; the bulk sweeps
 themselves already refuse to start a second overlapping one, so there's
 nothing unsafe about a stray click elsewhere while this is showing.
 Small, non-blocking status-row indicator for a name sweep (Korg-style
@@ -336,7 +336,7 @@ set by `synth_render()`, is the row's right edge - the button's own when no labe
 
 ## 25. in `synth_render_backup_progress()`
 
-RGB_GREY_9 (G2-Edit's own track colour) doesn't exist in SynthPatchLibEdit's
+RGB_GREY_9 (G2Alike's own track colour) doesn't exist in SynthPatchLibEdit's
 own synthlibDefs.h palette variant (see the #ifdef G2_EDIT split
 there) — RGB_GREY_2 used instead, darker so it reads clearly against
 both the box's own RGB_GREY_5 and the green fill.
@@ -364,7 +364,7 @@ patches with a one-line vs. two-line name are selected.
 
 Click-to-edit (see synth_hit_test_prog_name() above, mouseHandle.c
 for the click/keyboard handling) — while active, render the edit
-buffer (with an inserted '|' cursor marker, same idiom G2-Edit's
+buffer (with an inserted '|' cursor marker, same idiom G2Alike's
 own patch-name field uses) instead of gDevice.progName, wrapped
 for display the same way a decoded name is (wrap_name_for_display()
 above) so it visually matches the read-only view it'll return to

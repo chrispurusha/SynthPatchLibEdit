@@ -16,7 +16,7 @@ menu-building helpers; see menus.h.
 
 Which dial the currently-open value-picker menu belongs to — read back
 inside action_set_dial_value() below, same "app keeps its own menu
-context" idea contextMenu.h's own header comment describes for G2-Edit's
+context" idea contextMenu.h's own header comment describes for G2Alike's
 tMenuContext, just a single pointer since there's only one kind of menu
 here so far.
 

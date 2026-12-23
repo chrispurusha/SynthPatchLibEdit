@@ -64,7 +64,7 @@ moog_learn_device_id() in the first place.
 
 Inline-editable program name field state (click the name to start, type,
 Enter commits via synth_set_program_name() (synthComms.h), Escape
-cancels) — modelled on G2-Edit's own tNameEdit (mouseHandle.c there),
+cancels) — modelled on G2Alike's own tNameEdit (mouseHandle.c there),
 minus the multi-slot bookkeeping G2's 4-slot patch browser needs: this
 app only ever edits the one currently-loaded program name. buffer holds
 the FLAT name (no line-wrap '\n's — those are synth_render()'s own

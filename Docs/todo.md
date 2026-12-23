@@ -10,7 +10,7 @@ CT (priority order)
 - Minitaur: look at Moog's own Minitaur editor for ideas (CT 2026-12-10) - which parameters it shows and how it groups them, as ideas only; nothing from it goes into the public repo
 - Minitaur CC map editing (idea): Moog's "Set MIDI CC Map" SysEx (F0 04 08 18, findings 2026-12-10) - read only from Moog's own zip, never sent until the format is confirmed; could let the app restore a factory map
 - Next week (CT 2026-12-10): optimisations and architecture improvements across the projects, and code shared into SynthLib (the parts reader, layout parsing, MIDI port choice) - see SynthLib/TODO.md
-- The to test items below, need to go into a to-test.md, similar to G2-Edit.
+- The to test items below, need to go into a to-test.md, similar to G2Alike.
 - Corruption on Voyager panel - corrupted name string. Possible when merging MIDI note data from Ableton whilst changing parameters.
 - CHECK ON HARDWARE Pulse 2: every dial but LFO 1/2 Phase and Arp Pattern now goes out on its controller (channel 12), live
 - Pulse 2 sound dumps (CT 2026-10-17): request and save single sounds and DUMP ALL SOUNDS as .syx through the layout, the way the other synths back up; Pulse2Alike will import them for A/B against the instrument
@@ -84,7 +84,7 @@ Kronos
 - CHECK ON HARDWARE: press COMBI / PROG on the Kronos - the top tab row should follow (Mode Change, func 4E); clicking a top tab should switch the Kronos's mode
 - CHECK ON HARDWARE: AL-1 dials beyond Filter A/B Cutoff (only those two are hardware-confirmed); try a few per page, both EXi slots
 - CHECK ON HARDWARE: turn a slot-1 knob on the Kronos while the EXi 2 tab is open - slot 2's display must not move; switching back shows the new slot-1 value
-- Graphical envelopes: a generic `graph type=envelope` layout element built from existing dial ids, drag handles editing those dials (model: G2-Edit render_envelope_graph); AL-1 EG pages (one row tall, across the top, dials down a row), AMP, and the Z1 EGs
+- Graphical envelopes: a generic `graph type=envelope` layout element built from existing dial ids, drag handles editing those dials (model: G2Alike render_envelope_graph); AL-1 EG pages (one row tall, across the top, dials down a row), AMP, and the Z1 EGs
 - Step Seq: a draggable 32-bar graph for the step values (room on the Step Seq 2 page)
 - LFO waveform, keyboard-track curve and filter-routing pictures as simple line drawings
 - Note-length values (LFO MIDI Sync Base Note, Step Duration: 0..9 = 1/32..1/1) show as numbers - find the names

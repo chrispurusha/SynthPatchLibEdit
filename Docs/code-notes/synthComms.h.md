@@ -213,7 +213,7 @@ and gDevice.progName from whatever the device now has loaded.
 
 ## 17. `synth_load_patch_from_bank()`
 
-Triggered by "File > Load Patch from Bank…" (G2-Edit naming/placement
+Triggered by "File > Load Patch from Bank…" (G2Alike naming/placement
 convention, added 2026-07-11 at the owner's request) — loads a SPECIFIC
 stored preset by number directly into the live edit buffer, the same
 effect as physically selecting that preset on the front panel.

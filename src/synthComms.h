@@ -83,7 +83,7 @@ void synth_flush_pending_cc(void);
 void synth_flush_pending_dump_sends(void);
 void synth_forget_program_parts(void);     // another device chosen: nothing of the last one's program is kept or sent
 void synth_forget_pending_edits(void);     // before a layout load: an edit waiting to go belongs to the old synth
-void synth_flush_pending_part_sends(void); // notes §109: "dumpFormat parts", an edited program sent back
+void synth_flush_pending_part_sends(void); // synthComms.c notes §109: "dumpFormat parts", an edited program sent back
 
 // notes §11
 void synth_flush_pending_param_send(void);
@@ -112,7 +112,7 @@ int32_t synth_take_reported_mode(void);
 
 // notes §12
 void synth_request_state_dump(void);
-void synth_request_state_dump_fresh(void);   // Sync: ask the device even where a copy is kept (notes §110)
+void synth_request_state_dump_fresh(void);   // Sync: ask the device even where a copy is kept (synthComms.c notes §110)
 
 // notes §13
 bool synth_dump_patch_in_flight(void);
@@ -129,7 +129,7 @@ void synth_navigate_preset(int32_t delta);
 // A Program Change this app sent (fromSynth false) or heard from the synth - types.h notes §2.
 void synth_note_program_change(uint8_t program, bool fromSynth);
 
-// A Bank Select (CC0 / CC32) from the device, applied to the next Program Change - notes §96.
+// A Bank Select (CC0 / CC32) from the device, applied to the next Program Change - synthComms.c notes §96.
 void synth_note_bank_select(uint8_t cc, uint8_t value);
 
 // Asks a device whose layout declares bankMapRequest for its bank map (and Program Change Transmit).
