@@ -20,6 +20,7 @@ CT (priority order)
 
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 
+- Show the Alikes' drawn front panels here too (owner 2026-12-22): SynthLib's `synthlibFrontPanel` takes its parameters from whoever supplies a `tSynthLibFrontSource`, so an editor gives it one over its dials. First Sn2 and Virus TI; the panels' tables are in AllAlike (`*FrontPanel.c`) and their hooks call the plug-in, so the tables need a shared place first
 - Restyle the existing layouts (Voyager, Minitaur, Z1, Kronos) to the AllAlike rules: controls left to right in signal order, uppercase section titles, the shared section colours (PLAY rose, OUTPUT sage, CONTROL wheat, PLUG-IN steel blue), global settings as the last tab
 - CHECK ON HARDWARE Virus TI (layouts/virusti.txt, new 2026-12-21): read the edit buffer, turn dials both ways; edit buffer only, no store or bank list yet
 - CHECK ON HARDWARE Supernova II: the 91 live controllers and the new Depths page (both right on an emulation)
