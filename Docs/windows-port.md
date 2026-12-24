@@ -53,7 +53,7 @@ to the Desktop as one `SynthPatchLibEdit-<version>-windows.zip` (since 2026-11-1
 
 | Mac | Windows |
 |---|---|
-| CoreMIDI, in `src/midiComms.c` | winmm: `platform/windows/synthlibMidiWin.c` (send, inputs) and `synthlibMidiPortsWin.c` (the port list), behind `coreMidiWin.h`; the few CoreMIDI-proper parts of midiComms.c have `#if defined (_WIN32)` versions beside them |
+| CoreMIDI, in `src/midiComms.c` | winmm, in SynthLib's `src`: `synthlibMidiWin.c` (send, inputs) and `synthlibMidiPortsWin.c` (the port list), behind `coreMidiWin.h`; the few CoreMIDI-proper parts of midiComms.c have `#if defined (_WIN32)` versions beside them |
 | SynthLib's `synthlibMidi.c`, `synthlibMidiPorts.c` | the two files above |
 | `src/misc.mm` | `platform/windows/miscWin.c` - temp folder, settings; sleep/wake is a stub |
 | Metal | OpenGL 1.1, `SynthLib/src/renderBackendGL.c`, selected off Apple by `renderBackendSelect.h` |
@@ -66,9 +66,8 @@ for the Mac too: `midiComms.c`'s byte parser moved out of `midi_read_cb()` into 
 unchanged, and its run-loop waits go through `midi_wait()` (midiComms notes §37). **Not yet built on the
 Mac** - build there before pushing.
 
-The winmm MIDI layer belongs in SynthLib eventually: G2Alike and the AllAlike plug-ins still link silent
-stubs in its place (G2Alike's `platform/windows/synthlibMidi*Win.c`). Moving it means those builds
-compiling it instead of their stubs, so it waits until it has been used here for a while.
+The winmm MIDI layer is SynthLib's since 2026-12-24, and G2Alike and Osmoser compile it too. AllAlike's plug-ins
+define `SYNTHLIB_NO_WINDOWS_MIDI` until the Hardware link has been tried on Windows.
 
 ## Progress
 

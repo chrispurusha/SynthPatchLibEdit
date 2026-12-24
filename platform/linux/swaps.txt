@@ -3,5 +3,3 @@
 #
 # left out                       its Linux version
 src/misc.mm                      platform/linux/miscLinux.c
-SynthLib/src/synthlibMidi.c      SynthLib/src/synthlibMidiAlsa.c (empty off Linux)
-SynthLib/src/synthlibMidiPorts.c SynthLib/src/synthlibMidiPortsAlsa.c (empty off Linux)

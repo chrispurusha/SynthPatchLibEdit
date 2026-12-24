@@ -434,7 +434,7 @@ scanning.
 
 The byte parser that used to be the body of midi_read_cb() is midi_receive_bytes() since the Windows
 port: the Mac's callback walks the packet list and hands each packet to it, and winmm's input callback
-(platform/windows/synthlibMidiWin.c) hands it each short message and each SysEx buffer. The parser was
+(SynthLib's synthlibMidiWin.c) hands it each short message and each SysEx buffer. The parser was
 moved, not changed.
 
 ## 38. `midi_hold_layout()`

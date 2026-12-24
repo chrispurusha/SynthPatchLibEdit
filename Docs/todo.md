@@ -91,7 +91,7 @@ Kronos
 - Note-length values (LFO MIDI Sync Base Note, Step Duration: 0..9 = 1/32..1/1) show as numbers - find the names
 - Pitch intensities show the raw -151..151 sent; the Kronos displays -48.00..+48.00 - scale the display
 - Global pages: request + decode the Global dump (Current Object Dump obj 3, 24620 bytes) into its own cache, dials tied to it; generate ~220 params (TYP 15) from Korg's Global table, laid out on the Korg editor's own 13 Global pages
-- HD-1 pages (started 2026-10-20): generator to write in ~/Documents/ClaudeFindings/SoundQuest-RE/tools (hd1tmpl.py reads Patch.sqt: key = TYP,SOC,SUB,PID lo/IDX hi; pages 1-68 mapped, see findings); addresses from Prog_HD-1.txt; AMS names from SysExEnums; OSC 2 = TYP+1, dump +466 but zones interleave, so generate OSC 2 pages rather than a variant; give HD-1 sections showIfDumpSize 3706 and AL-1 4960 (check the decoded sizes on the Kronos first)
+- HD-1 pages: a generator for them from Korg's published parameter table (Prog_HD-1.txt). OSC 2 is TYP + 1 and 466 bytes on in the dump, but its zones interleave, so generate OSC 2 pages rather than a variant; give HD-1 sections showIfDumpSize 3706 and AL-1 4960 (check the decoded sizes on the Kronos first)
 - Remaining EXi engines' pages (MOD-7, CX-3, STR-1, MS-20EX, PolysixEX, SGX-1, EP-1, HD-1), then Combi and Global
 - Raise PANEL_MAX_SECTIONS (64; 45 used) before more engines - first move each dial's own copy of its value names to shared names=@list references, as the memory cost scales with it
 - Store Patch / bank operations for the Kronos (Object Dump protocol), not just the edit buffer
