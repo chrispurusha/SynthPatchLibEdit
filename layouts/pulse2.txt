@@ -8,6 +8,7 @@
 # buffer, addressed 7F 00 - never to a slot - with its checksum (the sum of bytes 1-134, low seven bits).
 
 device          Waldorf Pulse 2
+frontPanel      pulse2
 description     Generated from Pulse2Alike; controllers live, the rest through the edit buffer
 manufacturerId  0x3E
 familyId        0x16

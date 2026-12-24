@@ -1886,6 +1886,18 @@ void synth_set_active_page_variant(int32_t variant) {
     synthlib_request_redraw();
 }
 
+// frontPanel.md notes §2
+uint32_t synth_variant_dial_value(const tPanelDial * dial, const tPanelSection * section, int32_t variant) {
+    tPanelDial copy = *dial;
+
+    if (dial->dumpOffset >= 0) {
+        pthread_mutex_lock(&gProgCacheLock);
+        (void)read_dial_from_dump(&copy, dial->dumpOffset + section_dump_delta(section, variant), gProgCache, gProgCacheLen);
+        pthread_mutex_unlock(&gProgCacheLock);
+    }
+    return get_panel_dial_value(&copy);
+}
+
 // notes §89
 static _Atomic int32_t gReportedMode = -1;
 
@@ -2721,13 +2733,15 @@ static tPanelDial * gPendingCcPairDial = NULL;
 static uint8_t      gPendingCcPairMsb  = 0;
 static uint8_t      gPendingCcPairLsb  = 0;
 
-static tPanelDial * gPendingParamDial  = NULL;
-static uint32_t     gPendingParamValue = 0;
+static bool         gPendingParam      = false;
+static uint8_t      gPendingParamGroup = 0;
+static uint16_t     gPendingParamId    = 0;
+static uint16_t     gPendingParamWire  = 0;
 
 void synth_forget_pending_edits(void) {
     gPendingCcDial     = NULL;
     gPendingCcPairDial = NULL;
-    gPendingParamDial  = NULL;
+    gPendingParam      = false;
 }
 
 void synth_flush_pending_param_send(void) {
@@ -2746,13 +2760,9 @@ void synth_flush_pending_param_send(void) {
         gPendingCcPairDial = NULL;
     }
 
-    if (gPendingParamDial) {
-        uint16_t wireValue = gPendingParamDial->wireSigned
-                            ? encode_signed_param_wire_value(gPendingParamDial, gPendingParamValue)
-                            : (uint16_t)gPendingParamValue;
-
-        synth_send_parameter_change((uint8_t)gPendingParamDial->paramGroup, (uint16_t)dial_param_id(gPendingParamDial), wireValue);
-        gPendingParamDial = NULL;
+    if (gPendingParam) {
+        synth_send_parameter_change(gPendingParamGroup, gPendingParamId, gPendingParamWire);
+        gPendingParam = false;
     }
 }
 
@@ -2873,15 +2883,18 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
         synth_send_kronos_parameter_change(dial->kronosTyp + (uint32_t)(v ? v->typDelta : 0), dial->kronosSoc, dial->kronosSub,
                                            dial->kronosPid, dial->kronosIdx, (int32_t)storageValue);
         cache_store_dial_value(dial, section, variant, (int32_t)storageValue);
-    } else if (synth_backup_sweep_request_in_flight()) {
-        // Defer — see gPendingParamDial's own comment above.
-        gPendingParamDial  = dial;
-        gPendingParamValue = storageValue;
     } else {
         uint16_t        wireValue = dial->wireSigned ? encode_signed_param_wire_value(dial, storageValue) : (uint16_t)storageValue;
         tPanelSection * section   = panel_section_of_dial(synth_panel_config(), dial);
 
-        synth_send_parameter_change((uint8_t)dial->paramGroup, (uint16_t)dial_param_id(dial), wireValue);
+        if (synth_backup_sweep_request_in_flight()) {
+            gPendingParam      = true;    // notes §78: with the id it has now, for the variant may have changed by then
+            gPendingParamGroup = (uint8_t)dial->paramGroup;
+            gPendingParamId    = (uint16_t)dial_param_id(dial);
+            gPendingParamWire  = wireValue;
+        } else {
+            synth_send_parameter_change((uint8_t)dial->paramGroup, (uint16_t)dial_param_id(dial), wireValue);
+        }
         cache_store_dial_value(dial, section, section_active_variant(section), (int32_t)storageValue);
     }
     synthlib_request_redraw();

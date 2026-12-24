@@ -516,6 +516,33 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         synth_set_panel_dial_value(dial, value);
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "GET") == 0) {
+        const tPanelDial * dial = find_panel_dial_anywhere(synth_panel_config(), arg);
+        char               msg[64];
+
+        snprintf(msg, sizeof(msg), (dial != NULL) ? "OK\n%u\n" : "ERROR: no such dial\n", (dial != NULL) ? (unsigned)get_panel_dial_value(dial) : 0);
+        backdoor_write_result(msg);
+    } else if (strcmp(cmd, "CLICK") == 0) {
+        // notes §20
+        tCoord at = {0.0, 0.0}, to = {0.0, 0.0};
+        int    n = sscanf(arg, "%lf %lf %lf %lf", &at.x, &at.y, &to.x, &to.y);
+
+        if ((n != 2) && (n != 4)) {
+            backdoor_write_result("ERROR: expected 'CLICK <x> <y> [<x> <y> to drag to]'\n");
+            return;
+        }
+        handle_cursor_pos(at);
+        handle_mouse_button(at, mouseButtonLeftDown, 0);
+
+        for (int i = 1; (n == 4) && (i <= 13); i++) {
+            double part = (i <= 3) ? 0.0 : ((i - 3) / 10.0);   // the first few after a lock are passed over
+
+            handle_cursor_pos((tCoord){at.x + ((to.x - at.x) * part), at.y + ((to.y - at.y) * part)});
+        }
+
+        handle_mouse_button((n == 4) ? to : at, mouseButtonLeftUp, 0);
+        synthlib_request_redraw();
+        backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "DEVICE") == 0) {
         synth_switch_device_config(arg);
         backdoor_write_result("OK\n");

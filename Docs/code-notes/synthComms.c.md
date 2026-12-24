@@ -1147,6 +1147,9 @@ is logged and ignored.
 
 ## 78. `gPendingCcDial`
 
+The Korg parameter change is held as its group, id and wire value, not its dial (2026-12-24): a front panel edits a
+pageVariant that is not on show, and the dial's id would be another's by the time it is sent.
+
 Holds at most ONE deferred outgoing send PER WIRE SHAPE (single CC, 14-bit
 CC pair, Korg Parameter Change) — a single slot each, not per-dial, is
 enough because only one dial can ever be under an active GUI drag at a

@@ -359,6 +359,7 @@ typedef struct {
     uint32_t memberId;
     uint32_t progNameLen;                     // count of leading dump bytes that are program-name ASCII chars
                                               // (also param IDs 1..progNameLen on the live parameter-change path)
+    char     frontPanel[PANEL_ID_LEN];        // the drawn front panel this device has, "" for none - frontPanel.c
     char     scrollDialId[PANEL_ID_LEN];      // dial id (found in any section) that plain mouse-wheel
     // scroll nudges when nothing is being dragged; empty = no shortcut
 

@@ -9,6 +9,7 @@
 # own knobs with the same message, or page A's as controllers, as its settings say.
 
 device          Access Virus TI
+frontPanel      virusti
 description     Generated from TiAlike; the edit buffer, one parameter change per edit
 manufacturerId  0x00 0x20 0x33
 familyId        0x01

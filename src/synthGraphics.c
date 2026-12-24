@@ -55,6 +55,7 @@ extern "C" {
 #include "contextMenu.h"
 #include "synthGraphics.h"
 #include "mouseHandle.h"
+#include "frontPanel.h"
 
 #define SYNTH_LAYOUTS_DIR_DEFAULT    "layouts"    // relative to cwd, used until a folder is chosen/persisted
 #define SYNTH_MAX_PAGE_TABS          PANEL_MAX_SECTIONS
@@ -146,6 +147,9 @@ static void build_page_list(void) {
     for (uint32_t i = 0; i < gSynthPanelConfig.sectionCount; i++) {
         const char * page = gSynthPanelConfig.sections[i].page;
 
+        if (front_panel_present() && panel_page_is_under(page, "Global")) {
+            add_page(FRONT_PANEL_PAGE);   // the drawn panel comes before it, as in the plug-ins
+        }
         add_page(page);
 
         for (uint32_t v = 0; v < gSynthPanelConfig.pageVariantCount; v++) {
@@ -158,6 +162,10 @@ static void build_page_list(void) {
                 add_page(mapped);
             }
         }
+    }
+
+    if (front_panel_present()) {
+        add_page(FRONT_PANEL_PAGE);
     }
 }
 
@@ -256,10 +264,18 @@ static bool variant_tab_absent(const char * prefix) {
     return false;
 }
 
+bool synth_front_panel_shown(void) {
+    return front_panel_present() && (strcmp(gCurrentPage, FRONT_PANEL_PAGE) == 0);
+}
+
 // A page with at least one section showing.
 static bool page_shown(const char * page) {
     char    base[PANEL_PAGE_LEN];
     int32_t variant = resolve_page(page, base, sizeof(base));
+
+    if (strcmp(page, FRONT_PANEL_PAGE) == 0) {
+        return front_panel_present();
+    }
 
     if (variant_absent(variant)) {
         return false;
@@ -534,6 +550,50 @@ static void synth_decode_hilo_dial(const tPanelDial * dial, uint32_t rawValue, i
     }
 }
 
+// `value` as the dial shows it under itself; 48 characters hold the longest, dialDisplaySignedHiLo's
+void panel_dial_value_text(tPanelConfig * cfg, const tPanelDial * dial, uint32_t dialVal, char * out, size_t len) {
+    if (panel_dial_scale_text(cfg, dial, dialVal, out, len)) {
+        // notes §65: in its unit
+    } else if (dial->display == dialDisplayNames) {
+        snprintf(out, len, "%s",
+                 (dialVal < dial->nameCount) ? dial->names[dialVal] : "?");
+    } else if (dial->display == dialDisplayRaw) {
+        snprintf(out, len, "%u", (unsigned)dialVal);
+    } else if (dial->display == dialDisplaySignedHiLo) {
+        int32_t high      = 0;
+        int32_t low       = 0;
+
+        synth_decode_hilo_dial(dial, dialVal, &high, &low);
+        // notes §45
+        int32_t highAlias = (high < 0) ? (high + 64) : (high - 64);
+
+        snprintf(out, len, "High: %d (or %d)  Low: %d", (int)high, (int)highAlias, (int)low);
+    } else if (dial->display == dialDisplayNote) {
+        // See dialDisplayNote's own comment in panelConfig.h —
+        // dialVal IS the MIDI note number already (0-127), just
+        // formatted as a note name instead of a bare integer.
+        static const char * kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        int32_t             octave         = ((int32_t)dialVal / 12) - 1;
+
+        snprintf(out, len, "%s%d", kNoteNames[dialVal % 12], (int)octave);
+    } else if (dial->display == dialDisplaySigned) {
+        // notes §46
+        snprintf(out, len, "%d", (int)dialVal - dial->displayOffset);
+    } else if (dial->display == dialDisplayCcNative) {
+        // notes §47
+        uint32_t nativeShown = (dial->dumpNativeMax != 0)
+                    ? ((dial->max > 1)
+                       ? ((dialVal * dial->dumpNativeMax) + ((dial->max - 1) / 2)) / (dial->max - 1)
+                       : 0)
+                    : get_panel_dial_native_value(dial);
+
+        snprintf(out, len, "%u (%u)", (unsigned)dialVal, (unsigned)nativeShown);
+    } else {
+        snprintf(out, len, "%u (%u)", (unsigned)dialVal,
+                 (unsigned)get_panel_dial_native_value(dial));
+    }
+}
+
 // Rebuilds gPageTabs from the config's page paths and renders one button row per level - the top row
 // always, each row below it only for the tab selected above. Returns the height consumed. Defaults
 // gCurrentPage to the first page seen if it isn't set (or no longer exists), and follows a mode the
@@ -745,6 +805,7 @@ static void synth_reload_panel_config(void) {
     // Nothing may point into the old layout once it is freed. midiComms.c notes §38
     gContextMenu.active = false;
     mouse_forget_dials();
+    front_panel_unbind();
     midi_hold_layout(true);
     synth_forget_pending_edits();
     synth_forget_program_parts();
@@ -760,6 +821,7 @@ static void synth_reload_panel_config(void) {
     // notes §14
     gCurrentPage[0]     = '\0';
     gLastPageUnderCount = 0;
+    front_panel_bind();
     build_page_list();
     midi_hold_layout(true);
     synth_set_active_page_variant(-1);
@@ -1208,6 +1270,12 @@ void synth_render(tRectangle area) {
         y               += 32.0 * (double)reservedRows;
     }
 
+    if (synth_front_panel_shown()) {
+        front_panel_render((tRectangle){{area.coord.x, y}, {area.size.w, area.coord.y + area.size.h - y}});
+        synth_render_backup_progress();
+        synth_render_sweep_status_row();
+        return;
+    }
     // notes §31
     {
         const double rowHeight   = 13.0;
@@ -1480,48 +1548,9 @@ void synth_render(tRectangle area) {
                     register_click_region(panel_dial_hit_rect(dial), eClickLayerPanel,
                                           panel_dial_press_click_handler, dial);
                 }
-                char valBuf[48]; // 24 was enough for every existing display mode, but not dialDisplaySignedHiLo's "High: N (or M)  Low: K" text (see that branch's own comment below)
+                char   valBuf[48];
 
-                if (panel_dial_scale_text(cfg, dial, dialVal, valBuf, sizeof(valBuf))) {
-                    // notes §65: in its unit
-                } else if (dial->display == dialDisplayNames) {
-                    snprintf(valBuf, sizeof(valBuf), "%s",
-                             (dialVal < dial->nameCount) ? dial->names[dialVal] : "?");
-                } else if (dial->display == dialDisplayRaw) {
-                    snprintf(valBuf, sizeof(valBuf), "%u", (unsigned)dialVal);
-                } else if (dial->display == dialDisplaySignedHiLo) {
-                    int32_t high      = 0;
-                    int32_t low       = 0;
-
-                    synth_decode_hilo_dial(dial, dialVal, &high, &low);
-                    // notes §45
-                    int32_t highAlias = (high < 0) ? (high + 64) : (high - 64);
-
-                    snprintf(valBuf, sizeof(valBuf), "High: %d (or %d)  Low: %d", (int)high, (int)highAlias, (int)low);
-                } else if (dial->display == dialDisplayNote) {
-                    // See dialDisplayNote's own comment in panelConfig.h —
-                    // dialVal IS the MIDI note number already (0-127), just
-                    // formatted as a note name instead of a bare integer.
-                    static const char * kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-                    int32_t             octave         = ((int32_t)dialVal / 12) - 1;
-
-                    snprintf(valBuf, sizeof(valBuf), "%s%d", kNoteNames[dialVal % 12], (int)octave);
-                } else if (dial->display == dialDisplaySigned) {
-                    // notes §46
-                    snprintf(valBuf, sizeof(valBuf), "%d", (int)dialVal - dial->displayOffset);
-                } else if (dial->display == dialDisplayCcNative) {
-                    // notes §47
-                    uint32_t nativeShown = (dial->dumpNativeMax != 0)
-                                ? ((dial->max > 1)
-                                   ? ((dialVal * dial->dumpNativeMax) + ((dial->max - 1) / 2)) / (dial->max - 1)
-                                   : 0)
-                                : get_panel_dial_native_value(dial);
-
-                    snprintf(valBuf, sizeof(valBuf), "%u (%u)", (unsigned)dialVal, (unsigned)nativeShown);
-                } else {
-                    snprintf(valBuf, sizeof(valBuf), "%u (%u)", (unsigned)dialVal,
-                             (unsigned)get_panel_dial_native_value(dial));
-                }
+                panel_dial_value_text(cfg, dial, dialVal, valBuf, sizeof(valBuf));
 
                 // notes §48
                 if (!panel_dial_is_binary(dial) && !panel_dial_needs_value_menu(dial)) {

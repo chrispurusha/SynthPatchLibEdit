@@ -47,7 +47,7 @@ for line in ${(f)"$(grep -v '^#' $WIN/swaps.txt | grep -v '^[[:space:]]*$')"}; d
     LEFT_OUT+=(${${p/#SynthLib\//$SL/}/#src\//$ROOT/src/})
 done
 SOURCES=()
-for src in $ROOT/src/*.(c|cpp)(N) $SL/src/*.(c|cpp)(N) $WIN/*.c; do
+for src in $ROOT/src/*.(c|cpp)(N) $SL/src/*.(c|cpp)(N) $SL/plugin/synthlibFrontPanel.c $WIN/*.c; do
     (( ${LEFT_OUT[(Ie)$src]} )) || SOURCES+=($src)
 done
 
@@ -60,7 +60,8 @@ if (( DEBUG )); then CONFIG=(-O1 -g -DDEBUG=1 -DENABLE_LOG_DEBUG=1); GUI=(); els
 VERSION=${SYNTHPATCHLIBEDIT_WIN_VERSION:-$(git -C $ROOT describe --tags --always --dirty 2>/dev/null || echo 'development build')}
 DEFS=(-DGL_SILENCE_DEPRECATION=1 -D_USE_MATH_DEFINES -D_POSIX_THREAD_SAFE_FUNCTIONS=200112L)
 [[ $VERSION != 'development build' ]] && DEFS+=("-DSYNTHLIB_VERSION_STRING=\"$VERSION\"")
-INCLUDES=(-I$SL/src -I$ROOT/src -I$WIN -isystem $THIRD/glfw/include -isystem $THIRD/freetype/include)
+PANELS=($ROOT/../AllAlike/{Nl3Alike,Sn2Alike,VoyAlike,Z1Alike}/src(N))    # the drawn front panels, where AllAlike is
+INCLUDES=(-I$SL/src -I$SL/plugin -I$SL/audio -I$ROOT/src -I$WIN ${PANELS/#/-I} -isystem $THIRD/glfw/include -isystem $THIRD/freetype/include)
 FLAGS=($CONFIG $DEFS $INCLUDES -include $WIN/winCompat.h)
 
 # --- GLFW and FreeType, once per architecture --------------------------------------------------------

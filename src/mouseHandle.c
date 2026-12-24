@@ -18,6 +18,7 @@
  */
 // Notes: Docs/code-notes/mouseHandle.c.md - "// notes §k" refers there.
 
+#include <math.h>
 #include <stdint.h>
 
 #include "defs.h"
@@ -40,6 +41,7 @@
 #include "buttonPress.h"
 #include "panelGraph.h"
 #include "panelSteps.h"
+#include "frontPanel.h"
 
 // ── GLFW constants (avoids pulling GLFW header into C) ────────────────────────
 #define GLFW_CURSOR             0x00033001
@@ -93,6 +95,19 @@ void mouse_forget_dials(void) {
     gPressedValueMenuDial = NULL;
 }
 
+#define SCROLL_SLIDE    (20.0)    // canvas units of a wide front panel to a notch
+
+static void hide_pointer(void) {
+#if defined (_WIN32)
+    // notes §26 - hidden, not locked: a VM's absolute pointer (Parallels) cannot be re-centred
+    gDragSkipCount = 0;
+    glfwSetInputMode(synthlib_window(), GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+#else
+    gDragSkipCount = 3;
+    glfwSetInputMode(synthlib_window(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+#endif
+}
+
 // notes §5
 static void arm_dial_press(tPanelDial * dial, tCoord coord) {
     // notes §6
@@ -126,14 +141,7 @@ static void arm_dial_press(tPanelDial * dial, tCoord coord) {
     gDragTypeAccum = 0.0;
 
     if (synthlib_dial_mode() != eDialModeRotary) {
-#if defined (_WIN32)
-        // notes §26 - hidden, not locked: a VM's absolute pointer (Parallels) cannot be re-centred
-        gDragSkipCount = 0;
-        glfwSetInputMode(synthlib_window(), GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
-#else
-        gDragSkipCount = 3;
-        glfwSetInputMode(synthlib_window(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-#endif
+        hide_pointer();
     }
 }
 
@@ -247,8 +255,22 @@ static void end_dial_drag(void * win) {
     }
 }
 
+// notes §27
+static bool release_front_panel(tCoord coord, const void * held, bool repeated) {
+    bool blind = front_panel_drags_blind();
+
+    if (blind) {
+        end_dial_drag(synthlib_window());
+    }
+    return front_panel_release(coord, held, repeated) || blind;
+}
+
 // notes §13
 void recover_lost_dial_drag(void * win) {
+    if (front_panel_holding() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
+        (void)release_front_panel((tCoord){-1.0, -1.0}, NULL, false);
+    }
+
     if (panel_graph_dragging() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
         panel_graph_release(); // the same rule for a graph point - notes §25
     }
@@ -276,10 +298,17 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
     if ((button != mouseButtonLeftDown) && (button != mouseButtonLeftUp)) {
         return;   // left button only
     }
-    bool pressed = (button == mouseButtonLeftDown);
+    bool         pressed  = (button == mouseButtonLeftDown);
 
-    if (!pressed && (synthlib_button_release() != NULL)) {
+    bool         repeated = synthlib_button_repeated();
+    const void * held     = pressed ? NULL : synthlib_button_release();
+
+    if (held != NULL) {
         synthlib_request_redraw();
+    }
+
+    if (!pressed && release_front_panel(coord, held, repeated)) {
+        return;
     }
 
     // notes §14
@@ -358,6 +387,15 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
     if (dispatch_click_region(coord, eClickPress)) {
         return;
     }
+
+    if (synth_front_panel_shown()) {   // notes §27
+        front_panel_press(coord);
+
+        if (front_panel_drags_blind()) {
+            hide_pointer();
+        }
+        return;
+    }
     // notes §22
     tPanelDial *    hit          = NULL;
     tPanelSection * sections[PANEL_MAX_SECTIONS];
@@ -393,6 +431,12 @@ void handle_cursor_pos(tCoord coord) {
 
     if (panel_steps_dragging()) {
         panel_steps_drag(coord);
+        return;
+    }
+
+    if (synth_front_panel_shown()) {
+        front_panel_pointer(coord, gDragSkipCount == 0);
+        gDragSkipCount -= (gDragSkipCount > 0) ? 1 : 0;
         return;
     }
 
@@ -530,13 +574,16 @@ void handle_char(unsigned int codepoint) {
 }
 
 void handle_scroll(double dx, double dy) {
-    (void)dx;
-
     if (synthlib_popups_dispatch_scroll(dy)) {
         return;
     }
 
     if (gDraggedDial) {
+        return;
+    }
+
+    if (synth_front_panel_shown()) {
+        front_panel_scroll(((fabs(dx) > fabs(dy)) ? dx : dy) * -SCROLL_SLIDE);
         return;
     }
     // notes §24

@@ -140,6 +140,7 @@
 # above, unconfirmed on real hardware — same caveat as before, just no
 # longer also mislabeled as raw numbers once confirmed.
 device          Moog Voyager
+frontPanel      voyager
 description     Most controls hardware-confirmed; Pot Map still unconfirmed (Touch Surface config done 2026-07-13, live position deliberately not wired — see comment above tsxDest)
 manufacturerId  0x04
 familyId        0x00

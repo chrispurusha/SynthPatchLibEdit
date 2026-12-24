@@ -24,6 +24,7 @@ $leftOut = Get-Content "$win\swaps.txt" | Where-Object { $_ -and -not $_.StartsW
            ForEach-Object { ($_ -split '\s+')[0] -replace '^SynthLib/', '../SynthLib/' } |
            ForEach-Object { [IO.Path]::GetFullPath((Join-Path $Root $_)) }
 $sources = @(Get-ChildItem "$Root\src\*", "$SynthLib\src\*" -Include *.c, *.cpp | ForEach-Object FullName) +
+           @(Get-Item "$SynthLib\plugin\synthlibFrontPanel.c" | ForEach-Object FullName) +
            @(Get-ChildItem "$win\*.c" | ForEach-Object FullName)
 $sources = @($sources | Where-Object { $leftOut -notcontains $_ })
 
@@ -38,7 +39,9 @@ $config = @(if ($Debug) { '-O1', '-g', '-DDEBUG=1', '-DENABLE_LOG_DEBUG=1' } els
 $version = Get-VersionString
 $defs = @('-DGL_SILENCE_DEPRECATION=1', '-D_USE_MATH_DEFINES', '-D_POSIX_THREAD_SAFE_FUNCTIONS=200112L')
 if ($version -ne 'development build') { $defs += Quote "-DSYNTHLIB_VERSION_STRING=`"$version`"" }
-$incs = @("$SynthLib\src", "$Root\src", $win) | ForEach-Object { Quote "-I$_" }
+# the drawn front panels, where AllAlike is
+$panels = @('Nl3Alike', 'Sn2Alike', 'VoyAlike', 'Z1Alike' | ForEach-Object { "$Root\..\AllAlike\$_\src" } | Where-Object { Test-Path $_ })
+$incs = @(@("$SynthLib\src", "$SynthLib\plugin", "$SynthLib\audio", "$Root\src", $win) + $panels) | ForEach-Object { Quote "-I$_" }
 # the third-party headers as system headers - their warnings are not ours
 $incs += @("$Third\glfw\include", "$Third\freetype\include") | ForEach-Object { '-isystem', (Quote $_) }
 $flags = $config + $defs + $incs + @('-include', (Quote "$win\winCompat.h"))

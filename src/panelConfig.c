@@ -902,6 +902,8 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->gridColWidth = layout_real(tokens[1]);
     } else if (strcmp(keyword, "gridRowHeight") == 0) {
         config->gridRowHeight = layout_real(tokens[1]);
+    } else if (strcmp(keyword, "frontPanel") == 0) {
+        strncpy(config->frontPanel, tokens[1], sizeof(config->frontPanel) - 1);
     } else if (strcmp(keyword, "scrollDial") == 0) {
         strncpy(config->scrollDialId, tokens[1], sizeof(config->scrollDialId) - 1);
     } else if (strcmp(keyword, "identityQuery") == 0) {

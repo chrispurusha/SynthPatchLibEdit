@@ -97,6 +97,9 @@ void synth_send_device_mode(uint32_t mode);
 // The pageVariant (panelConfig.h) now shown, -1 for none; dials re-read their values for it. UI thread.
 void synth_set_active_page_variant(int32_t variant);
 
+// A dial's shown value on that pageVariant, whichever is active - frontPanel.md notes §2
+uint32_t synth_variant_dial_value(const tPanelDial * dial, const tPanelSection * section, int32_t variant);
+
 // The count of positions `dial` offers now: its variantMax while its page is shown as a pageVariant, else max.
 uint32_t synth_dial_max(const tPanelDial * dial);
 

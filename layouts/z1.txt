@@ -71,6 +71,7 @@
 # ── Device identity ──────────────────────────────────────────────────────────
 # SysEx header: F0 42 (0x30|channel) 46 01 ...
 device          Korg Z1
+frontPanel      z1
 description     Full Oscillator + Filter sections, from the real MIDI spec PDF
 manufacturerId  0x42
 familyId        0x46

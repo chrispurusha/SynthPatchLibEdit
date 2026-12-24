@@ -104,6 +104,7 @@ SynthLib is a shared checkout beside this project, not part of it:
 ```
 git clone --recurse-submodules https://github.com/chrispurusha/SynthLib.git
 git clone https://github.com/chrispurusha/SynthPatchLibEdit.git
+git clone https://github.com/chrispurusha/AllAlike.git     # optional: the drawn front panels
 ```
 
 A project builds against whatever SynthLib is checked out, so keep it up to date with `git -C ../SynthLib pull`.

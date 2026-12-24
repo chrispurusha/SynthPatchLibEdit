@@ -253,3 +253,9 @@ instance and the owner's own Xcode session took turns consuming each other's com
 meant for the test instance switched the owner's live session to another synth. G2Alike's channel
 has been gated the same way (`G2_EDIT_BACKDOOR=1`) from the start. Read once; the check costs
 nothing per frame after that.
+
+## 20. `CLICK`
+
+`CLICK x y` presses and releases at logical canvas coordinates; `CLICK x y x2 y2` drags between them. Straight through the
+mouse handlers, so no real pointer moves. The first moves stay put, as those after a pointer lock are passed over.
+`GET <dial>` answers with one dial's value.

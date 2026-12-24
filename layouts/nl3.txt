@@ -10,6 +10,7 @@
 # 191-byte body. dumpOffset/dumpBitOffset name a field's first bit in that body, most significant bit first.
 
 device          Nord Lead 3
+frontPanel      nl3
 description     Generated from Nl3Alike; knobs and switches by controller, program dump read
 manufacturerId  0x33
 familyId        0x09

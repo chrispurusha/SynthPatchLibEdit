@@ -58,6 +58,8 @@ tPanelConfig * synth_panel_config(void);
 uint32_t synth_current_page_sections(tPanelSection * outSections[], uint32_t maxSections);
 
 const char * synth_current_page(void);
+bool synth_front_panel_shown(void);   // the page up is the drawn front panel
+void panel_dial_value_text(tPanelConfig * cfg, const tPanelDial * dial, uint32_t dialVal, char * out, size_t len);
 void synth_set_current_page(const char * page);
 
 // notes §3

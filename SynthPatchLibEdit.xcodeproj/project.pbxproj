@@ -348,6 +348,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				"HEADER_SEARCH_PATHS[arch=*]" = (
 					"$(PROJECT_DIR)/../SynthLib/src",
+					"$(PROJECT_DIR)/../SynthLib/plugin",
+					"$(PROJECT_DIR)/../SynthLib/audio",
+					"$(PROJECT_DIR)/../AllAlike/Nl3Alike/src",
+					"$(PROJECT_DIR)/../AllAlike/Sn2Alike/src",
+					"$(PROJECT_DIR)/../AllAlike/VoyAlike/src",
+					"$(PROJECT_DIR)/../AllAlike/Z1Alike/src",
 					"$(PROJECT_DIR)/../SynthLib/ThirdParty/glfw/include",
 					"$(PROJECT_DIR)/../SynthLib/ThirdParty/freetype/include",
 				);
@@ -415,6 +421,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				"HEADER_SEARCH_PATHS[arch=*]" = (
 					"$(PROJECT_DIR)/../SynthLib/src",
+					"$(PROJECT_DIR)/../SynthLib/plugin",
+					"$(PROJECT_DIR)/../SynthLib/audio",
+					"$(PROJECT_DIR)/../AllAlike/Nl3Alike/src",
+					"$(PROJECT_DIR)/../AllAlike/Sn2Alike/src",
+					"$(PROJECT_DIR)/../AllAlike/VoyAlike/src",
+					"$(PROJECT_DIR)/../AllAlike/Z1Alike/src",
 					"$(PROJECT_DIR)/../SynthLib/ThirdParty/glfw/include",
 					"$(PROJECT_DIR)/../SynthLib/ThirdParty/freetype/include",
 				);

@@ -17,6 +17,7 @@
 # command 02.
 
 device          Novation Supernova 2
+frontPanel      sn2
 description     Generated from Sn2Alike; controllers live, the rest through the edit buffer
 manufacturerId  0x00 0x20 0x29
 familyId        0x01

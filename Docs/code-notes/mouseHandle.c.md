@@ -271,3 +271,9 @@ locked pointer is GLFW re-centring it after every move, which a virtual machine'
 (Parallels' mouse synchronisation) does not allow: the drag then never moves. G2Alike found this first
 (its mouseHandle notes §37). No stale events follow a hidden pointer, so gDragSkipCount is 0. The cost is
 that a long drag stops at the screen edge.
+
+## 27. The front panel
+
+On the Front Panel page a press, a drag and a release go to `frontPanel.c`. The release is passed on first of all, so a
+popup that takes it cannot leave a knob held, and so is one that never came (§13). The pointer is hidden and locked for a drag
+exactly as for a dial.
