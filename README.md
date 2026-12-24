@@ -2,6 +2,9 @@
 
 An editor and librarian for hardware synthesizers, for macOS, Windows (experimental) and Linux (experimental), built to support a variety of synthesizers. Synth-specific data — panel layout, controls, SysEx identity — lives in per-device layout files (see `layouts/`), not hardcoded in the app. Work in progress.
 
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, for macOS and Windows. That also keeps it up to date, and can remove it.
+Every download, the Linux version included, is on the [releases page](https://github.com/chrispurusha/SynthPatchLibEdit/releases).
+
 It was called SynthEdit until December 2026. Settings carry over on the first launch, and the old GitHub address still leads here.
 
 ## What it supports today
