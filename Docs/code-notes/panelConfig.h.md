@@ -960,3 +960,10 @@ the spare bytes after the 128 points, `sumFrom` the first byte in the sum, `gapM
 
 `showIf` (§49) takes a third number: shown while the byte is anything from the second to the third. `lengthAdd` in a `steps` line (§60) is
 added to the length dial's value, for one that counts from 0.
+
+## 72. A library page
+`library` in a section makes its page a list of the instrument's stored sounds (libraryPage.md). `request="F0 ... bank place F7"` asks for one and
+`reply="F0 ... bank place"` is how its answer starts: `bank` and `place` stand where those numbers go, `any:XX` is sent as XX and matches anything, `*`
+matches anything. The sound follows, `length` bytes, then its sum and F7. `sumFrom` is the first byte in the sum, `sumAny` a sum always taken as
+right. `banks` and `perBank` (128) count from 0 in the message and are shown as A001. `nameAt` and `nameLen` place the name in the sound,
+`categoryAt` its category and `categoryDial` the dial whose names that uses. `gapMs` (50) is the wait after each sound.

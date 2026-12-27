@@ -18,6 +18,8 @@ CT (priority order)
 - Hardware-patch plug-in (CT 2026-12-10, idea): like Moog's Minitaur plug-in, a VST3/AU that keeps a hardware synth's patch in the DAW project and sends it to the instrument when the project loads, for every device with a layout - the patch saved with the song, not in the synth's memory
 - With it: presets held in the plug-in (our collection), sent to the hardware's edit buffer on a program change from the host, so the DAW selects sounds without storing them in the synth
 
+- Blofeld Library page: send sounds back to the instrument, asking first (reading is done, libraryPage.md); build the page on Windows and Linux
+
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 
 - CHECK ON HARDWARE the Front Panel page (2026-12-24) of Sn2, Virus TI, Pulse 2, Nord Lead 3, Voyager and Z1: knobs, switches, keys and program buttons; so far only against simulated MIDI

@@ -1025,3 +1025,8 @@ page       Prog | Waves
 section    waves
 color      section 0.30 0.55 0.85
 waves head="F0 3E 13 any:7F 12 slot wave 00" slotFirst=0x50 slots=39 slotName=User nameLen=14 tail=2 sumFrom=7 gapMs=150
+
+page       Prog | Library
+section    library
+color      section 0.30 0.55 0.85
+library request="F0 3E 13 any:7F 00 bank place F7" reply="F0 3E 13 * 10 bank place" length=383 sumFrom=7 sumAny=0x7F banks=8 perBank=128 nameAt=363 nameLen=16 categoryAt=379 categoryDial=category gapMs=120

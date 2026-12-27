@@ -48,6 +48,7 @@ extern "C" {
 #include "synthComms.h"
 #include "synthBackup.h"
 #include "waveEditor.h"
+#include "libraryPage.h"
 #include "misc.h"
 #include "graphics.h"
 #include "contextMenu.h"
@@ -242,17 +243,24 @@ static void render_frame(GLFWwindow * win) {
 }
 
 // notes §5
+// SYNTHPATCHLIBEDIT_BACKDOOR_DIR, ending in a slash, keeps two copies running at once apart
+static const char * backdoor_dir(void) {
+    const char * dir = getenv("SYNTHPATCHLIBEDIT_BACKDOOR_DIR");
+
+    return (dir != NULL) ? dir : synth_temp_dir();
+}
+
 static const char * backdoor_cmd_path(void) {
     static char path[1088];
 
-    snprintf(path, sizeof(path), "%ssynthpatchlibedit_cmd.txt", synth_temp_dir());
+    snprintf(path, sizeof(path), "%ssynthpatchlibedit_cmd.txt", backdoor_dir());
     return path;
 }
 
 static const char * backdoor_result_path(void) {
     static char path[1088];
 
-    snprintf(path, sizeof(path), "%ssynthpatchlibedit_result.txt", synth_temp_dir());
+    snprintf(path, sizeof(path), "%ssynthpatchlibedit_result.txt", backdoor_dir());
     return path;
 }
 
@@ -544,6 +552,12 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         handle_mouse_button((n == 4) ? to : at, mouseButtonLeftUp, 0);
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "TYPE") == 0) {
+        for (const char * c = arg; *c != '\0'; c++) {
+            handle_char((unsigned int)*c);
+        }
+
+        backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "DEVICE") == 0) {
         synth_switch_device_config(arg);
         backdoor_write_result("OK\n");
@@ -716,6 +730,7 @@ void do_graphics_loop(void) {
         synth_flush_pending_param_send();
         synth_flush_pending_block_requests(); // synthComms.c notes §106
         wave_editor_flush_send();
+        library_page_flush();
         midi_hold_layout(false);
         // Advances an in-progress Backup > Bank (Individual Files)… sweep
         // (next preset request, or a per-preset timeout) — see

@@ -49,6 +49,7 @@ extern "C" {
 #include "panelGraph.h"
 #include "panelSteps.h"
 #include "waveEditor.h"
+#include "libraryPage.h"
 #include "synthBackup.h"
 #include "midiComms.h"
 #include "misc.h"
@@ -810,6 +811,7 @@ static void synth_reload_panel_config(void) {
     midi_hold_layout(true);
     synth_forget_pending_edits();
     synth_forget_program_parts();
+    library_page_forget();
 
     if (!load_panel_config(path, &gSynthPanelConfig)) {
         LOG_ERROR("Synth: couldn't load '%s' — dials will not render\n", path);
@@ -1460,6 +1462,11 @@ void synth_render(tRectangle area) {
 
             if (section->waves.present) {
                 wave_editor_render(mainArea, &section->waves, (tRectangle){{x, y}, {rightEdge - x, area.coord.y + area.size.h - y}});
+                break;
+            }
+
+            if (section->library.present) {
+                library_page_render(mainArea, &section->library, (tRectangle){{x, y}, {rightEdge - x, area.coord.y + area.size.h - y}});
                 break;
             }
 

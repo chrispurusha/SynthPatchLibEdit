@@ -42,6 +42,7 @@
 #include "panelGraph.h"
 #include "panelSteps.h"
 #include "waveEditor.h"
+#include "libraryPage.h"
 #include "frontPanel.h"
 
 // ── GLFW constants (avoids pulling GLFW header into C) ────────────────────────
@@ -284,6 +285,10 @@ void recover_lost_dial_drag(void * win) {
         wave_editor_release((tCoord){-1.0, -1.0});
     }
 
+    if (library_page_holding() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
+        library_page_release((tCoord){-1.0, -1.0});
+    }
+
     if (gDraggedDial == NULL) {
         return;
     }
@@ -342,6 +347,11 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
 
     if (!pressed && wave_editor_holding()) {
         wave_editor_release(coord);
+        return;
+    }
+
+    if (!pressed && library_page_holding()) {
+        library_page_release(coord);
         return;
     }
     // notes §16
@@ -424,6 +434,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         return;
     }
 
+    if ((sectionCount > 0) && sections[0]->library.present && library_page_press(coord, shift_modifier_held())) {
+        return;
+    }
+
     for (uint32_t s = 0; (s < sectionCount) && !hit; s++) {
         int32_t hitIdx = hit_test_panel_section(sections[s], coord);
 
@@ -448,7 +462,7 @@ void handle_cursor_pos(tCoord coord) {
         return;
     }
 
-    if (wave_editor_pointer(coord)) {
+    if (wave_editor_pointer(coord) || library_page_pointer(coord)) {
         return;
     }
 
@@ -528,7 +542,7 @@ void handle_key(int key, int scancode, int action, int mods) {
         return;
     }
 
-    if (wave_editor_key(key, action)) {
+    if (wave_editor_key(key, action) || library_page_key(key, action)) {
         return;
     }
 
@@ -578,7 +592,7 @@ void handle_char(unsigned int codepoint) {
         return;
     }
 
-    if (wave_editor_char(codepoint)) {
+    if (wave_editor_char(codepoint) || library_page_char(codepoint)) {
         return;
     }
 
@@ -614,12 +628,17 @@ void handle_scroll(double dx, double dy) {
     }
     // notes §24
     tPanelConfig *  cfg          = synth_panel_config();
+    tPanelSection * sections[PANEL_MAX_SECTIONS];
+    uint32_t        sectionCount = synth_current_page_sections(sections, PANEL_MAX_SECTIONS);
+
+    if ((sectionCount > 0) && sections[0]->library.present) {
+        library_page_scroll(dy);
+        return;
+    }
 
     if (cfg->scrollDialId[0] == '\0') {
         return;
     }
-    tPanelSection * sections[PANEL_MAX_SECTIONS];
-    uint32_t        sectionCount = synth_current_page_sections(sections, PANEL_MAX_SECTIONS);
     tPanelDial *    dial         = NULL;
 
     for (uint32_t s = 0; (s < sectionCount) && !dial; s++) {

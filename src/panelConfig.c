@@ -755,6 +755,93 @@ static void parse_waves_line(tPanelWaves * waves, char tokens[][PANEL_TOKEN_LEN]
     }
 }
 
+// "bank" and "place" stand where they go, "*" for any byte, "any:7F" for one sent so and matching any
+static int32_t parse_library_head(int32_t * head, int32_t * bankAt, int32_t * placeAt, const char * spec) {
+    char    copy[PANEL_TOKEN_LEN];
+    char *  save   = NULL;
+    int32_t length = 0;
+
+    *bankAt = *placeAt = -1;
+    snprintf(copy, sizeof(copy), "%s", spec);
+
+    for (char * part = strtok_r(copy, " ", &save); part != NULL; part = strtok_r(NULL, " ", &save)) {
+        if (length == SOUND_LIBRARY_HEAD) {
+            return 0;
+        }
+
+        if (strcmp(part, "bank") == 0) {
+            *bankAt = length;
+        } else if (strcmp(part, "place") == 0) {
+            *placeAt = length;
+        } else if (strcmp(part, "*") == 0) {
+            head[length] = SOUND_LIBRARY_ANY;
+        } else if (strncmp(part, "any:", 4) == 0) {
+            head[length] = SOUND_LIBRARY_ANY | (int32_t)(strtoul(part + 4, NULL, 16) & 0x7F);
+        } else {
+            head[length] = (int32_t)(strtoul(part, NULL, 16) & 0xFF);
+        }
+        length++;
+    }
+
+    return length;
+}
+
+// notes §72
+static void parse_library_line(tPanelLibrary * library, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
+    tSoundLibraryFormat * format = &library->format;
+
+    format->sumFrom    = 1;
+    format->sumAny     = -1;
+    format->banks      = 1;
+    format->perBank    = 128;
+    format->gapMs      = 50;
+    format->categoryAt = -1;
+
+    for (uint32_t i = 1; i < tokenCount; i++) {
+        char key[64];
+        char val[PANEL_TOKEN_LEN];
+
+        if (!split_kv(tokens[i], key, sizeof(key), val, sizeof(val))) {
+            LOG_ERROR("panelConfig line %u: expected key=value in library, got '%s'\n", lineNo, tokens[i]);
+            continue;
+        }
+
+        if (strcmp(key, "request") == 0) {
+            format->requestLength = parse_library_head(format->request, &format->requestBankAt, &format->requestPlaceAt, val);
+        } else if (strcmp(key, "reply") == 0) {
+            format->replyLength = parse_library_head(format->reply, &format->replyBankAt, &format->replyPlaceAt, val);
+        } else if (strcmp(key, "length") == 0) {
+            format->length = (int32_t)layout_count(val);
+        } else if (strcmp(key, "sumFrom") == 0) {
+            format->sumFrom = (int32_t)layout_count(val);
+        } else if (strcmp(key, "sumAny") == 0) {
+            format->sumAny = (int32_t)layout_count(val);
+        } else if (strcmp(key, "banks") == 0) {
+            format->banks = (int32_t)layout_count(val);
+        } else if (strcmp(key, "perBank") == 0) {
+            format->perBank = (int32_t)layout_count(val);
+        } else if (strcmp(key, "nameAt") == 0) {
+            format->nameAt = (int32_t)layout_count(val);
+        } else if (strcmp(key, "nameLen") == 0) {
+            format->nameLength = (int32_t)layout_count(val);
+        } else if (strcmp(key, "categoryAt") == 0) {
+            format->categoryAt = (int32_t)layout_count(val);
+        } else if (strcmp(key, "gapMs") == 0) {
+            format->gapMs = (int32_t)layout_count(val);
+        } else if (strcmp(key, "categoryDial") == 0) {
+            snprintf(library->categoryDial, sizeof(library->categoryDial), "%s", val);
+        } else {
+            LOG_ERROR("panelConfig line %u: unknown library key '%s'\n", lineNo, key);
+        }
+    }
+
+    library->present = sound_library_format_fits(format);
+
+    if (!library->present) {
+        LOG_ERROR("panelConfig line %u: 'library' needs request=\"F0 ... bank place F7\", reply=\"F0 ... bank place\" and sizes that fit\n", lineNo);
+    }
+}
+
 static void parse_graph_line(tPanelGraph * graph, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
     graph->present  = true;
     graph->width    = 400.0;
@@ -1180,6 +1267,12 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             return;
         }
         parse_waves_line(&(*currentSection)->waves, tokens, tokenCount, lineNo);
+    } else if (strcmp(keyword, "library") == 0) {
+        if (!*currentSection) {
+            LOG_ERROR("panelConfig line %u: 'library' outside a section\n", lineNo);
+            return;
+        }
+        parse_library_line(&(*currentSection)->library, tokens, tokenCount, lineNo);
     } else if (strcmp(keyword, "variantParamDelta") == 0) {
         if (!*currentSection || (tokenCount < 2)) {
             LOG_ERROR("panelConfig line %u: expected 'variantParamDelta <delta>' inside a page\n", lineNo);

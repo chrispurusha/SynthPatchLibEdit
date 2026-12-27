@@ -33,6 +33,7 @@ extern "C" {
 
 #include "geometry.h"
 #include "waveTable.h"
+#include "soundLibrary.h"
 
 #define PANEL_ID_LEN               24 // raised from 16 2026-07-13 — discovered via the backdoor DUMP command (graphics.cpp): 19 real Z1 Amp/EG/LFO dial ids (e.g. "ampegnodetimemodsrc", 19 chars) silently truncated to 15+NUL on load (parse_dial_line()'s strncpy() in panelConfig.c has no length check/warning), losing up to 4 trailing characters with no error at all. No two truncated ids happened to collide this time (checked: `grep dial layouts/z1.txt | awk '{print substr($2,1,15)}' | sort | uniq -d` was empty) — pure luck, not a guarantee for any future id added to any device file. 24 gives real headroom over the current worst case (19) rather than tuning to the exact number again.
 #define PANEL_LABEL_LEN            32
@@ -298,6 +299,13 @@ typedef struct {
     char        slotName[PANEL_ID_LEN]; // what the instrument calls a slot, its number after it
 } tPanelWaves;
 
+// notes §72
+typedef struct {
+    bool                present;
+    tSoundLibraryFormat format;
+    char                categoryDial[PANEL_ID_LEN]; // the dial whose names the category byte uses, "" = none
+} tPanelLibrary;
+
 typedef struct {
     char     page[PANEL_PAGE_LEN];
     char     section[PANEL_ID_LEN];
@@ -316,14 +324,15 @@ typedef struct {
                                  // device state (e.g. program category, voice mode, unison) —
                                  // shown as plain "label: value" text instead of a dial widget.
                                  // Still parsed/bound/dump-scanned exactly like any other section.
-    tPanelColour colours[PANEL_MAX_COLOURS];
-    uint32_t     colourCount;
-    tPanelDial   dials[PANEL_MAX_DIALS];
-    uint32_t     dialCount;
-    tPanelGraph  graph;          // notes §56
-    tPanelSteps  steps;          // notes §60
-    tPanelWaves  waves;          // notes §71
-    int32_t      dumpBlock;      // notes §58: the dump block its dials read from, -1 = the program dump
+    tPanelColour  colours[PANEL_MAX_COLOURS];
+    uint32_t      colourCount;
+    tPanelDial    dials[PANEL_MAX_DIALS];
+    uint32_t      dialCount;
+    tPanelGraph   graph;         // notes §56
+    tPanelSteps   steps;         // notes §60
+    tPanelWaves   waves;         // notes §71
+    tPanelLibrary library;       // notes §72
+    int32_t       dumpBlock;     // notes §58: the dump block its dials read from, -1 = the program dump
 } tPanelSection;
 
 typedef struct {

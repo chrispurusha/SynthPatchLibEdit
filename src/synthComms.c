@@ -31,6 +31,7 @@
 #include "midiComms.h"
 #include "synthGraphics.h"
 #include "synthComms.h"
+#include "libraryPage.h"
 #include "synthBackup.h"
 
 // notes §1
@@ -2647,6 +2648,11 @@ static void handle_kronos_message(const uint8_t * data, uint32_t length, uint8_t
 
 void synth_handle_message(const uint8_t * data, uint32_t length) {
     atomic_store(&gLastSysexInMs, monotonic_ms()); // notes §106
+
+    if (library_page_hear(data, length)) {
+        synthlib_request_redraw();
+        return;
+    }
 
     if (synth_panel_config()->partsDump) {
         if (!handle_part_edit(data, length)) {

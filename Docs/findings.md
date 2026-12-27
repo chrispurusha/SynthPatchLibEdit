@@ -328,3 +328,5 @@ from synth gets the same treatment when disconnected.
 - 2026-12-27: the Blofeld's layout (OS 1.25): 380 dials over the 383-byte sound, from Waldorf's SysEx document. Each was set from the app and read
   back from the instrument's edit buffer, nothing else moving. Of the controllers in the manual only CC 65 set nothing. Its wavetable page has been
   sent only to a stand-in MIDI port: 64 messages, 9.7 s.
+- 2026-12-27: the Library page (libraryPage.md). All 1,024 sounds of the Blofeld read in 4 min 15 s without a repeat, requests only, its edit buffer the same
+  after. Two virtual ports between programs stop delivering after some 80 to 300 KB, in a bare receiver too, so a stand-in cannot test a whole read.

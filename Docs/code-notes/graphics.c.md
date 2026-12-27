@@ -258,4 +258,6 @@ nothing per frame after that.
 
 `CLICK x y` presses and releases at logical canvas coordinates; `CLICK x y x2 y2` drags between them. Straight through the
 mouse handlers, so no real pointer moves. The first moves stay put, as those after a pointer lock are passed over.
-`GET <dial>` answers with one dial's value.
+`GET <dial>` answers with one dial's value. `TYPE <text>` types it.
+
+`SYNTHPATCHLIBEDIT_BACKDOOR_DIR`, ending in a slash, puts the command and result files in a folder of their own, so two copies can be driven at once.
