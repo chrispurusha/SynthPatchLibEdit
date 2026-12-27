@@ -48,6 +48,7 @@ extern "C" {
 #include "synthComms.h"
 #include "panelGraph.h"
 #include "panelSteps.h"
+#include "waveEditor.h"
 #include "synthBackup.h"
 #include "midiComms.h"
 #include "misc.h"
@@ -235,7 +236,7 @@ static bool section_shown(const tPanelSection * section, int32_t variant) {
     if (value < 0) {
         value = show_if_dial_value(section->dumpBlock, section->showIfOffset);
     }
-    return (value < 0) || ((uint32_t)value == section->showIfValue);
+    return (value < 0) || (((uint32_t)value >= section->showIfValue) && ((uint32_t)value <= section->showIfValueMax));
 }
 
 // notes §61
@@ -1455,6 +1456,11 @@ void synth_render(tRectangle area) {
                 y        += rowHeight; // an untitled section starts a row of its own
                 rowX      = x;
                 rowHeight = 0.0;
+            }
+
+            if (section->waves.present) {
+                wave_editor_render(mainArea, &section->waves, (tRectangle){{x, y}, {rightEdge - x, area.coord.y + area.size.h - y}});
+                break;
             }
 
             // notes §60

@@ -32,6 +32,7 @@ extern "C" {
 #include <stdint.h>
 
 #include "geometry.h"
+#include "waveTable.h"
 
 #define PANEL_ID_LEN               24 // raised from 16 2026-07-13 — discovered via the backdoor DUMP command (graphics.cpp): 19 real Z1 Amp/EG/LFO dial ids (e.g. "ampegnodetimemodsrc", 19 chars) silently truncated to 15+NUL on load (parse_dial_line()'s strncpy() in panelConfig.c has no length check/warning), losing up to 4 trailing characters with no error at all. No two truncated ids happened to collide this time (checked: `grep dial layouts/z1.txt | awk '{print substr($2,1,15)}' | sort | uniq -d` was empty) — pure luck, not a guarantee for any future id added to any device file. 24 gives real headroom over the current worst case (19) rather than tuning to the exact number again.
 #define PANEL_LABEL_LEN            32
@@ -57,6 +58,8 @@ extern "C" {
 #define PANEL_DUMP_VALUE_BYTE      (-5)
 #define PANEL_DUMP_LOOSE_BYTE      (0x100)         // or'ed with a byte: sent as it stands, any byte matches
 #define PANEL_MAX_PART_EDITS       8               // notes §67
+#define PANEL_MAX_SOUND_HEAD       48              // notes §68
+#define PANEL_MAX_SOUND_WORDS      256
 #define PANEL_MAX_COLUMN_LABELS    32
 #define PANEL_MAX_SCALES           96              // notes §66
 #define PANEL_MAX_SCALE_POINTS     48
@@ -197,6 +200,14 @@ typedef struct {
     uint32_t dumpShift;          // bits to shift right before masking (default 0)
     uint32_t dumpMask;           // mask applied after shifting (default 0xFF = whole byte)
     uint32_t dumpPart;           // notes §65: which "dumpPart" holds dumpOffset
+    uint32_t dumpFirst;          // notes §69: the byte at the dial's first position ...
+    uint32_t dumpStep;           // ... and how far each position moves it (0 = the byte is the position)
+
+    // notes §68: its word in the whole-sound message, 0 = none
+    uint32_t soundWord;
+    uint32_t soundScale;
+    bool     bySound;            // sent only in that message
+    bool     valueKnown;         // heard from the instrument, or set here
 
     // notes §15
     uint32_t dumpBitOffset;
@@ -275,8 +286,17 @@ typedef struct {
     tStepsField bars[PANEL_STEPS_MAX_FIELDS];
     uint32_t    barCount;
     char        length[PANEL_ID_LEN]; // a dial holding how many steps play; later ones are dimmed
+    uint32_t    lengthAdd;            // added to its value, for one that counts from 0
     tRectangle  rect;                 // where it was last drawn
 } tPanelSteps;
+
+// notes §71
+typedef struct {
+    bool        present;
+    tWaveFormat format;
+    uint32_t    gapMs;                  // between one wave's message and the next
+    char        slotName[PANEL_ID_LEN]; // what the instrument calls a slot, its number after it
+} tPanelWaves;
 
 typedef struct {
     char     page[PANEL_PAGE_LEN];
@@ -285,7 +305,8 @@ typedef struct {
     double   dialSize;
     double   spacing;
     int32_t  showIfOffset;       // notes §49: shown only while this dump byte (-1 = always) ...
-    uint32_t showIfValue;        // ... holds this value
+    uint32_t showIfValue;        // ... holds this value ...
+    uint32_t showIfValueMax;     // ... or one up to this
     int32_t  showIfDumpMin;      // notes §59: shown only while its dump is this many bytes (-1 = any size) ...
     int32_t  showIfDumpMax;      // ... up to this many
     // notes §52
@@ -301,6 +322,7 @@ typedef struct {
     uint32_t     dialCount;
     tPanelGraph  graph;          // notes §56
     tPanelSteps  steps;          // notes §60
+    tPanelWaves  waves;          // notes §71
     int32_t      dumpBlock;      // notes §58: the dump block its dials read from, -1 = the program dump
 } tPanelSection;
 
@@ -451,6 +473,13 @@ typedef struct {
         uint32_t sendLen;
     }        partEdits[PANEL_MAX_PART_EDITS];
     uint32_t partEditCount;
+    uint16_t controllerByte[128];    // notes §70: the byte of part 0 a controller sets, 0 = none
+    // notes §68: every value in one message, for what has no controller
+    uint8_t  soundHead[PANEL_MAX_SOUND_HEAD];
+    uint32_t soundHeadLen;
+    uint32_t soundWords;
+    uint32_t soundChecksumAt;
+    uint16_t soundFixed[PANEL_MAX_SOUND_WORDS];
     int32_t  dumpProgramAt;                // the reply byte holding the program number; -1 = none
     int32_t  dumpChecksumFrom;             // notes §65: a sum7 of the sent bytes from here to the data's end; -1 = none
     int32_t  stateRequestDeviceAt;         // "dev" in stateRequestSysEx; -1 = none

@@ -102,7 +102,7 @@ static uint32_t played_steps(const tPanelSteps * steps) {
     if (!length || (get_panel_dial_value(length) >= synth_dial_max(length))) {   // not loaded yet: nothing dimmed
         return steps->count;
     }
-    int32_t      n      = (int32_t)get_panel_dial_value(length) + length->storageOffset;
+    int32_t      n      = (int32_t)get_panel_dial_value(length) + length->storageOffset + (int32_t)steps->lengthAdd;
 
     return (n < 0) ? 0 : ((uint32_t)n > steps->count) ? steps->count : (uint32_t)n;
 }
@@ -176,7 +176,13 @@ double panel_steps_render(tArea area, tPanelSection * section, tCoord origin) {
 
     // rows, top to bottom: the bit's number across all fields, highest first
     for (uint32_t row = 0; row < g.rows; row++) {
+        tPanelDial * only = (g.rows == 1) ? step_dial(steps->bitFields[0].dial, 0, steps->stride) : NULL;
+
         snprintf(text, sizeof(text), "%u", g.rows - 1 - row);
+
+        if (only != NULL) {   // a switch a step goes by its dial's name
+            snprintf(text, sizeof(text), "%s", bar_label(only));
+        }
         set_rgb_colour((tRgb)RGB_GREY_7);
         render_text(area, (tRectangle){{origin.x, g.gridTop + (row * g.cellH) + ((g.cellH - 12.0) / 2.0)}, {LABEL_WIDTH - 8.0, 12.0}}, text);
     }

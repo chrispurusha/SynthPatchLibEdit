@@ -322,3 +322,9 @@ from synth gets the same treatment when disconnected.
   the way: `supportsKorgProgramDump` had defaulted on, so Sync ran a Korg name sweep at the Minitaur; and once off,
   "no Moog dump, no Korg dump" was taken for the Kronos protocol, so Sync sent Kronos requests - the Kronos test now
   also needs no stateRequestSysEx (synthComms.c notes §56).
+- 2026-12-27: the ten controllers the chart leaves out are in the layout: both releases, hard sync, LFO shape, VCO 2 only, and each
+  envelope's Delay and Hold. Those four ignore their controllers and go in a message with the whole sound (panelConfig.h notes §68). Set from the
+  app and read back: Delay, Hold and nothing else changed, but for VCO 2 Level, which the layout holds in 7 bits. Decay (CC 24, 29) does not move Release.
+- 2026-12-27: the Blofeld's layout (OS 1.25): 380 dials over the 383-byte sound, from Waldorf's SysEx document. Each was set from the app and read
+  back from the instrument's edit buffer, nothing else moving. Of the controllers in the manual only CC 65 set nothing. Its wavetable page has been
+  sent only to a stand-in MIDI port: 64 messages, 9.7 s.

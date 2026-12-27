@@ -933,3 +933,30 @@ two applies depends on the oscillator's model).
 these bytes, with `at` the byte's number counted from `from`, `val` its new value, `dev` the device byte and `any:XX` sending
 XX while matching any byte on the way in. F7 is added. The same message arriving sets the dial. `ccIn=1`: controller n arriving
 sets byte `from + n`. A device with `partEdit` lines never has its whole program sent back.
+
+## 68. The whole sound in one message
+For an instrument that takes some of its values only as part of a complete sound. `soundHead` lines give the message's first
+bytes, one line going on from the last. `soundWords` 16-bit words follow, three bytes each: 0x40 with the top four bits, then six
+bits, then six. `soundFixed <first> <last> <value>` fills words no dial has, and `soundChecksum <n>` makes word n the one that brings the
+sum up to it to 0. F7 is added.
+
+A dial's `soundWord=<n>` is its place there (word 0 cannot be a dial's) and `soundScale` what its value is multiplied by, 129 taking 0-127
+to 0-16383. `bySound=1` sends the dial only this way: its controller is still listened to.
+
+## 69. Dial positions a distance apart
+`dumpFirst=<byte>` and `dumpStep=<n>` are for a value the dump holds in steps: position p is the byte dumpFirst + p x dumpStep. An octave
+written as 16, 28, 40, ... is `dumpFirst=16 dumpStep=12`. A byte between two positions shows as the lower one, and one outside the dial's
+range as the nearest end. The byte is only written when the dial moves.
+
+## 70. Controllers by dump byte
+`controllerBytes <cc>:<byte> ...` says which byte of the program each controller sets, for an instrument whose dials are sent as messages of
+their own but whose knobs arrive as controllers. An incoming one moves the dial on that byte. Nothing is sent this way.
+
+## 71. A wavetable page
+`waves` in a section makes its page the wavetable editor (waveEditor.md). `head="F0 ... any:7F ... slot wave ..."` is the start of the message
+that carries one wave: `slot` and `wave` stand where those numbers go, and `any:` marks the device number, sent as given and ignored in a file.
+`slotFirst` is the first slot's byte, `slots` how many, `slotName` what the instrument calls one; `nameLen` and `tail` are the name and
+the spare bytes after the 128 points, `sumFrom` the first byte in the sum, `gapMs` the wait between waves.
+
+`showIf` (§49) takes a third number: shown while the byte is anything from the second to the third. `lengthAdd` in a `steps` line (§60) is
+added to the length dial's value, for one that counts from 0.

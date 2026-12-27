@@ -47,6 +47,7 @@ extern "C" {
 #include "midiComms.h"
 #include "synthComms.h"
 #include "synthBackup.h"
+#include "waveEditor.h"
 #include "misc.h"
 #include "graphics.h"
 #include "contextMenu.h"
@@ -708,11 +709,13 @@ void do_graphics_loop(void) {
         // hasPendingDumpSend's own comment in panelConfig.h.
         synth_flush_pending_dump_sends();
         synth_flush_pending_part_sends();
+        synth_flush_pending_sound_send();
         // Sends a Korg-style Parameter Change that was deferred because a
         // name-sweep request was in flight at the time — see
         // synth_flush_pending_param_send()'s own comment (synthComms.h).
         synth_flush_pending_param_send();
         synth_flush_pending_block_requests(); // synthComms.c notes §106
+        wave_editor_flush_send();
         midi_hold_layout(false);
         // Advances an in-progress Backup > Bank (Individual Files)… sweep
         // (next preset request, or a per-preset timeout) — see

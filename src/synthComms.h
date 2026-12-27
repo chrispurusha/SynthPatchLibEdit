@@ -83,6 +83,7 @@ void synth_flush_pending_cc(void);
 void synth_flush_pending_dump_sends(void);
 void synth_forget_program_parts(void);     // another device chosen: nothing of the last one's program is kept or sent
 void synth_forget_pending_edits(void);     // before a layout load: an edit waiting to go belongs to the old synth
+void synth_flush_pending_sound_send(void); // synthComms.c notes §112
 void synth_flush_pending_part_sends(void); // synthComms.c notes §109: "dumpFormat parts", an edited program sent back
 
 // notes §11

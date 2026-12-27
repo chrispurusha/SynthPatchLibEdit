@@ -1357,6 +1357,17 @@ static void handle_parts_dump(const uint8_t * data, uint32_t length) {
     apply_part(part, data, bytes);
 }
 
+// panelConfig.h notes §69: a dial whose positions are a fixed distance apart in its byte
+static uint32_t dial_from_byte(const tPanelDial * dial, uint8_t byte) {
+    uint32_t raw = ((uint32_t)byte >> dial->dumpShift) & dial->dumpMask;
+
+    return (dial->dumpStep == 0) ? raw : (raw <= dial->dumpFirst) ? 0 : ((raw - dial->dumpFirst + (dial->dumpStep / 2)) / dial->dumpStep);
+}
+
+static uint32_t dial_to_byte(const tPanelDial * dial, uint32_t position) {
+    return (dial->dumpStep == 0) ? position : dial->dumpFirst + (position * dial->dumpStep);
+}
+
 // One message of the current program: the copy an edit is made to, the name, and the dials it holds
 static void apply_part(int32_t part, const uint8_t * head, const uint8_t * bytes) {
     tPanelConfig * cfg     = synth_panel_config();
@@ -1394,7 +1405,7 @@ static void apply_part(int32_t part, const uint8_t * head, const uint8_t * bytes
             const uint8_t * byte = (dial->dumpPart == (uint32_t)part) ? part_byte(dial->dumpPart, dial->dumpOffset) : NULL;
 
             if (byte != NULL) {
-                apply_dial_wire_value(dial, (*byte >> dial->dumpShift) & dial->dumpMask, dial->dumpNativeMax);
+                apply_dial_wire_value(dial, dial_from_byte(dial, *byte), dial->dumpNativeMax);
                 updated++;
             }
         }
@@ -1413,7 +1424,7 @@ static void show_part_byte(uint32_t part, int32_t offset, const tPanelDial * exc
             tPanelDial * dial = &cfg->sections[s].dials[d];
 
             if ((dial != except) && (dial->dumpPart == part) && (dial->dumpOffset == offset)) {
-                apply_dial_wire_value(dial, (*byte >> dial->dumpShift) & dial->dumpMask, dial->dumpNativeMax);
+                apply_dial_wire_value(dial, dial_from_byte(dial, *byte), dial->dumpNativeMax);
             }
         }
     }
@@ -1443,7 +1454,7 @@ static bool queue_part_byte(const tPanelDial * dial, uint32_t raw) {
         if ((dial->dumpShift != 0) || ((dial->dumpMask & 0x7F) != 0x7F)) {
             return true;    // the byte's other bits are not known yet
         }
-        *byte = (uint8_t)(raw & 0x7F);
+        *byte = (uint8_t)(dial_to_byte(dial, raw) & 0x7F);
         show_part_byte(dial->dumpPart, dial->dumpOffset, dial);
     }
     gPartByteDirty[dial->dumpPart][dial->dumpOffset] = true;
@@ -1544,6 +1555,11 @@ static bool handle_part_edit(const uint8_t * data, uint32_t length) {
 static bool handle_part_cc(uint8_t cc, uint8_t value) {
     tPanelConfig * cfg = synth_panel_config();
 
+    if ((cc < 128) && (cfg->controllerByte[cc] != 0)) {   // panelConfig.h notes §70
+        take_part_byte(0, (int32_t)cfg->controllerByte[cc], value);
+        return true;
+    }
+
     for (uint32_t e = 0; e < cfg->partEditCount; e++) {
         if (cfg->partEdits[e].ccIn && ((cfg->partEdits[e].from + cc) <= cfg->partEdits[e].to)) {
             take_part_byte(cfg->partEdits[e].part, (int32_t)(cfg->partEdits[e].from + cc), value);
@@ -1561,7 +1577,7 @@ static bool write_dial_to_parts(const tPanelDial * dial, uint32_t raw) {
     if ((byte == NULL) || !gPartHave[dial->dumpPart]) {
         return false;
     }
-    *byte = (uint8_t)((*byte & ~(dial->dumpMask << dial->dumpShift)) | ((raw & dial->dumpMask) << dial->dumpShift));
+    *byte = (uint8_t)((*byte & ~(dial->dumpMask << dial->dumpShift)) | ((dial_to_byte(dial, raw) & dial->dumpMask) << dial->dumpShift));
     show_part_byte(dial->dumpPart, dial->dumpOffset, dial);
     return true;
 }
@@ -2445,6 +2461,7 @@ bool synth_handle_cc(uint8_t cc, uint8_t value) {
     if (!dial) {
         return synth_panel_config()->partsDump && handle_part_cc(cc, value);
     }
+    dial->valueKnown = dial->valueKnown || (dial->ccLsbNumber == 0) || (cc != dial->ccNumber);
 
     if (dial->ccShare && (dial->ccLsbNumber == 0) && (dial->max > 0)) {
         dial->value = (((uint32_t)value * dial->max) / 128) + (uint32_t)dial->storageOffset; // notes §108
@@ -2766,6 +2783,85 @@ void synth_flush_pending_param_send(void) {
     }
 }
 
+// ---- The whole sound in one message - notes §112 ----------------------------------------------------------------
+
+#define SOUND_RESEND_MS    100.0
+#define SOUND_ASK_MS       1000.0
+
+static bool   gSoundDirty;
+static double gSoundSentMs;
+static double gSoundAskedMs;
+
+// False while a value it carries has not been heard
+static bool sound_words(tPanelConfig * cfg, uint16_t * words) {
+    uint32_t sum = 0;
+
+    memcpy(words, cfg->soundFixed, sizeof(cfg->soundFixed));
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        for (uint32_t d = 0; d < cfg->sections[s].dialCount; d++) {
+            const tPanelDial * dial = &cfg->sections[s].dials[d];
+
+            if ((dial->soundWord == 0) || (dial->soundWord >= cfg->soundWords)) {
+                continue;
+            }
+
+            if (!dial->valueKnown) {
+                return false;
+            }
+            words[dial->soundWord] = (uint16_t)(dial->value * ((dial->soundScale > 0) ? dial->soundScale : 1));
+        }
+    }
+
+    if ((cfg->soundChecksumAt > 0) && (cfg->soundChecksumAt < cfg->soundWords)) {
+        for (uint32_t w = 0; w < cfg->soundChecksumAt; w++) {
+            sum += words[w];
+        }
+
+        words[cfg->soundChecksumAt] = (uint16_t)(0u - sum);
+    }
+    return true;
+}
+
+void synth_flush_pending_sound_send(void) {
+    tPanelConfig * cfg = synth_panel_config();
+    double         now = monotonic_ms();
+    uint16_t       words[PANEL_MAX_SOUND_WORDS];
+    uint8_t        msg[PANEL_MAX_SOUND_HEAD + (3 * PANEL_MAX_SOUND_WORDS) + 1];
+    uint32_t       n   = 0;
+
+    if (!gSoundDirty || ((now - gSoundSentMs) < SOUND_RESEND_MS)) {
+        return;
+    }
+
+    if ((cfg->soundHeadLen == 0) || (cfg->soundWords == 0)) {
+        gSoundDirty = false;   // another instrument's by now
+        return;
+    }
+
+    if (!sound_words(cfg, words)) {
+        if ((now - gSoundAskedMs) >= SOUND_ASK_MS) {
+            gSoundAskedMs = now;
+            synth_request_state_dump();
+        }
+        return;
+    }
+    memcpy(msg, cfg->soundHead, cfg->soundHeadLen);
+    n            = cfg->soundHeadLen;
+
+    for (uint32_t w = 0; w < cfg->soundWords; w++) {
+        msg[n++] = (uint8_t)(0x40 | (words[w] >> 12));
+        msg[n++] = (uint8_t)((words[w] >> 6) & 0x3F);
+        msg[n++] = (uint8_t)(words[w] & 0x3F);
+    }
+
+    msg[n++]     = MIDI_SYSEX_END;
+    gSoundDirty  = false;
+    gSoundSentMs = now;
+    midi_send(msg, n);
+    LOG_DEBUG("Sent the whole sound (%u bytes)\n", (unsigned)n);
+}
+
 static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
     if (!dial) {
         return;
@@ -2805,7 +2901,8 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
     if (storageValue == dial->value) {
         return;
     }
-    dial->value = storageValue;
+    dial->value      = storageValue;
+    dial->valueKnown = true;
 
     // notes §80
     if ((dial->nativeMax != 0) && (dial->max > 1)) {
@@ -2822,6 +2919,12 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
             synthlib_request_redraw();
             return;                   // nothing else reaches such a device
         }
+    }
+
+    if (dial->bySound) {
+        gSoundDirty = true;   // notes §112: the whole sound goes, from the render loop
+        synthlib_request_redraw();
+        return;
     }
 
     if (dial->ccNumber != 0) {

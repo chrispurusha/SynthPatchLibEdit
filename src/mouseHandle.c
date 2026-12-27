@@ -41,6 +41,7 @@
 #include "buttonPress.h"
 #include "panelGraph.h"
 #include "panelSteps.h"
+#include "waveEditor.h"
 #include "frontPanel.h"
 
 // ── GLFW constants (avoids pulling GLFW header into C) ────────────────────────
@@ -279,6 +280,10 @@ void recover_lost_dial_drag(void * win) {
         panel_steps_release();
     }
 
+    if (wave_editor_holding() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
+        wave_editor_release((tCoord){-1.0, -1.0});
+    }
+
     if (gDraggedDial == NULL) {
         return;
     }
@@ -332,6 +337,11 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
     if (!pressed && panel_steps_dragging()) {
         panel_steps_release();
         synthlib_request_redraw();
+        return;
+    }
+
+    if (!pressed && wave_editor_holding()) {
+        wave_editor_release(coord);
         return;
     }
     // notes §16
@@ -410,6 +420,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         return;
     }
 
+    if ((sectionCount > 0) && sections[0]->waves.present && wave_editor_press(coord, shift_modifier_held())) {
+        return;
+    }
+
     for (uint32_t s = 0; (s < sectionCount) && !hit; s++) {
         int32_t hitIdx = hit_test_panel_section(sections[s], coord);
 
@@ -431,6 +445,10 @@ void handle_cursor_pos(tCoord coord) {
 
     if (panel_steps_dragging()) {
         panel_steps_drag(coord);
+        return;
+    }
+
+    if (wave_editor_pointer(coord)) {
         return;
     }
 
@@ -510,6 +528,10 @@ void handle_key(int key, int scancode, int action, int mods) {
         return;
     }
 
+    if (wave_editor_key(key, action)) {
+        return;
+    }
+
     if (!gProgNameEdit.active) {
         return;
     }
@@ -553,6 +575,10 @@ void handle_key(int key, int scancode, int action, int mods) {
 void handle_char(unsigned int codepoint) {
     if (synthlib_popups_dispatch_char(codepoint)) {
         synthlib_request_redraw();
+        return;
+    }
+
+    if (wave_editor_char(codepoint)) {
         return;
     }
 

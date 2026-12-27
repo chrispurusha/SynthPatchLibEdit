@@ -64,8 +64,12 @@
 # - VCO 2 Level is 7-bit: the instrument sends CC 16 and never its LSB 48, and a 14-bit dial waits for the LSB.
 # - Filter and volume velocity come back one lower when set to an odd value (the instrument's own step).
 # - Legato Glide (CC 83) is NOT confirmed: the answer always reports 2, whatever is sent, with Glide on or off.
-# - Not in the layout: CC 26, 31, 64, 80, 85, 103-106 and 112 appear in the answer but are not in the chart
-#   (v2.x additions such as the EG hold times, or the CV mapping); the free Minitaur Editor may show which.
+# - Also in the answer but not in the chart, checked on the instrument 2026-12-27: CC 26/58 and 31/63 the two releases, 80 hard
+#   sync, 85 the LFO's shape, 112 LFO to VCO 2 only, 103 and 105 the filter's Delay and Hold, 104 and 106 the volume's.
+# - Delay and Hold ignore their controllers. They go in a message holding the whole sound (panelConfig.h notes §68),
+#   sent only once every value has been read. Legato and, with the unit's second Release Mode, Rel Switch are not
+#   answered truly: set them again here if a Delay or Hold is moved.
+# - Not in the layout: CC 64.
 # - The chart's typo pairs EG Amount and VCO 2 Beat both with LSB 50; LSBs here are MSB + 32 throughout.
 device          Moog Minitaur
 description     Controllers from Moog's published CC chart (manual + firmware v2.1 addendum), 2026-12-10
@@ -78,6 +82,14 @@ midiPort        Moog Minitaur
 stateRequestSysEx 0xF0 0x04 0x08 0x1B 0x00 0x00 0xF7
 supportsKorgProgramDump no
 
+# The whole sound in one message, into the sound being edited and never into a stored preset
+soundHead  0xF0 0x04 0x08 0x04 0x05 0 0 0 0 0 0 0 0 0 0x60 0
+soundHead  0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1
+soundWords    116
+soundFixed    1 13 32
+soundFixed    114 114 3
+soundChecksum 115
+
 
 page       OSC
 section    osc
@@ -85,11 +97,12 @@ title      OSCILLATORS
 dialSize   40
 spacing    50
 color o 0.90 0.45 0.20
-dial vco1Wave label="VCO1 Wave" color=o max=2 names="SAW,SQR" cc=70 ccShare=1
-dial vco2Wave label="VCO2 Wave" color=o max=2 names="SAW,SQR" cc=71 ccShare=1
-dial vco2Freq label="VCO2 Freq" color=o max=16384 display=raw cc=17 ccLsb=49
-dial vco2Beat label="VCO2 Beat" color=o max=16384 display=raw cc=18 ccLsb=50
-dial noteSync label="Note Sync" color=o max=2 names="OFF,ON" cc=81 ccShare=1
+dial vco1Wave label="VCO1 Wave" color=o max=2 names="SAW,SQR" cc=70 ccShare=1 soundWord=28
+dial vco2Wave label="VCO2 Wave" color=o max=2 names="SAW,SQR" cc=71 ccShare=1 soundWord=29
+dial vco2Freq label="VCO2 Freq" color=o max=16384 display=raw cc=17 ccLsb=49 soundWord=30
+dial vco2Beat label="VCO2 Beat" color=o max=16384 display=raw cc=18 ccLsb=50 soundWord=31
+dial hardSync label="Hard Sync" color=o max=2 names="OFF,ON" cc=80 ccShare=1 soundWord=32
+dial noteSync label="Note Sync" color=o max=2 names="OFF,ON" cc=81 ccShare=1 soundWord=33
 
 page       OSC
 section    mixer
@@ -97,9 +110,9 @@ title      MIXER
 dialSize   40
 spacing    50
 color m 0.70 0.70 0.70
-dial vco1Level label="VCO 1" color=m max=16384 display=raw cc=15 ccLsb=47
-dial vco2Level label="VCO 2" color=m max=128 display=raw cc=16
-dial extLevel label="External" color=m max=16384 display=raw cc=27 ccLsb=59
+dial vco1Level label="VCO 1" color=m max=16384 display=raw cc=15 ccLsb=47 soundWord=26
+dial vco2Level label="VCO 2" color=m max=128 display=raw cc=16 soundWord=27 soundScale=129
+dial extLevel label="External" color=m max=16384 display=raw cc=27 ccLsb=59 soundWord=76
 
 page       FILTER
 section    filter
@@ -107,11 +120,11 @@ title      FILTER
 dialSize   40
 spacing    50
 color f 0.20 0.60 1.00
-dial cutoff label="Cutoff" color=f max=16384 display=raw cc=19 ccLsb=51
-dial res label="Resonance" color=f max=16384 display=raw cc=21 ccLsb=53
-dial egAmount label="EG Amount" color=f max=16384 display=raw cc=22 ccLsb=54
-dial kbTrack label="KB Track" color=f max=16384 display=raw cc=20 ccLsb=52
-dial fltVelocity label="Velocity" color=f max=128 display=raw cc=89
+dial cutoff label="Cutoff" color=f max=16384 display=raw cc=19 ccLsb=51 soundWord=34
+dial res label="Resonance" color=f max=16384 display=raw cc=21 ccLsb=53 soundWord=35
+dial egAmount label="EG Amount" color=f max=16384 display=raw cc=22 ccLsb=54 soundWord=36
+dial kbTrack label="KB Track" color=f max=16384 display=raw cc=20 ccLsb=52 soundWord=37
+dial fltVelocity label="Velocity" color=f max=128 display=raw cc=89 soundWord=38 soundScale=129
 
 page       ENV
 section    filterEnv
@@ -119,9 +132,12 @@ title      FILTER EG
 dialSize   40
 spacing    50
 color fe 0.90 0.60 0.20
-dial vcfAttack label="Attack" color=fe max=16384 display=raw cc=23 ccLsb=55
-dial vcfDecay label="Decay/Rel" color=fe max=16384 display=raw cc=24 ccLsb=56
-dial vcfSustain label="Sustain" color=fe max=16384 display=raw cc=25 ccLsb=57
+dial vcfDelay label="Delay" color=fe max=128 display=raw cc=103 bySound=1 soundWord=79 soundScale=129
+dial vcfAttack label="Attack" color=fe max=16384 display=raw cc=23 ccLsb=55 soundWord=22
+dial vcfHold label="Hold" color=fe max=128 display=raw cc=105 bySound=1 soundWord=80 soundScale=129
+dial vcfDecay label="Decay" color=fe max=16384 display=raw cc=24 ccLsb=56 soundWord=23
+dial vcfSustain label="Sustain" color=fe max=16384 display=raw cc=25 ccLsb=57 soundWord=24
+dial vcfRelease label="Release" color=fe max=16384 display=raw cc=26 ccLsb=58 soundWord=25
 
 page       ENV
 section    ampEnv
@@ -129,11 +145,14 @@ title      AMP EG
 dialSize   40
 spacing    50
 color ve 0.30 0.70 0.90
-dial vcaAttack label="Attack" color=ve max=16384 display=raw cc=28 ccLsb=60
-dial vcaDecay label="Decay/Rel" color=ve max=16384 display=raw cc=29 ccLsb=61
-dial vcaSustain label="Sustain" color=ve max=16384 display=raw cc=30 ccLsb=62
-dial releaseSwitch label="Release" color=ve max=2 names="OFF,ON" cc=72 ccShare=1
-dial triggerMode label="Trigger" color=ve max=3 names="LEGATO ON,LEGATO OFF,EG RESET" cc=73 ccShare=1
+dial vcaDelay label="Delay" color=ve max=128 display=raw cc=104 bySound=1 soundWord=77 soundScale=129
+dial vcaAttack label="Attack" color=ve max=16384 display=raw cc=28 ccLsb=60 soundWord=18
+dial vcaHold label="Hold" color=ve max=128 display=raw cc=106 bySound=1 soundWord=78 soundScale=129
+dial vcaDecay label="Decay" color=ve max=16384 display=raw cc=29 ccLsb=61 soundWord=19
+dial vcaSustain label="Sustain" color=ve max=16384 display=raw cc=30 ccLsb=62 soundWord=20
+dial vcaRelease label="Release" color=ve max=16384 display=raw cc=31 ccLsb=63 soundWord=21
+dial releaseSwitch label="Rel Switch" color=ve max=2 names="OFF,ON" cc=72 ccShare=1 soundWord=41
+dial triggerMode label="Trigger" color=ve max=3 names="LEGATO ON,LEGATO OFF,EG RESET" cc=73 ccShare=1 soundWord=40
 
 page       MOD
 section    lfo
@@ -141,12 +160,14 @@ title      LFO
 dialSize   40
 spacing    50
 color lf 0.80 0.30 0.30
-dial lfoRate label="Rate" color=lf max=16384 display=raw cc=3 ccLsb=35
-dial lfoVcoAmount label="VCO Amt" color=lf max=16384 display=raw cc=13 ccLsb=45
-dial lfoVcfAmount label="VCF Amt" color=lf max=16384 display=raw cc=12 ccLsb=44
-dial lfoMidiSync label="MIDI Sync" color=lf max=2 names="INT,MIDI" cc=87 ccShare=1
-dial lfoClockDiv label="Clock Div" color=lf max=21 names="4 WH,3 WH,2 WH,WH+1/2,WH,1/2 DOT,WH T,1/2,1/4 DOT,1/2 T,1/4,1/8 DOT,1/4 T,1/8,1/16 DOT,1/8 T,1/16,1/16 T,1/32,1/32 T,1/64 T" cc=86 ccShare=1
-dial lfoKeyTrigger label="Key Trig" color=lf max=2 names="OFF,ON" cc=82 ccShare=1
+dial lfoRate label="Rate" color=lf max=16384 display=raw cc=3 ccLsb=35 soundWord=44
+dial lfoShape label="Shape" color=lf max=6 names="TRI,SQR,SAW,RAMP,S&H,FILT EG" cc=85 ccShare=1 soundWord=43
+dial lfoVcoAmount label="VCO Amt" color=lf max=16384 display=raw cc=13 ccLsb=45 soundWord=52
+dial vco2Only label="VCO2 Only" color=lf max=2 names="OFF,ON" cc=112 ccShare=1 soundWord=81
+dial lfoVcfAmount label="VCF Amt" color=lf max=16384 display=raw cc=12 ccLsb=44 soundWord=51
+dial lfoMidiSync label="MIDI Sync" color=lf max=2 names="INT,MIDI" cc=87 ccShare=1 soundWord=46
+dial lfoClockDiv label="Clock Div" color=lf max=21 names="4 WH,3 WH,2 WH,WH+1/2,WH,1/2 DOT,WH T,1/2,1/4 DOT,1/2 T,1/4,1/8 DOT,1/4 T,1/8,1/16 DOT,1/8 T,1/16,1/16 T,1/32,1/32 T,1/64 T" cc=86 ccShare=1 soundWord=45
+dial lfoKeyTrigger label="Key Trig" color=lf max=2 names="OFF,ON" cc=82 ccShare=1 soundWord=47
 
 page       MOD
 section    glide
@@ -154,10 +175,10 @@ title      GLIDE
 dialSize   40
 spacing    50
 color g 0.55 0.55 0.75
-dial glideRate label="Rate" color=g max=16384 display=raw cc=5 ccLsb=37
-dial glideSwitch label="Glide" color=g max=2 names="OFF,ON" cc=65 ccShare=1
-dial glideType label="Type" color=g max=3 names="LCR,LCT,EXP" cc=92 ccShare=1
-dial legatoGlide label="Legato" color=g max=2 names="ALWAYS,LEGATO" cc=83 ccShare=1
+dial glideRate label="Rate" color=g max=16384 display=raw cc=5 ccLsb=37 soundWord=57
+dial glideSwitch label="Glide" color=g max=2 names="OFF,ON" cc=65 ccShare=1 soundWord=55
+dial glideType label="Type" color=g max=3 names="LCR,LCT,EXP" cc=92 ccShare=1 soundWord=58
+dial legatoGlide label="Legato" color=g max=2 names="ALWAYS,LEGATO" cc=83 ccShare=1 soundWord=56
 
 page       GLOBAL
 section    play
@@ -165,10 +186,10 @@ title      PLAY
 dialSize   40
 spacing    50
 color pl 0.85 0.55 0.65
-dial modWheel label="Mod Wheel" color=pl max=16384 display=raw cc=1 ccLsb=33
-dial keyPriority label="Priority" color=pl max=3 names="LOW,HIGH,LAST" cc=91 ccShare=1
-dial bendUp label="Bend Up" color=pl max=8 names="OFF,2,3,4,5,7,12,24" cc=107 ccShare=1
-dial bendDown label="Bend Down" color=pl max=8 names="OFF,2,3,4,5,7,12,24" cc=108 ccShare=1
+dial modWheel label="Mod Wheel" color=pl max=16384 display=raw cc=1 ccLsb=33 soundWord=82
+dial keyPriority label="Priority" color=pl max=3 names="LOW,HIGH,LAST" cc=91 ccShare=1 soundWord=42
+dial bendUp label="Bend Up" color=pl max=8 names="OFF,2,3,4,5,7,12,24" cc=107 ccShare=1 soundWord=53
+dial bendDown label="Bend Down" color=pl max=8 names="OFF,2,3,4,5,7,12,24" cc=108 ccShare=1 soundWord=54
 
 page       GLOBAL
 section    output
@@ -176,5 +197,5 @@ title      OUTPUT
 dialSize   40
 spacing    50
 color out 0.55 0.70 0.55
-dial volume label="Volume" color=out max=16384 display=raw cc=7 ccLsb=39
-dial volVelocity label="Velocity" color=out max=128 display=raw cc=90
+dial volume label="Volume" color=out max=16384 display=raw cc=7 ccLsb=39 soundWord=75
+dial volVelocity label="Velocity" color=out max=128 display=raw cc=90 soundWord=39 soundScale=129

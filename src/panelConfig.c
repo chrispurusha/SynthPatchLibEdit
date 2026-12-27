@@ -481,6 +481,10 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
             dial->dumpOffset = layout_int(val);
         } else if (strcmp(key, "dumpPart") == 0) {
             dial->dumpPart = layout_count(val);
+        } else if (strcmp(key, "dumpFirst") == 0) {
+            dial->dumpFirst = layout_count(val);
+        } else if (strcmp(key, "dumpStep") == 0) {
+            dial->dumpStep = layout_count(val);
         } else if (strcmp(key, "dumpShift") == 0) {
             dial->dumpShift = layout_count_to(val, 31);
         } else if (strcmp(key, "dumpMask") == 0) {
@@ -513,6 +517,12 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
             dial->asDial = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "asMenu") == 0) {
             dial->asMenu = (strtoul(val, NULL, 0) != 0);
+        } else if (strcmp(key, "soundWord") == 0) {
+            dial->soundWord = layout_count(val);
+        } else if (strcmp(key, "soundScale") == 0) {
+            dial->soundScale = layout_count(val);
+        } else if (strcmp(key, "bySound") == 0) {
+            dial->bySound = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "ccShare") == 0) {
             dial->ccShare = (strtoul(val, NULL, 0) != 0);
         } else if (strcmp(key, "wireSigned") == 0) {
@@ -658,6 +668,8 @@ static void parse_steps_line(tPanelSteps * steps, char tokens[][PANEL_TOKEN_LEN]
             steps->barCount = parse_steps_fields(steps->bars, val, false, lineNo);
         } else if (strcmp(key, "length") == 0) {
             strncpy(steps->length, val, sizeof(steps->length) - 1);
+        } else if (strcmp(key, "lengthAdd") == 0) {
+            steps->lengthAdd = layout_count(val);
         } else {
             LOG_ERROR("panelConfig line %u: unknown steps key '%s'\n", lineNo, key);
         }
@@ -665,6 +677,81 @@ static void parse_steps_line(tPanelSteps * steps, char tokens[][PANEL_TOKEN_LEN]
 
     if (steps->count == 0) {
         steps->count = 1;
+    }
+}
+
+static bool parse_waves_head(tWaveFormat * format, const char * spec) {
+    char   copy[PANEL_TOKEN_LEN];
+    char * save = NULL;
+
+    format->deviceAt = format->slotAt = format->waveAt = -1;
+    snprintf(copy, sizeof(copy), "%s", spec);
+
+    for (char * part = strtok_r(copy, " ", &save); part != NULL; part = strtok_r(NULL, " ", &save)) {
+        int32_t at = (int32_t)format->headLen;
+
+        if (at >= WAVE_TABLE_HEAD) {
+            return false;
+        }
+
+        if (strcmp(part, "slot") == 0) {
+            format->slotAt = at;
+        } else if (strcmp(part, "wave") == 0) {
+            format->waveAt = at;
+        } else if (strncmp(part, "any:", 4) == 0) {
+            format->deviceAt = at;
+            format->head[at] = (uint8_t)strtoul(part + 4, NULL, 16);
+        } else {
+            format->head[at] = (uint8_t)strtoul(part, NULL, 16);
+        }
+        format->headLen++;
+    }
+
+    return (format->headLen > 1) && (format->head[0] == 0xF0) && (format->waveAt >= 0);
+}
+
+// notes §71
+static void parse_waves_line(tPanelWaves * waves, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
+    bool headed = false;
+
+    waves->gapMs        = 150;
+    waves->format.slots = 1;
+    strcpy(waves->slotName, "Slot");
+
+    for (uint32_t i = 1; i < tokenCount; i++) {
+        char key[64];
+        char val[PANEL_TOKEN_LEN];
+
+        if (!split_kv(tokens[i], key, sizeof(key), val, sizeof(val))) {
+            LOG_ERROR("panelConfig line %u: expected key=value in waves, got '%s'\n", lineNo, tokens[i]);
+            continue;
+        }
+
+        if (strcmp(key, "head") == 0) {
+            headed = parse_waves_head(&waves->format, val);
+        } else if (strcmp(key, "slotFirst") == 0) {
+            waves->format.slotFirst = layout_count(val);
+        } else if (strcmp(key, "slots") == 0) {
+            waves->format.slots = layout_count(val);
+        } else if (strcmp(key, "slotName") == 0) {
+            snprintf(waves->slotName, sizeof(waves->slotName), "%s", val);
+        } else if (strcmp(key, "nameLen") == 0) {
+            waves->format.nameLen = layout_count(val);
+        } else if (strcmp(key, "tail") == 0) {
+            waves->format.tail = layout_count(val);
+        } else if (strcmp(key, "sumFrom") == 0) {
+            waves->format.sumFrom = layout_count(val);
+        } else if (strcmp(key, "gapMs") == 0) {
+            waves->gapMs = layout_count(val);
+        } else {
+            LOG_ERROR("panelConfig line %u: unknown waves key '%s'\n", lineNo, key);
+        }
+    }
+
+    waves->present = headed && (waves->format.nameLen <= WAVE_TABLE_NAME) && (waves->format.tail <= 8) && (waves->format.slots >= 1) && (waves->format.slots <= 128);
+
+    if (!waves->present) {
+        LOG_ERROR("panelConfig line %u: 'waves' needs head=\"F0 ... slot wave ...\" and sizes that fit\n", lineNo);
     }
 }
 
@@ -934,6 +1021,25 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             }
             config->stateRequestSysEx[b] = (uint8_t)strtoul(tokens[1 + b], NULL, 0);
         }
+    } else if (strcmp(keyword, "soundHead") == 0) {   // panelConfig.h notes §68: a second line goes on from the first
+        for (uint32_t t = 1; (t < tokenCount) && (config->soundHeadLen < PANEL_MAX_SOUND_HEAD); t++) {
+            config->soundHead[config->soundHeadLen++] = (uint8_t)strtoul(tokens[t], NULL, 0);
+        }
+    } else if (strcmp(keyword, "soundWords") == 0) {
+        config->soundWords = layout_count(tokens[1]);
+
+        if (config->soundWords > PANEL_MAX_SOUND_WORDS) {
+            LOG_ERROR("panelConfig line %u: soundWords too many (max %u)\n", lineNo, (unsigned)PANEL_MAX_SOUND_WORDS);
+            config->soundWords = 0;
+        }
+    } else if (strcmp(keyword, "soundChecksum") == 0) {
+        config->soundChecksumAt = layout_count(tokens[1]);
+    } else if (strcmp(keyword, "soundFixed") == 0) {  // "soundFixed <first> <last> <value>"
+        uint32_t last = layout_count(tokens[2]);
+
+        for (uint32_t w = layout_count(tokens[1]); (w <= last) && (w < PANEL_MAX_SOUND_WORDS); w++) {
+            config->soundFixed[w] = (uint16_t)layout_count(tokens[3]);
+        }
     } else if (strcmp(keyword, "dumpFormat") == 0) {
         config->moogStyleDump = (strcmp(tokens[1], "moog") == 0);
         config->bitstreamDump = (strcmp(tokens[1], "bitstream") == 0);
@@ -973,6 +1079,17 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
                 } else {
                     LOG_ERROR("panelConfig line %u: dumpPart cannot read '%s'\n", lineNo, k);
                 }
+            }
+        }
+    } else if (strcmp(keyword, "controllerBytes") == 0) {   // panelConfig.h notes §70
+        for (uint32_t t = 1; t < tokenCount; t++) {
+            unsigned cc   = 0;
+            unsigned byte = 0;
+
+            if ((sscanf(tokens[t], "%u:%u", &cc, &byte) == 2) && (cc < 128)) {
+                config->controllerByte[cc] = (uint16_t)byte;
+            } else {
+                LOG_ERROR("panelConfig line %u: controllerBytes cannot read '%s'\n", lineNo, tokens[t]);
             }
         }
     } else if (strcmp(keyword, "partEdit") == 0) {
@@ -1032,11 +1149,12 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         join_tokens(tokens, 2, tokenCount, modeTab->tab, sizeof(modeTab->tab));
     } else if (strcmp(keyword, "showIf") == 0) {
         if (!*currentSection || (tokenCount < 3)) {
-            LOG_ERROR("panelConfig line %u: expected 'showIf <dumpOffset> <value>' inside a page\n", lineNo);
+            LOG_ERROR("panelConfig line %u: expected 'showIf <dumpOffset> <value> [<to value>]' inside a page\n", lineNo);
             return;
         }
-        (*currentSection)->showIfOffset = layout_int(tokens[1]);
-        (*currentSection)->showIfValue  = layout_count(tokens[2]);
+        (*currentSection)->showIfOffset   = layout_int(tokens[1]);
+        (*currentSection)->showIfValue    = layout_count(tokens[2]);
+        (*currentSection)->showIfValueMax = (tokenCount > 3) ? layout_count(tokens[3]) : (*currentSection)->showIfValue;
     } else if (strcmp(keyword, "showIfDumpSize") == 0) {
         if (!*currentSection || (tokenCount < 3)) {
             LOG_ERROR("panelConfig line %u: expected 'showIfDumpSize <min bytes> <max bytes>' inside a page\n", lineNo);
@@ -1056,6 +1174,12 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
             return;
         }
         parse_steps_line(&(*currentSection)->steps, tokens, tokenCount, lineNo);
+    } else if (strcmp(keyword, "waves") == 0) {
+        if (!*currentSection) {
+            LOG_ERROR("panelConfig line %u: 'waves' outside a section\n", lineNo);
+            return;
+        }
+        parse_waves_line(&(*currentSection)->waves, tokens, tokenCount, lineNo);
     } else if (strcmp(keyword, "variantParamDelta") == 0) {
         if (!*currentSection || (tokenCount < 2)) {
             LOG_ERROR("panelConfig line %u: expected 'variantParamDelta <delta>' inside a page\n", lineNo);

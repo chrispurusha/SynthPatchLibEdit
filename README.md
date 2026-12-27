@@ -19,6 +19,7 @@ It was called SynthEdit until December 2026. Settings carry over on the first la
 | Waldorf Pulse 2 | 91 dials, values in their units, on its own USB port, read from the edit buffer; edits go live by controller (not yet checked on the instrument), or as the whole sound to the edit buffer where there is none, never to a memory slot |
 | Access Virus TI | New and not yet checked on the instrument: 255 dials on the same pages as TiAlike, on its own USB port, read from the edit buffer; every edit is one parameter change to the edit buffer, never to a bank |
 | Moog Minitaur | 37 controls from Moog's published controller chart, read from one state request and each checked on the instrument; Legato Glide unconfirmed |
+| Waldorf Blofeld | Every control of a sound, each checked on the instrument; a wavetable editor that opens SysEx, WAV and AIFF, not yet tried on the instrument |
 
 The Supernova II, Nord Lead 3, Pulse 2 and Virus TI layouts are generated from the matching plug-ins in [AllAlike](https://github.com/chrispurusha/AllAlike), so their parameter maps are shared.
 

@@ -1493,3 +1493,8 @@ used to bring back the old value. Changing layout forgets the kept parts: they a
 Checked 2026-12-21 over virtual MIDI ports against software emulations: every Supernova II dial (91 by controller, 137 in the
 program) and 248 of 249 Virus TI dials arrived at the right place with the right value; the other is the clock tempo, which
 follows the host.
+
+## 112. The whole sound in one message
+An edit of a `bySound` dial marks the sound, and the render loop sends all of it, at most every 100 ms with the newest values, so a drag is not a
+queue. Nothing is sent while any value it would carry is unknown (`valueKnown`: heard from the instrument, or set here), as the rest of the
+sound would be overwritten with the layout's zeros; the state is asked for again once a second instead. See panelConfig.h notes §68.
