@@ -75,6 +75,12 @@ void synth_set_pressed_page_tab(int32_t index);
 
 // notes §5
 int32_t synth_hit_test_patch_nav(tCoord coord);
+
+// What the page in view edits - objectStore.md notes §2
+const tStoreObject * synth_shown_object(void);    // NULL: nothing with a name of its own
+const char * synth_shown_name(void);
+void synth_name_shown_object(const char * name);
+bool synth_press_text(tCoord coord);              // panelText.h
 void synth_action_patch_nav(int32_t index);
 void synth_set_pressed_patch_nav(int32_t index);
 

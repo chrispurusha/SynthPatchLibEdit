@@ -41,7 +41,7 @@
 static void                    (*gWakeCb)(void) = NULL;
 
 // notes §38
-static pthread_mutex_t         gLayoutLock                                = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t         gLayoutLock             = PTHREAD_MUTEX_INITIALIZER;
 
 void midi_hold_layout(bool hold) {
     if (hold) {
@@ -50,29 +50,29 @@ void midi_hold_layout(bool hold) {
         pthread_mutex_unlock(&gLayoutLock);
     }
 }
-static pthread_t               gMidiThread                                = 0;
+static pthread_t               gMidiThread             = 0;
 // gSendMutex moved into SynthLib with the send primitive it guarded — see synthlibMidi.c.
 
 // notes §1
 
 // Notification from notify thread; polled by the MIDI thread.
-static _Atomic bool            gRescanNeeded                              = false;
+static _Atomic bool            gRescanNeeded           = false;
 
 // WHAT THE MIDI PORTS DIALOGUE SHOWS, published by this thread for the UI to read. Copies rather than
 // gMidiSource/gMidiDest, which only this thread may touch - see midi_port_status(). A zero source with
 // a non-zero destination is a device connected without an identity reply: heard on any input.
-static _Atomic MIDIEndpointRef gShownSource                               = 0;
-static _Atomic MIDIEndpointRef gShownDest                                 = 0;
-static _Atomic MIDIEndpointRef gHeardElsewhere                            = 0; // the synth answered here, not on the chosen input
-static _Atomic MIDIEndpointRef gHeardFrom                                 = 0; // where the connected synth's own traffic was last heard
+static _Atomic MIDIEndpointRef gShownSource            = 0;
+static _Atomic MIDIEndpointRef gShownDest              = 0;
+static _Atomic MIDIEndpointRef gHeardElsewhere         = 0;                    // the synth answered here, not on the chosen input
+static _Atomic MIDIEndpointRef gHeardFrom              = 0;                    // where the connected synth's own traffic was last heard
 
 // notes §2
-static _Atomic bool            gReconnectRequested                        = false;
+static _Atomic bool            gReconnectRequested     = false;
 
 // notes §3
 #define SYNTH_STATE_DUMP_DEBOUNCE_TICKS    8 // * MIDI_IDLE_TICK_SECONDS below ~= 264ms
 #define MIDI_IDLE_TICK_SECONDS             0.033
-static _Atomic int             gStateDumpDebounceTicks                    = 0;
+static _Atomic int             gStateDumpDebounceTicks = 0;
 
 // notes §4
 
@@ -81,10 +81,15 @@ void midi_arm_state_dump_debounce(void) {
 }
 
 // notes §5
-#define SYSEX_BUF_SIZE    65536
-static uint8_t                 gSysExBuf[SYSEX_BUF_SIZE];
-static uint32_t                gSysExLen                                  = 0;
-static MIDIEndpointRef         gSysExSrc                                  = 0;
+#define SYSEX_BUF_SIZE    (512 * 1024)
+
+typedef struct {
+    uint8_t         buf[SYSEX_BUF_SIZE];
+    uint32_t        len;
+    MIDIEndpointRef src;
+} tSysExCapture;
+
+static tSysExCapture           gSysEx[2];    // the connected instrument's own, and one for everything else - notes §39
 
 // notes §6
 #define MAX_MIDI_PARSE_SOURCES    16
@@ -566,8 +571,6 @@ static void connect_without_identity(void) {
     } else {
         dest = MIDIGetDestination(0);
     }
-    connect_all_midi_sources();
-
     gMidiDest         = dest;
     gMidiSource       = onlySrc;   // 0 still means "any source", as below; a chosen input narrows it
     gDevice.id        = device_channel((uint8_t)((cfg->midiChannel > 0) ? (cfg->midiChannel - 1) : 0));
@@ -697,51 +700,53 @@ static void dispatch_sysex(MIDIEndpointRef src, const uint8_t * data, uint32_t l
 // ── MIDI input bytes (CoreMIDI's read thread; winmm's callback on Windows) ────
 
 static void midi_receive_held(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
+    tSysExCapture * cap = &gSysEx[((gMidiSource != 0) && (src == gMidiSource)) ? 0 : 1];
+
     for (uint32_t b = 0; b < length; b++) {
         uint8_t byte = data[b];
 
         if (byte == MIDI_SYSEX_START) {
-            if ((gSysExLen > 0) && (src != gSysExSrc)) {
+            if ((cap->len > 0) && (src != cap->src)) {
                 // notes §25
                 LOG_DEBUG("SysEx start from a second source (src=0x%08X) ignored — already capturing from 0x%08X\n",
-                          (unsigned)src, (unsigned)gSysExSrc);
+                          (unsigned)src, (unsigned)cap->src);
             } else {
-                gSysExBuf[0] = byte;
-                gSysExLen    = 1;
-                gSysExSrc    = src;
+                cap->buf[0] = byte;
+                cap->len    = 1;
+                cap->src    = src;
             }
         } else if (byte == MIDI_SYSEX_END) {
             // Only the source that opened this capture can close it — an
             // F7 from anyone else is either a stray terminator or
             // belongs to a start this app already dropped just above.
-            if ((gSysExLen > 0) && (src == gSysExSrc)) {
-                if (gSysExLen < SYSEX_BUF_SIZE) {
-                    gSysExBuf[gSysExLen++] = byte;
+            if ((cap->len > 0) && (src == cap->src)) {
+                if (cap->len < SYSEX_BUF_SIZE) {
+                    cap->buf[cap->len++] = byte;
                 }
-                dispatch_sysex(gSysExSrc, gSysExBuf, gSysExLen);
-                gSysExLen = 0;
+                dispatch_sysex(cap->src, cap->buf, cap->len);
+                cap->len = 0;
             }
         } else if (byte >= 0xF8) {
             // Realtime — ignore. Spec-legal to interleave mid-SysEx from
-            // ANY source, so this deliberately never touches gSysExLen.
+            // ANY source, so this deliberately never touches cap->len.
         } else if (byte >= 0x80) {
-            if ((gSysExLen > 0) && (src == gSysExSrc)) {
+            if ((cap->len > 0) && (src == cap->src)) {
                 // notes §26
                 LOG_DEBUG("SysEx aborted by status 0x%02X\n", byte);
-                gSysExLen = 0;
+                cap->len = 0;
             }
             tMidiChannelParseState * state = channel_parse_state_for(src);
             state->msgStatus  = byte;
             state->msgDataLen = 0;
         } else {
-            if ((gSysExLen > 0) && (src == gSysExSrc)) {
-                if (gSysExLen < SYSEX_BUF_SIZE) {
-                    gSysExBuf[gSysExLen++] = byte;
+            if ((cap->len > 0) && (src == cap->src)) {
+                if (cap->len < SYSEX_BUF_SIZE) {
+                    cap->buf[cap->len++] = byte;
                 } else {
                     LOG_ERROR("SysEx buffer overflow, discarding\n");
-                    gSysExLen = 0;
+                    cap->len = 0;
                 }
-            } else if (gSysExLen == 0) {
+            } else if (cap->len == 0) {
                 tMidiChannelParseState * state = channel_parse_state_for(src);
 
                 if (state->msgStatus != 0) {
@@ -1020,7 +1025,8 @@ static void * midi_thread(void * arg) {
             gRescanNeeded = false;
 
             if (!synth_panel_config()->supportsIdentity) {
-                // notes §35
+                // notes §35. Inputs first: connecting one under the lock deadlocks, notes §38
+                connect_all_midi_sources();
                 midi_hold_layout(true);
                 connect_without_identity();
                 midi_hold_layout(false);

@@ -54,10 +54,15 @@ extern "C" {
 #include "midiComms.h"
 #include "misc.h"
 #include "bankBrowser.h"
+#include "alertDialog.h"
 #include "contextMenu.h"
 #include "synthGraphics.h"
 #include "mouseHandle.h"
 #include "frontPanel.h"
+#include "panelArt.h"
+#include "objectStore.h"
+#include "storeWindow.h"
+#include "panelText.h"
 
 #define SYNTH_LAYOUTS_DIR_DEFAULT    "layouts"    // relative to cwd, used until a folder is chosen/persisted
 #define SYNTH_MAX_PAGE_TABS          PANEL_MAX_SECTIONS
@@ -143,27 +148,53 @@ static void add_page(const char * page) {
     }
 }
 
+static bool     gArtOn     = true; // the drawn pages in place of the layout's own
+
+static void add_page_and_variants(const char * page) {
+    add_page(page);
+
+    for (uint32_t v = 0; v < gSynthPanelConfig.pageVariantCount; v++) {
+        const tPageVariant * variant = &gSynthPanelConfig.pageVariants[v];
+
+        if (panel_page_is_under(page, variant->base)) {
+            char mapped[PANEL_PAGE_LEN];
+
+            snprintf(mapped, sizeof(mapped), "%s%s", variant->variant, page + strlen(variant->base));
+            add_page(mapped);
+        }
+    }
+}
+
+static bool same_parent(const char * a, const char * b) {
+    const char * endA = strrchr(a, PANEL_PAGE_SEPARATOR);
+    const char * endB = strrchr(b, PANEL_PAGE_SEPARATOR);
+
+    return (endA != NULL) && (endB != NULL) && ((endA - a) == (endB - b)) && (strncmp(a, b, (size_t)(endA - a)) == 0);
+}
+
+static void add_art_pages_beside(const char * page) {
+    for (uint32_t p = 0; gArtOn && (p < panel_art_page_count()); p++) {
+        if (same_parent(page, panel_art_page_name(p))) {
+            add_page_and_variants(panel_art_page_name(p));
+        }
+    }
+}
+
 static void build_page_list(void) {
     gPageCount = 0;
 
     for (uint32_t i = 0; i < gSynthPanelConfig.sectionCount; i++) {
         const char * page = gSynthPanelConfig.sections[i].page;
 
+        if (gSynthPanelConfig.sections[i].everyPage) {
+            continue;
+        }
+
         if (front_panel_present() && panel_page_is_under(page, "Global")) {
             add_page(FRONT_PANEL_PAGE);   // the drawn panel comes before it, as in the plug-ins
         }
-        add_page(page);
-
-        for (uint32_t v = 0; v < gSynthPanelConfig.pageVariantCount; v++) {
-            const tPageVariant * variant = &gSynthPanelConfig.pageVariants[v];
-
-            if (panel_page_is_under(page, variant->base)) {
-                char mapped[PANEL_PAGE_LEN];
-
-                snprintf(mapped, sizeof(mapped), "%s%s", variant->variant, page + strlen(variant->base));
-                add_page(mapped);
-            }
-        }
+        add_art_pages_beside(page);
+        add_page_and_variants(page);
     }
 
     if (front_panel_present()) {
@@ -184,14 +215,6 @@ static int32_t resolve_page(const char * page, char * out, size_t outSize) {
 
     snprintf(out, outSize, "%s", page);
     return -1;
-}
-
-// notes §57
-static int32_t variant_dump_delta(const tPanelSection * section, int32_t variant) {
-    if ((variant < 0) || !panel_page_is_under(section->page, gSynthPanelConfig.pageVariants[variant].base)) {
-        return 0;
-    }
-    return gSynthPanelConfig.pageVariants[variant].dumpDelta;
 }
 
 // The dump block the sections under `page` read from (-1 = the program dump).
@@ -223,20 +246,17 @@ static int32_t show_if_dial_value(int32_t block, int32_t dumpOffset) {
 }
 
 static bool section_shown(const tPanelSection * section, int32_t variant) {
-    int32_t length = synth_dump_length(section->dumpBlock);
+    int32_t block = synth_section_block(section, variant);
 
-    if ((length > 0) && !panel_section_fits_dump(section, (uint32_t)length)) {
-        return false; // panelConfig.h notes §59
+    if (!synth_section_selected(section, variant)) {
+        return false;
     }
 
-    if (section->showIfOffset < 0) {
+    if ((section->showIfOffset < 0) || (synth_dump_byte(block, section->showIfOffset) >= 0)) {
         return true;
     }
-    int32_t value  = synth_dump_byte(section->dumpBlock, section->showIfOffset + variant_dump_delta(section, variant));
+    int32_t value = show_if_dial_value(block, section->showIfOffset);
 
-    if (value < 0) {
-        value = show_if_dial_value(section->dumpBlock, section->showIfOffset);
-    }
     return (value < 0) || (((uint32_t)value >= section->showIfValue) && ((uint32_t)value <= section->showIfValueMax));
 }
 
@@ -270,6 +290,10 @@ bool synth_front_panel_shown(void) {
     return front_panel_present() && (strcmp(gCurrentPage, FRONT_PANEL_PAGE) == 0);
 }
 
+static const tPanelArtPage * shown_art(const char * base, int32_t variant) {
+    return gArtOn ? panel_art_find(base, variant, section_shown) : NULL;
+}
+
 // A page with at least one section showing.
 static bool page_shown(const char * page) {
     char    base[PANEL_PAGE_LEN];
@@ -281,6 +305,17 @@ static bool page_shown(const char * page) {
 
     if (variant_absent(variant)) {
         return false;
+    }
+
+    if (shown_art(base, variant) != NULL) {
+        return true;
+    }
+
+    // The layout's own pages give way to the drawn ones beside them
+    for (uint32_t p = 0; gArtOn && (p < panel_art_page_count()); p++) {
+        if (same_parent(base, panel_art_page_name(p)) && (shown_art(panel_art_page_name(p), variant) != NULL)) {
+            return false;
+        }
     }
 
     for (uint32_t i = 0; i < gSynthPanelConfig.sectionCount; i++) {
@@ -397,6 +432,34 @@ void synth_set_current_page(const char * page) {
     }
 }
 
+static void art_switch_click_handler(tCoord coord, eClickPhase phase, void * userData) {
+    (void)coord;
+    (void)userData;
+
+    if (phase != eClickPress) {
+        return;
+    }
+    gArtOn              = !gArtOn;
+    set_saved_drawn_pages(gArtOn);
+    build_page_list();
+    gLastPageUnderCount = 0;
+    remember_page(gCurrentPage);
+    synthlib_request_redraw();
+}
+
+static void draw_art_switch(double right, double y, double height) {
+    const char * label = panel_art_switch_name();
+
+    if (panel_art_page_count() == 0) {
+        return;
+    }
+    double       width = get_text_width(label, height, eNoCache);
+    tRectangle   rect  = {{right - width, y}, {width, height}};
+
+    draw_button(mainArea, rect, label, gArtOn ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_7);
+    register_click_region(draw_button_bounds(rect), eClickLayerPanel, art_switch_click_handler, NULL);
+}
+
 uint32_t synth_current_page_sections(tPanelSection * outSections[], uint32_t maxSections) {
     uint32_t count   = 0;
     char     page[PANEL_PAGE_LEN];
@@ -406,12 +469,76 @@ uint32_t synth_current_page_sections(tPanelSection * outSections[], uint32_t max
     for (uint32_t i = 0; (i < gSynthPanelConfig.sectionCount) && (count < maxSections); i++) {
         tPanelSection * section = &gSynthPanelConfig.sections[i];
 
-        if (!section->hidden && (strcmp(section->page, page) == 0) && section_shown(section, variant)) {
+        bool            here    = section->everyPage ? panel_page_is_under(page, section->page) : (strcmp(section->page, page) == 0);
+
+        if (!section->hidden && here && section_shown(section, variant)) {
             outSections[count++] = section;
         }
     }
 
     return count;
+}
+
+// What the page reads: false where it shows nothing to edit
+static bool shown_object_block(int32_t * outBlock) {
+    static tPanelSection * sections[PANEL_MAX_SECTIONS];
+    uint32_t               count = synth_current_page_sections(sections, PANEL_MAX_SECTIONS);
+
+    for (uint32_t s = 0; s < count; s++) {
+        int32_t block = synth_shown_block(sections[s]);
+
+        *outBlock = block;
+
+        if (block >= 0) {
+            break;
+        }
+    }
+
+    return count > 0;
+}
+
+const tStoreObject * synth_shown_object(void) {
+    int32_t block = -1;
+
+    return ((gSynthPanelConfig.storeObjectCount > 0) && shown_object_block(&block)) ? object_store_of_block(block) : NULL;
+}
+
+const char * synth_shown_name(void) {
+    static char          name[SYNTH_PROG_NAME_MAXLEN];
+    const tStoreObject * object = synth_shown_object();
+    uint32_t             n      = 0;
+
+    if (!object || (object->dumpBlock < 0)) {
+        return gDevice.progName;
+    }
+
+    for (int32_t c = 0; (n < object->nameLen) && (n < sizeof(name) - 1) && ((c = synth_dump_byte(object->dumpBlock, (int32_t)n)) > 0); n++) {
+        name[n] = (char)(((c >= 0x20) && (c < 0x7F)) ? c : '?');
+    }
+
+    while ((n > 0) && (name[n - 1] == ' ')) {
+        n--;
+    }
+    name[n] = '\0';
+    return name;
+}
+
+void synth_name_shown_object(const char * name) {
+    const tStoreObject * object = synth_shown_object();
+
+    if (!object || !gDevice.connected || (strcmp(name, synth_shown_name()) == 0)) {
+        return;
+    }
+
+    if (!object_store_write(object, 0, object->nameLen, name)) {
+        show_alert("Rename", "The instrument is still busy with the last change. Please try again in a moment.");
+    }
+}
+
+bool synth_press_text(tCoord coord) {
+    static tPanelSection * sections[PANEL_MAX_SECTIONS];
+
+    return panel_text_press(sections, synth_current_page_sections(sections, PANEL_MAX_SECTIONS), coord);
 }
 
 int32_t synth_hit_test_page_tab(tCoord coord) {
@@ -452,6 +579,7 @@ void synth_set_pressed_page_tab(int32_t index) {
 static tRectangle gPrevPatchRect   = {0};
 static tRectangle gNextPatchRect   = {0};
 static tRectangle gSyncPatchRect   = {0};
+static tRectangle gStorePatchRect  = {0};
 static bool       gPatchNavLaidOut = false; // false until synth_render() has placed the rects at least once
 static double     gPatchNavEndX    = 0.0;   // right edge of that row: "Sync from synth" and the current program
 static int32_t    gPressedPatchNav = -1;    // cosmetic only — see synth_set_pressed_patch_nav()
@@ -473,6 +601,10 @@ int32_t synth_hit_test_patch_nav(tCoord coord) {
     if (within_rectangle(coord, draw_button_bounds(gSyncPatchRect))) {
         return 2;
     }
+
+    if (store_window_offered() && within_rectangle(coord, draw_button_bounds(gStorePatchRect))) {
+        return 3;
+    }
     return -1;
 }
 
@@ -493,6 +625,8 @@ void synth_action_patch_nav(int32_t index) {
             synth_request_dump_blocks();
             midi_hold_layout(false);
         }
+    } else if (index == 3) {
+        store_window_open();
     }
 }
 
@@ -552,13 +686,29 @@ static void synth_decode_hilo_dial(const tPanelDial * dial, uint32_t rawValue, i
     }
 }
 
+// A value past the names is shown as its number.
+static const char * dial_value_name(const tPanelDial * dial, uint32_t value, char * number, size_t len) {
+    if ((value < dial->nameCount) && (dial->names[value][0] != '\0')) {
+        return dial->names[value];
+    }
+    snprintf(number, len, "%u", (unsigned)value);
+    return number;
+}
+
 // `value` as the dial shows it under itself; 48 characters hold the longest, dialDisplaySignedHiLo's
 void panel_dial_value_text(tPanelConfig * cfg, const tPanelDial * dial, uint32_t dialVal, char * out, size_t len) {
-    if (panel_dial_scale_text(cfg, dial, dialVal, out, len)) {
+    const char * sample = ((dial->sampleKind != 0) && !dial->sampleBank) ? synth_sample_name(dial) : NULL;
+
+    if (sample != NULL) {
+        snprintf(out, len, "%u %s", (unsigned)dialVal, sample);
+    } else if (dial->local && (synth_block_object(dial) < 0)) {
+        snprintf(out, len, "?");
+    } else if (panel_dial_scale_text(cfg, dial, dialVal, out, len)) {
         // notes §65: in its unit
     } else if (dial->display == dialDisplayNames) {
-        snprintf(out, len, "%s",
-                 (dialVal < dial->nameCount) ? dial->names[dialVal] : "?");
+        char number[12];
+
+        snprintf(out, len, "%s", dial_value_name(dial, dialVal, number, sizeof(number)));
     } else if (dial->display == dialDisplayRaw) {
         snprintf(out, len, "%u", (unsigned)dialVal);
     } else if (dial->display == dialDisplaySignedHiLo) {
@@ -634,7 +784,7 @@ static double render_page_tabs(tRectangle origin) {
         }
     }
     // notes §8
-    static const double kTabHeight[PANEL_PAGE_LEVELS] = {18.0, 15.0, 13.0};
+    static const double kTabHeight[PANEL_PAGE_LEVELS] = {18.0, 15.0, 13.0, 13.0};
     const double        tabGap                        = 6.0;
     double              y                             = origin.coord.y;
 
@@ -700,6 +850,11 @@ static double render_page_tabs(tRectangle origin) {
             }
             // notes §9
             double     width   = get_text_width(label, tabHeight, eNoCache);   // ~8px padding each side
+
+            if ((i > rowStart) && ((x + width) > (origin.coord.x + origin.size.w))) {
+                x  = origin.coord.x;
+                y += tabHeight + tabGap;
+            }
             tRectangle rect    = {{x, y}, {width, tabHeight}};
             bool       active  = panel_page_is_under(gCurrentPage, gPageTabs[i].prefix);
             bool       pressed = (int32_t)i == gPressedTabIndex;
@@ -770,6 +925,56 @@ static void render_text_in_column(tRectangle column, const char * text) {
     render_text(mainArea, column, text);
 }
 
+static double dial_names_width(tPanelDial * dial) {
+    const double textHeight = 12.0;
+
+    if (dial->namesWidth <= 0.0) {
+        for (uint32_t n = 0; n < dial->nameCount; n++) {
+            double w = get_text_width(dial->names[n], textHeight, eNoCache);
+
+            if (w > dial->namesWidth) {
+                dial->namesWidth = w;
+            }
+        }
+    }
+    return dial->namesWidth;
+}
+
+// notes §67: how far a button may reach before the control to its right
+static double dial_room(const tPanelSection * section, const tPanelDial * dial) {
+    const double sameRow = 12.0;    // a button drawn already has moved down within its row
+    double       room    = 1.0e9;
+
+    for (uint32_t i = 0; i < section->dialCount; i++) {
+        const tPanelDial * other = &section->dials[i];
+        double             gap   = other->rect.coord.x - dial->rect.coord.x;
+        double             drop  = other->rect.coord.y - dial->rect.coord.y;
+
+        if ((gap > 1.0) && (gap < room) && (drop > -sameRow) && (drop < sameRow)) {
+            room = gap;
+        }
+    }
+
+    return room - MIN_BUTTON_GAP;
+}
+
+// `text`, cut to `width` with two dots where it is too long. §67
+static const char * text_to_fit(const char * text, double height, double width, char * out, size_t len) {
+    if (get_text_width(text, height, eNoCache) <= width) {
+        return text;
+    }
+
+    for (size_t n = strnlen(text, len - 3); n > 0; n--) {
+        snprintf(out, len, "%.*s..", (int)n, text);
+
+        if (get_text_width(out, height, eNoCache) <= width) {
+            break;
+        }
+    }
+
+    return out;
+}
+
 static double section_required_spacing(tPanelSection * section) {
     const double textHeight = 12.0; // matches the value/label render_text() calls below
     const double padding    = BUTTON_TEXT_PADDING + MIN_BUTTON_GAP;
@@ -784,12 +989,10 @@ static double section_required_spacing(tPanelSection * section) {
         }
 
         if (dial->display == dialDisplayNames) {
-            for (uint32_t n = 0; n < dial->nameCount; n++) {
-                double nameW = get_text_width(dial->names[n], textHeight, eNoCache) + padding;
+            double nameW = dial_names_width(dial) + padding;
 
-                if (nameW > required) {
-                    required = nameW;
-                }
+            if (nameW > required) {
+                required = nameW;
             }
         }
     }
@@ -808,10 +1011,14 @@ static void synth_reload_panel_config(void) {
     gContextMenu.active = false;
     mouse_forget_dials();
     front_panel_unbind();
+    panel_art_unload();
     midi_hold_layout(true);
     synth_forget_pending_edits();
     synth_forget_program_parts();
     library_page_forget();
+    object_store_forget();
+    store_window_forget();
+    panel_text_forget();
 
     if (!load_panel_config(path, &gSynthPanelConfig)) {
         LOG_ERROR("Synth: couldn't load '%s' — dials will not render\n", path);
@@ -825,6 +1032,8 @@ static void synth_reload_panel_config(void) {
     gCurrentPage[0]     = '\0';
     gLastPageUnderCount = 0;
     front_panel_bind();
+    panel_art_load(gConfigFileName);
+    gArtOn              = get_saved_drawn_pages();
     build_page_list();
     midi_hold_layout(true);
     synth_set_active_page_variant(-1);
@@ -1163,8 +1372,14 @@ void synth_render(tRectangle area) {
     double x = area.coord.x + 30.0;
     double y = area.coord.y + 20.0;
 
+    for (uint32_t s = 0; s < gSynthPanelConfig.sectionCount; s++) {
+        gSynthPanelConfig.sections[s].text.box.size = (tSize){
+            0.0, 0.0
+        };                                                                   // set again where it is drawn
+    }
+
     // ── Page tabs ──────────────────────────────────────────────────────────────
-    y += render_page_tabs((tRectangle){{x, y}, {0, 0}});
+    y += render_page_tabs((tRectangle){{x, y}, {area.size.w - 50.0, 0}});
 
     // notes §26
     {
@@ -1184,8 +1399,8 @@ void synth_render(tRectangle area) {
         } else {
             const char * nm;
 
-            if (gDevice.progName[0] != '\0') {
-                nm = gDevice.progName;
+            if (synth_shown_name()[0] != '\0') {
+                nm = synth_shown_name();
             } else if (gDevice.connected) {
                 nm = synth_panel_config()->deviceName;
             } else {
@@ -1254,7 +1469,21 @@ void synth_render(tRectangle area) {
         draw_nav_button(gNextPatchRect, "Next >", prevNextEnabled, gPressedPatchNav == 1);
         draw_nav_button(gSyncPatchRect, "Sync from synth", navEnabled, gPressedPatchNav == 2);
         double syncEndX    = gSyncPatchRect.coord.x + syncWidth;
+
+        if (store_window_offered()) {
+            gStorePatchRect = (tRectangle){{
+                                               syncEndX + 24.0, y
+                                           }, {
+                                               get_text_width("Store...", navBtnHeight, eNoCache), navBtnHeight
+                                           }
+            };
+            draw_nav_button(gStorePatchRect, "Store...", true, gPressedPatchNav == 3);
+            register_click_region(draw_button_bounds(gStorePatchRect), eClickLayerPanel, patch_nav_click_handler, (void *)(intptr_t)3);
+            syncEndX        = gStorePatchRect.coord.x + gStorePatchRect.size.w;
+        }
         double programEndX = draw_current_program(syncEndX + 24.0, y, navBtnHeight);
+
+        draw_art_switch(area.coord.x + area.size.w - 24.0, y, 15.0);
 
         gPatchNavEndX    = (programEndX > syncEndX + 24.0) ? programEndX : syncEndX;
         gPatchNavLaidOut = true;
@@ -1278,6 +1507,18 @@ void synth_render(tRectangle area) {
         synth_render_backup_progress();
         synth_render_sweep_status_row();
         return;
+    }
+    {
+        char                  page[PANEL_PAGE_LEN];
+        int32_t               variant = resolve_page(gCurrentPage, page, sizeof(page));
+        const tPanelArtPage * art     = shown_art(page, variant);
+
+        if (art != NULL) {
+            panel_art_render(synth_panel_config(), art, (tRectangle){{area.coord.x, y}, {area.size.w, area.coord.y + area.size.h - y}});
+            synth_render_backup_progress();
+            synth_render_sweep_status_row();
+            return;
+        }
     }
     // notes §31
     {
@@ -1303,7 +1544,9 @@ void synth_render(tRectangle area) {
                 char         valStr[32];
 
                 if (dial->display == dialDisplayNames) {
-                    snprintf(valStr, sizeof(valStr), "%s", (dialVal < dial->nameCount) ? dial->names[dialVal] : "?");
+                    char number[12];
+
+                    snprintf(valStr, sizeof(valStr), "%s", dial_value_name(dial, dialVal, number, sizeof(number)));
                 } else {
                     snprintf(valStr, sizeof(valStr), "%u", (unsigned)dialVal);
                 }
@@ -1447,6 +1690,14 @@ void synth_render(tRectangle area) {
         }
         // notes §62
         const double rightEdge = area.coord.x + area.size.w - 20.0;
+
+        for (uint32_t sIdx = 0; pageIsGrid && (sIdx < sectionCount); sIdx++) {
+            if ((sections[sIdx]->titleNameOffset >= 0) && (sections[sIdx]->title[0] != '\0')) {
+                draw_section_title(sections[sIdx]->title, x, y, rightEdge - x, rightEdge);
+                y += SECTION_TITLE_SPACE;
+            }
+        }
+
         double       rowX      = x;
         double       rowHeight = 0.0;
 
@@ -1500,6 +1751,10 @@ void synth_render(tRectangle area) {
                 layout_panel_section(section, (tRectangle){{x, y}, {0, 0}}, cfg->gridColWidth, cfg->gridRowHeight);
             }
 
+            if (section->text.present) {
+                panel_text_render(mainArea, section, (tCoord){x, y}, cfg->gridColWidth, cfg->gridRowHeight);
+            }
+
             for (uint32_t i = 0; i < section->dialCount; i++) {
                 tPanelDial * dial     = &section->dials[i];
                 uint32_t     dialVal  = get_panel_dial_value(dial);
@@ -1513,25 +1768,19 @@ void synth_render(tRectangle area) {
                 // notes §39
                 if (panel_dial_is_binary(dial) || panel_dial_needs_value_menu(dial)) {
                     // notes §40
-                    const char * name         = isToggle ? dial->label
-                                : (dialVal < dial->nameCount) ? dial->names[dialVal]
-                                                                                     : "?";
+                    char         number[12];
+                    char         cut[64];
+                    const char * name         = isToggle ? dial->label : dial_value_name(dial, dialVal, number, sizeof(number));
 
                     // notes §41
                     const double buttonHeight = 12.0;
                     const double padding      = BUTTON_TEXT_PADDING; // must match section_required_spacing()'s own use of this constant — see its comment
-                    double       widest       = 0.0;
+                    double       widest       = isToggle ? get_text_width(dial->label, buttonHeight, eNoCache) : dial_names_width(dial);
+                    const double room         = dial_room(section, dial) - padding;
 
-                    if (isToggle) {
-                        widest = get_text_width(dial->label, buttonHeight, eNoCache);
-                    } else {
-                        for (uint32_t n = 0; n < dial->nameCount; n++) {
-                            double w = get_text_width(dial->names[n], buttonHeight, eNoCache);
-
-                            if (w > widest) {
-                                widest = w;
-                            }
-                        }
+                    if (widest > room) {
+                        widest = room;
+                        name   = text_to_fit(name, buttonHeight, room, cut, sizeof(cut));
                     }
                     dial->rect.coord.y += (section->dialSize - buttonHeight) / 2.0;
                     dial->rect.size     = (tSize){

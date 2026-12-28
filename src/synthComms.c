@@ -29,10 +29,13 @@
 #include "types.h"
 #include "globalVars.h"
 #include "midiComms.h"
+#include "synthlibMidi.h"
 #include "synthGraphics.h"
 #include "synthComms.h"
+#include "objectStore.h"
 #include "libraryPage.h"
 #include "synthBackup.h"
+#include "sampleNames.h"
 
 // notes §1
 
@@ -79,10 +82,10 @@ static void moog_apply_device_id(uint8_t * msg) {
 static uint32_t decode_7to8(const uint8_t * midi, uint32_t midiLen, uint8_t * out, uint32_t outMax) {
     uint32_t outLen = 0;
 
-    for (uint32_t i = 0; (i + 7) < midiLen && outLen < outMax; i += 8) {
+    for (uint32_t i = 0; (i + 1) < midiLen && outLen < outMax; i += 8) {
         uint8_t msbs = midi[i];
 
-        for (int j = 0; j < 7 && outLen < outMax; j++) {
+        for (uint32_t j = 0; j < 7 && (i + 1 + j) < midiLen && outLen < outMax; j++) {   // the last group may be short
             out[outLen++] = (uint8_t)(midi[i + 1 + j] | (((msbs >> j) & 1) << 7));
         }
     }
@@ -127,15 +130,37 @@ static void write_korg_bitpacked_field(uint8_t * decoded, uint32_t decodedLen,
     }
 }
 
+static uint32_t encode_8to7(const uint8_t * bytes, uint32_t count, uint8_t * midi) {
+    uint32_t out = 0;
+
+    for (uint32_t at = 0; at < count; at += 7) {
+        uint32_t head = out++;
+
+        midi[head] = 0;
+
+        for (uint32_t i = 0; (i < 7) && (at + i < count); i++) {
+            midi[head] |= (uint8_t)((bytes[at + i] >> 7) << i);
+            midi[out++] = bytes[at + i] & 0x7F;
+        }
+    }
+
+    return out;
+}
+
 // notes §90
-static pthread_mutex_t gProgCacheLock = PTHREAD_MUTEX_INITIALIZER;
-static uint8_t         gProgCache[8192];
-static uint32_t        gProgCacheLen  = 0;
-static _Atomic int32_t gActiveVariant = -1;
+static pthread_mutex_t  gProgCacheLock = PTHREAD_MUTEX_INITIALIZER;
+static uint8_t          gProgCache[8192];
+static uint32_t         gProgCacheLen  = 0;
+static _Atomic int32_t  gActiveVariant = -1;
 
 // notes §105
-static uint8_t         gBlockCache[PANEL_MAX_DUMP_BLOCKS][1024];
-static uint32_t        gBlockCacheLen[PANEL_MAX_DUMP_BLOCKS];
+static uint8_t          gBlockCache[PANEL_MAX_DUMP_BLOCKS][72 * 1024];
+static uint32_t         gBlockCacheLen[PANEL_MAX_DUMP_BLOCKS];
+static bool             gBlockShown[PANEL_MAX_DUMP_BLOCKS];  // notes §114
+static _Atomic uint32_t gBlocksWanted  = 0;                  // one bit a block, for those asked for one at a time
+static _Atomic double   gBlockWantedMs = 0.0;
+static _Atomic bool     gProgramWanted = false;              // the program's dump, asked for the same way
+static _Atomic int32_t  gBlockObject[PANEL_MAX_DUMP_BLOCKS]; // 1 + which object it holds, 0 = not known
 
 static uint32_t read_block_dials(int32_t block);
 static double monotonic_ms(void);
@@ -168,10 +193,101 @@ static int32_t section_active_variant(const tPanelSection * section) {
     return section_variant(section, active) ? active : -1;
 }
 
-static int32_t section_dump_delta(const tPanelSection * section, int32_t variant) {
+// panelConfig.h notes §74
+static int32_t section_follow_value(const tPanelSection * section) {
+    if (!section || (section->followDial[0] == '\0')) {
+        return 0;
+    }
+    return section->followed ? (int32_t)get_panel_dial_value(section->followed) : 0;
+}
+
+// panelConfig.h notes §76
+static int32_t follow_offset(const tPanelSection * section, int32_t step) {
+    if (section->followAtCount > 0) {
+        return section->followAt[(step < 0) ? 0 : (step >= (int32_t)section->followAtCount) ? (int32_t)section->followAtCount - 1 : step];
+    }
+    return step * section->followStride;
+}
+
+// The section's offset in the dump with the dial it follows at `step`
+static int32_t section_dump_delta_at(const tPanelSection * section, int32_t variant, int32_t step) {
     const tPageVariant * v = section_variant(section, variant);
 
-    return v ? v->dumpDelta : 0;
+    return (v ? v->dumpDelta : 0) + (section ? follow_offset(section, step) : 0);
+}
+
+static int32_t section_dump_delta(const tPanelSection * section, int32_t variant) {
+    return section_dump_delta_at(section, variant, section_follow_value(section));
+}
+
+// panelConfig.h notes §77
+int32_t synth_section_block(const tPanelSection * section, int32_t variant) {
+    const tPageVariant * v = section_variant(section, variant);
+
+    return (v && (v->dumpBlock >= 0)) ? v->dumpBlock : section ? section->dumpBlock : -1;
+}
+
+static int32_t active_block(const tPanelSection * section) {
+    return synth_section_block(section, section_active_variant(section));
+}
+
+int32_t synth_shown_block(const tPanelSection * section) {
+    return active_block(section);
+}
+
+int32_t synth_section_delta(const tPanelSection * section) {
+    return section_dump_delta(section, section_active_variant(section));
+}
+
+// Asks for a dump again shortly: a block's, or the program's for -1
+static void want_dump_again(int32_t block) {
+    atomic_store(&gBlockWantedMs, monotonic_ms());
+
+    if (block >= 0) {
+        atomic_fetch_or(&gBlocksWanted, 1u << block);
+    } else {
+        atomic_store(&gProgramWanted, true);
+    }
+}
+
+void synth_want_dump(int32_t block) {
+    want_dump_again(block);
+}
+
+typedef struct {
+    uint32_t typ;
+    uint32_t soc;
+    uint32_t sub;
+    uint32_t pid;
+    uint32_t idx;
+    uint8_t  func;    // the message that carries it
+} tKronosAddress;
+
+#define KRONOS_PARAMETER               0x43
+#define KRONOS_KARMA_PARAMETER         0x6D
+#define KRONOS_DRUM_TRACK_PARAMETER    0x6E
+#define KRONOS_LONG_PID                0x7F    // in the PID's place: two bytes of it follow
+
+static uint8_t section_message(const tPanelSection * section) {
+    return (section->message != 0) ? section->message : KRONOS_PARAMETER;
+}
+
+static tKronosAddress dial_address(const tPanelDial * dial, const tPanelSection * section, int32_t variant) {
+    const tPageVariant * v     = section_variant(section, variant);
+    uint32_t             moved = (uint32_t)section_follow_value(section);
+    tKronosAddress       at    = {(uint32_t)((int32_t)dial->kronosTyp + (v ? v->typDelta : 0)), dial->kronosSoc, dial->kronosSub, dial->kronosPid, dial->kronosIdx, section_message(section)};
+
+    if (dial->subFrom > 0) {    // panelConfig.h notes §85
+        at.sub = ((uint32_t)get_panel_dial_value(dial) + (uint32_t)dial->storageOffset) >> dial->subFrom;
+    }
+
+    if (moved != 0) {
+        at.typ += (section->followPart == 't') ? moved : 0;
+        at.soc += (section->followPart == 'c') ? moved : 0;
+        at.sub += (section->followPart == 's') ? moved : 0;
+        at.idx += (section->followPart == 'i') ? moved : 0;
+    }
+    return at;
 }
 
 // notes §92
@@ -199,8 +315,9 @@ uint32_t synth_dial_max(const tPanelDial * dial) {
 
 // Records a dial's value in the cached dump at the place `variant` reads it from, so switching variant or
 // re-reading the cache shows it.
-static void cache_store_dial_value(const tPanelDial * dial, const tPanelSection * section, int32_t variant, int32_t value) {
-    int32_t block = section ? section->dumpBlock : -1;
+static void cache_store_dial_value_at(const tPanelDial * dial, const tPanelSection * section, int32_t variant, int32_t step, int32_t value) {
+    int32_t block = synth_section_block(section, variant);
+    int32_t delta = section_dump_delta_at(section, variant, step);
 
     if (section && !panel_section_fits_dump(section, (uint32_t)synth_dump_length(block))) {
         return; // the cached dump is the other format (panelConfig.h notes §59)
@@ -214,7 +331,7 @@ static void cache_store_dial_value(const tPanelDial * dial, const tPanelSection 
 
     if ((dial->dumpOffset >= 0) && (dial->dumpBitWidth == 0)) {
         // notes §93
-        uint32_t  at    = (uint32_t)(dial->dumpOffset + section_dump_delta(section, variant));
+        uint32_t  at    = (uint32_t)(dial->dumpOffset + delta);
         uint32_t  len;
 
         pthread_mutex_lock(&gProgCacheLock);
@@ -232,17 +349,20 @@ static void cache_store_dial_value(const tPanelDial * dial, const tPanelSection 
     if ((dial->dumpOffset < 0) || (dial->dumpBitWidth == 0) || (dial->dumpBitWidth >= 32)) {
         return;
     }
-    uint32_t  bits  = (uint32_t)value & ((1u << dial->dumpBitWidth) - 1u);
+    uint32_t  bits  = (uint32_t)(dial->dumpInvert ? ~value : value) & ((1u << dial->dumpBitWidth) - 1u);
     uint32_t  len;
 
     pthread_mutex_lock(&gProgCacheLock);
     uint8_t * cache = dump_cache(block, &len);
 
     if (len > 0) {
-        write_korg_bitpacked_field(cache, len, dial->dumpOffset + section_dump_delta(section, variant),
-                                   dial->dumpBitOffset, dial->dumpBitWidth, bits);
+        write_korg_bitpacked_field(cache, len, dial->dumpOffset + delta, dial->dumpBitOffset, dial->dumpBitWidth, bits);
     }
     pthread_mutex_unlock(&gProgCacheLock);
+}
+
+static void cache_store_dial_value(const tPanelDial * dial, const tPanelSection * section, int32_t variant, int32_t value) {
+    cache_store_dial_value_at(dial, section, variant, section_follow_value(section), value);
 }
 
 // ── Build outgoing synth SysEx header ───────────────────────────────────────────
@@ -262,6 +382,33 @@ static uint32_t build_header(uint8_t * buf, uint8_t funcId) {
     buf[pos++] = (uint8_t)cfg->familyId;
     buf[pos++] = funcId;
     return pos;
+}
+
+double synth_monotonic_ms(void) {
+    return monotonic_ms();
+}
+
+uint32_t synth_decode_7to8(const uint8_t * midi, uint32_t midiLen, uint8_t * out, uint32_t outMax) {
+    return decode_7to8(midi, midiLen, out, outMax);
+}
+
+void synth_send_object_message(uint8_t funcId, const uint8_t * head, uint32_t headLen, const uint8_t * data, uint32_t dataLen) {
+    static uint8_t msg[SYNTHLIB_MIDI_MAX_MESSAGE];    // UI thread only
+    uint32_t       pos = build_header(msg, funcId);
+
+    if (pos + headLen + (((dataLen / 7) + 1) * 8) + 1 > sizeof(msg)) {
+        LOG_ERROR("Object of %u bytes is too long to send\n", (unsigned)dataLen);
+        return;
+    }
+    memcpy(msg + pos, head, headLen);
+    pos       += headLen;
+    pos       += (dataLen > 0) ? encode_8to7(data, dataLen, msg + pos) : 0;
+    msg[pos++] = MIDI_SYSEX_END;
+
+    if (!midi_send(msg, pos)) {
+        return;
+    }
+    LOG_DEBUG("Sent func 0x%02X, object 0x%02X, %u bytes\n", (unsigned)funcId, (unsigned)head[0], (unsigned)pos);
 }
 
 // notes §8
@@ -325,6 +472,10 @@ static bool read_dial_from_dump(tPanelDial * dial, int32_t dumpOffset, const uin
                   ? read_korg_bitpacked_field(decoded, decodedLen, dumpOffset, dial->dumpBitOffset, dial->dumpBitWidth)
                   : (decoded[dumpOffset] >> dial->dumpShift) & dial->dumpMask;
 
+    if (dial->dumpInvert && dial->hasKronosParam && (dial->dumpBitWidth > 0)) {
+        raw = ~raw & ((1u << dial->dumpBitWidth) - 1u);
+    }
+
     if (dial->dumpSigned && (dial->dumpBitWidth > 0) && (dial->dumpBitWidth < 32) && (raw >> (dial->dumpBitWidth - 1))) {
         raw |= ~0u << dial->dumpBitWidth;
     }
@@ -368,7 +519,7 @@ static void extract_prog_info(const uint8_t * decoded, uint32_t decodedLen) {
     for (uint32_t s = 0; s < cfg->sectionCount; s++) {
         tPanelSection * dumpSection = &cfg->sections[s];
 
-        if (dumpSection->dumpBlock >= 0) {
+        if (active_block(dumpSection) >= 0) {
             continue; // its dials read another dump - notes §103
         }
 
@@ -1814,6 +1965,14 @@ void synth_on_connected(void) {
         }
     }
 
+    // panelConfig.h notes §73
+    memset(gBlockShown, 0, sizeof(gBlockShown));
+    sample_names_reset();
+
+    for (uint32_t b = 0; b < PANEL_MAX_DUMP_BLOCKS; b++) {
+        atomic_store(&gBlockObject[b], 0);
+    }
+
     // notes §53
     synth_request_state_dump();
     synth_request_bank_map();
@@ -1843,23 +2002,28 @@ static void synth_request_kronos_current_object_dump(uint8_t obj) {
 }
 
 // notes §55
-static void synth_send_kronos_parameter_change(uint32_t typ, uint32_t soc, uint32_t sub, uint32_t pid, uint32_t idx, int32_t value) {
+static void synth_send_kronos_parameter_change(tKronosAddress at, int32_t value) {
     uint8_t  msg[SHORT_MSG_MAX];
-    uint32_t pos = build_header(msg, 0x43);
+    uint32_t pos = build_header(msg, at.func);
     uint32_t v21 = (uint32_t)value & 0x1FFFFF; // 21-bit 2's complement — see *4 in KRONOS_MIDI_SysEx.txt
 
-    msg[pos++] = (uint8_t)(typ & 0x7F);
-    msg[pos++] = (uint8_t)(soc & 0x7F);
-    msg[pos++] = (uint8_t)(sub & 0x7F);
-    msg[pos++] = (uint8_t)(pid & 0x7F);
-    msg[pos++] = (uint8_t)(idx & 0x7F);
+    msg[pos++] = (uint8_t)(at.typ & 0x7F);
+    msg[pos++] = (uint8_t)(at.soc & 0x7F);
+    msg[pos++] = (uint8_t)(at.sub & 0x7F);
+
+    if (at.pid >= KRONOS_LONG_PID) {
+        msg[pos++] = KRONOS_LONG_PID;
+        msg[pos++] = (uint8_t)((at.pid >> 7) & 0x7F);
+    }
+    msg[pos++] = (uint8_t)(at.pid & 0x7F);
+    msg[pos++] = (uint8_t)(at.idx & 0x7F);
     msg[pos++] = (uint8_t)((v21 >> 14) & 0x7F); // valueH: bit14-20
     msg[pos++] = (uint8_t)((v21 >> 7) & 0x7F);  // valueM: bit7-13
     msg[pos++] = (uint8_t)(v21 & 0x7F);         // valueL: bit0-6
     msg[pos++] = MIDI_SYSEX_END;
     midi_send(msg, pos);
-    LOG_DEBUG("Sent Kronos Parameter Change: TYP=%u SOC=%u SUB=%u PID=%u IDX=%u value=%d\n",
-              (unsigned)typ, (unsigned)soc, (unsigned)sub, (unsigned)pid, (unsigned)idx, (int)value);
+    LOG_DEBUG("Sent Kronos Parameter Change %02X: TYP=%u SOC=%u SUB=%u PID=%u IDX=%u value=%d\n",
+              (unsigned)at.func, (unsigned)at.typ, (unsigned)at.soc, (unsigned)at.sub, (unsigned)at.pid, (unsigned)at.idx, (int)value);
 }
 
 int32_t synth_dump_length(int32_t block) {
@@ -1883,6 +2047,46 @@ int32_t synth_dump_byte(int32_t block, int32_t offset) {
     }
     pthread_mutex_unlock(&gProgCacheLock);
     return value;
+}
+
+// panelConfig.h notes §84
+static bool section_selected_at(const tPanelSection * section, int32_t variant, int32_t step) {
+    int32_t block  = synth_section_block(section, variant);
+    int32_t length = synth_dump_length(block);
+    int32_t delta  = section_dump_delta_at(section, variant, step);
+
+    if (length <= 0) {
+        return (section->showIfOffset < 0) || ((block < 0) && !section->followed);   // notes §117
+    }
+
+    if (!panel_section_fits_dump(section, (uint32_t)length)) {
+        return false;
+    }
+
+    if (section->showIfOffset >= 0) {
+        int32_t value = synth_dump_byte(block, section->showIfOffset + delta);
+
+        if ((value >= 0) && (((uint32_t)value < section->showIfValue) || ((uint32_t)value > section->showIfValueMax))) {
+            return false;
+        }
+    }
+
+    if (section->showIfBitsOffset >= 0) {
+        int32_t low  = synth_dump_byte(block, section->showIfBitsOffset + delta);
+        int32_t high = synth_dump_byte(block, section->showIfBitsOffset + delta + 1);
+
+        if (low >= 0) {
+            uint32_t word = (uint32_t)low | ((high > 0) ? ((uint32_t)high << 8) : 0);
+            uint32_t bits = (word >> section->showIfBitsShift) & ((1U << section->showIfBitsWidth) - 1U);
+
+            return (bits >= section->showIfBitsMin) && (bits <= section->showIfBitsMax);
+        }
+    }
+    return true;
+}
+
+bool synth_section_selected(const tPanelSection * section, int32_t variant) {
+    return section_selected_at(section, variant, section_follow_value(section));
 }
 
 void synth_set_active_page_variant(int32_t variant) {
@@ -1953,6 +2157,18 @@ static void synth_request_kronos_mode(void) {
 #define STATE_REPLY_CC_WINDOW_MS    (500.0)
 static double gStateRequestSentMs = -1.0e9;
 
+// notes §117: a combi, song or set list may be another one now
+static void want_whole_blocks_again(void) {
+    const tPanelConfig * cfg = synth_panel_config();
+
+    for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+        if (gBlockShown[b] && (cfg->dumpBlocks[b].selectFunc == 0)) {
+            atomic_store(&gBlockWantedMs, monotonic_ms());
+            atomic_fetch_or(&gBlocksWanted, 1u << b);
+        }
+    }
+}
+
 void synth_request_state_dump(void) {
     gStateRequestSentMs = monotonic_ms();
     tPanelConfig * cfg = synth_panel_config();
@@ -1990,6 +2206,7 @@ void synth_request_state_dump(void) {
         // notes §56
         synth_request_kronos_mode();
         synth_request_kronos_current_object_dump(0x00); // Program
+        want_whole_blocks_again();
         return;
     }
 
@@ -2201,13 +2418,214 @@ void synth_request_dump_blocks(void) {
     atomic_store(&gBlockRequestNext, 0);
 }
 
+// notes §114
+
+void synth_want_shown_blocks(void) {
+    tPanelSection *      sections[PANEL_MAX_SECTIONS];
+    uint32_t             count = synth_current_page_sections(sections, PANEL_MAX_SECTIONS);
+    const tPanelConfig * cfg   = synth_panel_config();
+
+    for (uint32_t s = 0; s < count; s++) {
+        int32_t block = active_block(sections[s]);
+
+        if ((block < 0) || !cfg->dumpBlocks[block].onShow) {
+            continue;
+        }
+
+        for (uint32_t d = 0; d < sections[s]->dialCount; d++) {
+            if (sections[s]->dials[d].sampleBank) {
+                sample_names_want();
+            }
+        }
+
+        if (!gBlockShown[block]) {
+            gBlockShown[block] = true;
+            atomic_fetch_or(&gBlocksWanted, 1u << block);
+        }
+    }
+}
+
+int32_t synth_block_object(const tPanelDial * dial) {
+    const tPanelConfig * cfg = synth_panel_config();
+
+    for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+        if (  (cfg->dumpBlocks[b].selectFunc != 0)
+           && ((strcmp(dial->id, cfg->dumpBlocks[b].selectBank) == 0) || (strcmp(dial->id, cfg->dumpBlocks[b].selectNumber) == 0))) {
+            return atomic_load(&gBlockObject[b]) - 1;
+        }
+    }
+
+    return 0;
+}
+
+static void select_block_object(int32_t b, tPanelDial * bankDial, tPanelDial * numberDial) {
+    const tDumpBlock * block  = &synth_panel_config()->dumpBlocks[b];
+    uint32_t           bank   = get_panel_dial_value(bankDial);
+    uint32_t           object = 0;
+    uint8_t            msg[SHORT_MSG_MAX];
+
+    if (bank >= block->selectBankCount) {
+        return;
+    }
+
+    for (uint32_t i = 0; i < bank; i++) {
+        object += block->selectSizes[i];
+    }
+
+    numberDial->max   = block->selectSizes[bank];
+    numberDial->value = (numberDial->value < numberDial->max) ? numberDial->value : numberDial->max - 1;
+    object           += numberDial->value;
+
+    if (atomic_exchange(&gBlockObject[b], (int32_t)object + 1) == (int32_t)object + 1) {
+        return;
+    }
+    uint32_t           pos    = build_header(msg, (uint8_t)block->selectFunc);
+
+    msg[pos++]        = (uint8_t)block->selectSub;
+    msg[pos++]        = (uint8_t)((object >> 7) & 0x7F);
+    msg[pos++]        = (uint8_t)(object & 0x7F);
+    msg[pos++]        = MIDI_SYSEX_END;
+    midi_send(msg, pos);
+    atomic_store(&gBlockWantedMs, monotonic_ms());
+    atomic_fetch_or(&gBlocksWanted, 1u << b);
+}
+
+// The instrument picked another object itself.
+static bool handle_block_select(const uint8_t * data, uint32_t length, uint8_t funcId) {
+    tPanelConfig * cfg  = synth_panel_config();
+    uint32_t       base = 4 + cfg->manufacturerIdLen;
+
+    if (length < base + 4) {
+        return false;
+    }
+
+    for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+        const tDumpBlock * block  = &cfg->dumpBlocks[b];
+        tPanelDial *       bank   = find_panel_dial_anywhere(cfg, block->selectBank);
+        tPanelDial *       number = find_panel_dial_anywhere(cfg, block->selectNumber);
+        uint32_t           object = ((uint32_t)(data[base + 1] & 0x7F) << 7) | (data[base + 2] & 0x7F);
+
+        if ((block->selectFunc != funcId) || (block->selectSub != data[base]) || !bank || !number) {
+            continue;
+        }
+        atomic_store(&gBlockObject[b], (int32_t)object + 1);
+
+        for (uint32_t i = 0; i < block->selectBankCount; i++) {
+            if (object < block->selectSizes[i]) {
+                bank->value   = i;
+                number->value = object;
+                number->max   = block->selectSizes[i];
+                break;
+            }
+            object -= block->selectSizes[i];
+        }
+
+        if (gBlockShown[b]) {
+            atomic_store(&gBlockWantedMs, monotonic_ms());
+            atomic_fetch_or(&gBlocksWanted, 1u << b);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+// notes §115
+static bool flush_sample_name_request(double now) {
+    static double sentMs = 0.0;
+    uint8_t       id[SAMPLE_BANK_ID];
+    uint32_t      kind;
+    uint8_t       msg[64];
+
+    if (((now - sentMs) < DUMP_BLOCK_QUIET_MS) || !sample_names_next_request(&kind, id)) {
+        return false;
+    }
+    uint32_t      pos    = build_header(msg, 0x30);
+
+    msg[pos++] = (uint8_t)kind;
+    pos       += encode_8to7(id, sizeof(id), msg + pos);
+    msg[pos++] = MIDI_SYSEX_END;
+    midi_send(msg, pos);
+    sentMs     = now;
+    return true;
+}
+
+static void handle_sample_names(const uint8_t * data, uint32_t length) {
+    static uint8_t decoded[448 * 1024];
+    uint8_t        id[SAMPLE_BANK_ID + 8];
+    uint32_t       base = 4 + synth_panel_config()->manufacturerIdLen; // kind, 19 bytes of bank id, 4 of size, data
+
+    if (length < base + 25) {
+        return;
+    }
+    (void)decode_7to8(data + base + 1, 19, id, sizeof(id));
+    uint32_t       len  = decode_7to8(data + base + 24, length - base - 25, decoded, sizeof(decoded));
+
+    if (sample_names_reply(decoded, len, data[base], id)) {
+        pthread_mutex_lock(&gProgCacheLock);
+
+        for (uint32_t b = 0; b < synth_panel_config()->dumpBlockCount; b++) {
+            read_block_dials((int32_t)b);
+        }
+
+        pthread_mutex_unlock(&gProgCacheLock);
+    }
+}
+
+const char * synth_sample_name(const tPanelDial * dial) {
+    const tPanelSection * section = panel_section_of_dial(synth_panel_config(), dial);
+    uint8_t               id[SAMPLE_BANK_ID];
+
+    if (!section) {
+        return NULL;
+    }
+    int32_t               at      = dial->sampleBankOffset + section_dump_delta(section, section_active_variant(section));
+
+    for (uint32_t i = 0; i < sizeof(id); i++) {
+        int32_t byte = synth_dump_byte(active_block(section), at + (int32_t)i);
+
+        if (byte < 0) {
+            return NULL;
+        }
+        id[i] = (uint8_t)byte;
+    }
+
+    return sample_name(dial->sampleKind, id, get_panel_dial_value(dial));
+}
+
 // notes §106
 void synth_flush_pending_block_requests(void) {
     const tPanelConfig * cfg  = synth_panel_config();
     int32_t              next = atomic_load(&gBlockRequestNext);
     double               now  = monotonic_ms();
 
-    if ((next < 0) || !gDevice.connected) {
+    if (!gDevice.connected) {
+        return;
+    }
+
+    if (next < 0) {
+        uint32_t wanted = atomic_load(&gBlocksWanted);
+
+        if (gStartupProbePending || ((now - atomic_load(&gLastSysexInMs)) < DUMP_BLOCK_QUIET_MS) || ((now - atomic_load(&gBlockWantedMs)) < DUMP_BLOCK_QUIET_MS)) {
+            return;
+        }
+
+        if (atomic_exchange(&gProgramWanted, false)) {
+            atomic_store(&gBlockWantedMs, now);
+            synth_request_kronos_current_object_dump(0x00);
+            return;
+        }
+
+        for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+            if (wanted & (1u << b)) {
+                atomic_fetch_and(&gBlocksWanted, ~(1u << b));
+                atomic_store(&gBlockWantedMs, now);
+                send_dump_block_request(&cfg->dumpBlocks[b]);
+                return;
+            }
+        }
+
+        (void)flush_sample_name_request(now);
         return;
     }
 
@@ -2224,7 +2642,8 @@ void synth_flush_pending_block_requests(void) {
     }
 
     while (  ((uint32_t)next < cfg->dumpBlockCount)
-          && ((cfg->dumpBlocks[next].requestLen == 0) || (cfg->dumpBlocks[next].requestLen > 12))) {
+          && (  (cfg->dumpBlocks[next].requestLen == 0) || (cfg->dumpBlocks[next].requestLen > 12)
+             || (cfg->dumpBlocks[next].onShow && !gBlockShown[next]))) {
         next++;
     }
 
@@ -2238,6 +2657,55 @@ void synth_flush_pending_block_requests(void) {
     atomic_store(&gBlockRequestNext, next + 1);
 }
 
+static void read_sample_bank_dial(tPanelDial * dial, const uint8_t * cache, uint32_t len, int32_t at) {
+    int32_t choice = ((at >= 0) && ((uint32_t)at + SAMPLE_BANK_ID <= len)) ? sample_bank_choice(cache + at) : -1;
+
+    dial->nameCount  = sample_bank_names(&dial->names);
+    dial->max        = dial->nameCount;
+    dial->value      = (choice >= 0) ? (uint32_t)choice : UINT32_MAX;
+    dial->valueKnown = (choice >= 0);
+}
+
+static void store_block_bytes(int32_t block, int32_t at, const uint8_t * bytes, uint32_t count) {
+    uint32_t  len;
+
+    pthread_mutex_lock(&gProgCacheLock);
+    uint8_t * cache = dump_cache(block, &len);
+
+    if ((at >= 0) && ((uint32_t)at + count <= len)) {
+        memcpy(cache + at, bytes, count);
+    }
+    pthread_mutex_unlock(&gProgCacheLock);
+}
+
+// panelConfig.h notes §73
+static void read_section_name(tPanelSection * section, const uint8_t * cache, uint32_t len, int32_t delta) {
+    char     name[PANEL_LABEL_LEN] = {0};
+    uint32_t n                     = 0;
+
+    if ((section->titleNameOffset < 0) || ((uint32_t)(section->titleNameOffset + delta) + section->titleNameLen > len)) {
+        return;
+    }
+
+    if (section->titleBase[0] == '\0') {
+        memcpy(section->titleBase, section->title, sizeof(section->titleBase));
+    }
+
+    for ( ; (n < section->titleNameLen) && (n < sizeof(name) - 1); n++) {
+        uint8_t c = cache[(uint32_t)(section->titleNameOffset + delta) + n];
+
+        if (c == 0) {
+            break;
+        }
+        name[n] = (char)(((c >= 0x20) && (c < 0x7F)) ? c : '?');
+    }
+
+    while ((n > 0) && (name[n - 1] == ' ')) {
+        name[--n] = '\0';
+    }
+    snprintf(section->title, sizeof(section->title), "%.31s%s%.30s", section->titleBase, (section->titleBase[0] != '\0') ? ": " : "", name);
+}
+
 // Sets the dials of every section reading dump block `block` from its cache, at the showing variant's
 // offsets. Call with gProgCacheLock held.
 static uint32_t read_block_dials(int32_t block) {
@@ -2249,18 +2717,25 @@ static uint32_t read_block_dials(int32_t block) {
     for (uint32_t s = 0; (len > 0) && (s < cfg->sectionCount); s++) {
         tPanelSection * section = &cfg->sections[s];
 
-        if (section->dumpBlock != block) {
+        if (active_block(section) != block) {
             continue;
         }
         int32_t         delta   = section_dump_delta(section, section_active_variant(section));
 
+        read_section_name(section, cache, len, delta);
+
         for (uint32_t d = 0; d < section->dialCount; d++) {
             tPanelDial * dial = &section->dials[d];
 
+            if (dial->sampleBank) {
+                read_sample_bank_dial(dial, cache, len, dial->sampleBankOffset + delta);
+                continue;
+            }
             updated += read_dial_from_dump(dial, (dial->dumpOffset >= 0) ? dial->dumpOffset + delta : -1, cache, len) ? 1 : 0;
         }
     }
 
+    panel_dials_follow_ranges(cfg);
     return updated;
 }
 
@@ -2268,14 +2743,17 @@ static uint32_t read_block_dials(int32_t block) {
 static bool handle_dump_block_reply(const uint8_t * data, uint32_t length, uint8_t funcId) {
     tPanelConfig * cfg     = synth_panel_config();
     uint32_t       skip    = 5 + cfg->manufacturerIdLen; // header + func + sub
+    uint32_t       more;
     bool           matched = false;
 
     for (uint32_t b = 0; (b < cfg->dumpBlockCount) && (length > skip + 1); b++) {
         if ((cfg->dumpBlocks[b].replyFunc != funcId) || ((int32_t)data[skip - 1] != cfg->dumpBlocks[b].replySub)) {
             continue;
         }
-        static uint8_t decoded[4096];
-        uint32_t       decodedLen = decode_7to8(data + skip, length - skip - 1, decoded, sizeof(decoded));
+        static uint8_t decoded[sizeof(gBlockCache[0])];
+
+        more              = (cfg->dumpBlocks[b].replySkip < length - skip - 1) ? cfg->dumpBlocks[b].replySkip : 0;
+        uint32_t       decodedLen = decode_7to8(data + skip + more, length - skip - more - 1, decoded, sizeof(decoded));
 
         if (decodedLen > sizeof(gBlockCache[b])) {
             decodedLen = sizeof(gBlockCache[b]);
@@ -2539,60 +3017,200 @@ void synth_flush_pending_dump_sends(void) {
 }
 
 // notes §74
-static void handle_kronos_parameter_change(const uint8_t * data, uint32_t length) {
-    uint32_t       base    = 4 + synth_panel_config()->manufacturerIdLen;
+// Which step of the dial its section follows makes `dial` the one at `at`; -1 = none
+static int32_t dial_step_at(const tPanelDial * dial, const tPanelSection * section, uint32_t typ, tKronosAddress at) {
+    int32_t moved[4] = {(int32_t)(typ - dial->kronosTyp), (int32_t)(at.soc - dial->kronosSoc), (int32_t)(at.sub - dial->kronosSub), (int32_t)(at.idx - dial->kronosIdx)};
+    int32_t step     = 0;
+
+    if (!dial->hasKronosParam || (dial->kronosPid != at.pid)) {
+        return -1;
+    }
+
+    for (uint32_t i = 0; i < 4; i++) {
+        if (section->followed && (section->followPart == "tcsi"[i])) {
+            step = moved[i];
+        } else if ((moved[i] != 0) && ((i != 2) || (dial->subFrom == 0))) {
+            return -1;
+        }
+    }
+
+    return (step < (section->followed ? (int32_t)section->followed->max : 1)) ? step : -1;
+}
+
+// notes §91, §116
+static void kronos_parameter_heard(tKronosAddress at, int32_t value) {
+    tPanelConfig * cfg   = synth_panel_config();
+    uint32_t       found = 0;
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        tPanelSection * section = &cfg->sections[s];
+
+        if (section_message(section) != at.func) {
+            continue;
+        }
+
+        for (int32_t v = -1; v < (int32_t)cfg->pageVariantCount; v++) {
+            const tPageVariant * page  = section_variant(section, v);
+            uint32_t             typ   = at.typ - (uint32_t)(page ? page->typDelta : 0);
+            int32_t              block = synth_section_block(section, v);
+
+            if (((v >= 0) && !page) || ((block >= 0) && (cfg->dumpBlocks[block].editFunc != 0))) {
+                continue;
+            }
+
+            for (uint32_t d = 0; d < section->dialCount; d++) {
+                tPanelDial * dial  = &section->dials[d];
+                int32_t      step  = dial_step_at(dial, section, typ, at);
+
+                if ((step < 0) || !section_selected_at(section, v, step)) {
+                    continue;
+                }
+                found++;
+
+                if ((dial->packCount > 0) || (dial->wireCount > 0)) {
+                    atomic_store(&gBlockWantedMs, monotonic_ms());
+                    atomic_fetch_or(&gBlocksWanted, (block >= 0) ? 1u << block : 0u);
+                    continue;
+                }
+                int32_t      whole = value + ((dial->subFrom > 0) ? (int32_t)(at.sub << dial->subFrom) : 0);
+
+                cache_store_dial_value_at(dial, section, v, step, whole);
+
+                if ((v == section_active_variant(section)) && (step == section_follow_value(section))) {
+                    apply_dial_wire_value(dial, (uint32_t)whole, dial->nativeMax);
+                }
+
+                if (dial->reread) {    // the instrument set others with it
+                    want_dump_again(block);
+                }
+            }
+        }
+    }
+
+    if (found > 0) {
+        panel_dials_follow_ranges(cfg);
+        synthlib_request_redraw();
+    }
+    LOG_DEBUG("Kronos Parameter Change: TYP=%u SOC=%u SUB=%u PID=%u IDX=%u value=%d, %u dial(s)\n",
+              (unsigned)at.typ, (unsigned)at.soc, (unsigned)at.sub, (unsigned)at.pid, (unsigned)at.idx, (int)value, (unsigned)found);
+}
+
+static void handle_kronos_parameter_change(const uint8_t * data, uint32_t length, uint8_t funcId) {
+    uint32_t base = 4 + synth_panel_config()->manufacturerIdLen;
 
     if (length < base + 8 + 1) { // 5 addressing bytes + 3 value bytes + trailing F7
         LOG_DEBUG("Kronos Parameter Change too short (len=%u)\n", (unsigned)length);
         return;
     }
-    uint32_t       typ     = data[base] & 0x7F;
-    uint32_t       soc     = data[base + 1] & 0x7F;
-    uint32_t       sub     = data[base + 2] & 0x7F;
-    uint32_t       pid     = data[base + 3] & 0x7F;
-    uint32_t       idx     = data[base + 4] & 0x7F;
-    uint32_t       v21     = ((uint32_t)(data[base + 5] & 0x7F) << 14)
-                             | ((uint32_t)(data[base + 6] & 0x7F) << 7)
-                             | (uint32_t)(data[base + 7] & 0x7F);
+    uint32_t typ  = data[base] & 0x7F;
+    uint32_t soc  = data[base + 1] & 0x7F;
+    uint32_t sub  = data[base + 2] & 0x7F;
+    uint32_t pid  = data[base + 3] & 0x7F;
+
+    if (pid == KRONOS_LONG_PID) {
+        if (length < base + 10 + 1) {
+            return;
+        }
+        pid   = ((uint32_t)(data[base + 4] & 0x7F) << 7) | (data[base + 5] & 0x7F);
+        base += 2;
+    }
+    uint32_t idx  = data[base + 4] & 0x7F;
+    uint32_t v21  = ((uint32_t)(data[base + 5] & 0x7F) << 14)
+                    | ((uint32_t)(data[base + 6] & 0x7F) << 7)
+                    | (uint32_t)(data[base + 7] & 0x7F);
 
     if (v21 & 0x100000) {
         v21 |= 0xFFE00000; // sign-extend 21-bit two's complement
     }
-    int32_t        value   = (int32_t)v21;
-    tPanelConfig * cfg     = synth_panel_config();
-    tPanelDial *   dial    = find_panel_dial_by_kronos_param(cfg, typ, soc, sub, pid, idx);
-    int32_t        variant = -1;
+    kronos_parameter_heard((tKronosAddress){typ, soc, sub, pid, idx, funcId}, (int32_t)v21);
+}
 
-    // notes §91
-    for (uint32_t v = 0; !dial && (v < cfg->pageVariantCount); v++) {
-        tPanelDial * base = find_panel_dial_by_kronos_param(cfg, typ - (uint32_t)cfg->pageVariants[v].typDelta, soc, sub, pid, idx);
+// notes §113: an edit made at the instrument to an object other than the program
+static bool handle_block_edit(const uint8_t * data, uint32_t length, uint8_t funcId) {
+    tPanelConfig * cfg = synth_panel_config();
+    uint32_t       at  = 4 + cfg->manufacturerIdLen;
 
-        if (base && section_variant(panel_section_of_dial(cfg, base), (int32_t)v)) {
-            dial    = base;
-            variant = (int32_t)v;
+    for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+        const tDumpBlock * block  = &cfg->dumpBlocks[b];
+        uint32_t           typ    = 0;
+        uint32_t           sub    = 0;
+        uint32_t           pid    = 0;
+        uint32_t           fields = (uint32_t)strlen(block->editOrder);
+        bool               binary = (funcId == block->editFunc + 1);
+
+        if ((block->editFunc == 0) || (!binary && (funcId != block->editFunc)) || (length < at + fields + 4)) {
+            continue;
         }
+
+        for (uint32_t i = 0; i < fields; i++) {
+            uint32_t v = data[at + i] & 0x7F;
+
+            if (block->editOrder[i] == 't') {
+                typ = v;
+            } else if (block->editOrder[i] == 's') {
+                sub = v;
+            } else {
+                pid = v;
+            }
+        }
+
+        const uint8_t *    value  = data + at + fields;
+        uint32_t           v21    = ((uint32_t)(value[0] & 0x7F) << 14) | ((uint32_t)(value[1] & 0x7F) << 7) | (value[2] & 0x7F);
+
+        v21 = (v21 & 0x100000) ? (v21 | 0xFFE00000) : v21;
+
+        for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+            tPanelSection * section = &cfg->sections[s];
+
+            for (uint32_t d = 0; (section->dumpBlock == (int32_t)b) && (d < section->dialCount); d++) {
+                tPanelDial * dial  = &section->dials[d];
+                int32_t      moved = (section->followDial[0] != '\0') ? (int32_t)typ - (int32_t)dial->kronosTyp : 0;
+
+                if (  !dial->hasKronosParam || (dial->kronosSub != sub) || (dial->kronosPid != pid) || (dial->sampleBank != binary)
+                   || ((section->followDial[0] == '\0') && (dial->kronosTyp != typ))) {
+                    continue;
+                }
+
+                if (binary) {
+                    uint8_t id[SAMPLE_BANK_ID + 8];
+
+                    if ((length >= at + fields + 21) && (decode_7to8(value + 1, 19, id, sizeof(id)) >= SAMPLE_BANK_ID)) {
+                        store_block_bytes((int32_t)b, dial->sampleBankOffset + (moved * section->followStride), id, SAMPLE_BANK_ID);
+                    }
+                } else {
+                    tPanelDial moveable = *dial;
+
+                    moveable.dumpOffset += (moved - section_follow_value(section)) * section->followStride;
+                    cache_store_dial_value(&moveable, section, -1, (int32_t)v21);
+                }
+            }
+        }
+
+        pthread_mutex_lock(&gProgCacheLock);
+        read_block_dials((int32_t)b);
+        pthread_mutex_unlock(&gProgCacheLock);
+        return true;
     }
 
-    if (dial) {
-        tPanelSection * section = panel_section_of_dial(cfg, dial);
-
-        cache_store_dial_value(dial, section, variant, value);
-
-        if (variant == section_active_variant(section)) {
-            apply_dial_wire_value(dial, (uint32_t)value, dial->nativeMax);
-        }
-        synthlib_request_redraw();
-        LOG_DEBUG("Kronos Parameter Change: TYP=%u SOC=%u SUB=%u PID=%u IDX=%u value=%d -> dial \"%s\"\n",
-                  (unsigned)typ, (unsigned)soc, (unsigned)sub, (unsigned)pid, (unsigned)idx, (int)value, dial->label);
-    } else {
-        LOG_DEBUG("Kronos Parameter Change (no matching dial): TYP=%u SOC=%u SUB=%u PID=%u IDX=%u value=%d\n",
-                  (unsigned)typ, (unsigned)soc, (unsigned)sub, (unsigned)pid, (unsigned)idx, (int)value);
-    }
+    return false;
 }
 
 static void handle_kronos_message(const uint8_t * data, uint32_t length, uint8_t funcId) {
-    if (funcId == 0x43) {
-        handle_kronos_parameter_change(data, length);
+    if (object_store_hear(data, length, funcId)) {
+        return;
+    }
+
+    if (funcId == 0x31) {
+        handle_sample_names(data, length);
+        return;
+    }
+
+    if (handle_block_select(data, length, funcId) || handle_block_edit(data, length, funcId) || handle_dump_block_reply(data, length, funcId)) {
+        return;
+    }
+
+    if ((funcId == KRONOS_PARAMETER) || (funcId == KRONOS_KARMA_PARAMETER) || (funcId == KRONOS_DRUM_TRACK_PARAMETER)) {
+        handle_kronos_parameter_change(data, length, funcId);
         return;
     }
 
@@ -2641,7 +3259,9 @@ static void handle_kronos_message(const uint8_t * data, uint32_t length, uint8_t
     pthread_mutex_lock(&gProgCacheLock);
     memcpy(gProgCache, decoded, decodedLen);
     gProgCacheLen = decodedLen;
+    panel_lists_follow_dump(synth_panel_config(), gProgCache, gProgCacheLen);
     extract_prog_info(gProgCache, gProgCacheLen);
+    panel_dials_follow_ranges(synth_panel_config());
     pthread_mutex_unlock(&gProgCacheLock);
     LOG_DEBUG("Kronos Current Object Dump decoded: version=%u decodedLen=%u\n", (unsigned)version, (unsigned)decodedLen);
 }
@@ -2868,6 +3488,90 @@ void synth_flush_pending_sound_send(void) {
     LOG_DEBUG("Sent the whole sound (%u bytes)\n", (unsigned)n);
 }
 
+// notes §113
+static void edit_block_dial(const tPanelDial * dial, const tPanelSection * section, const tDumpBlock * block, int32_t variant, int32_t value) {
+    uint8_t        msg[64];
+    uint8_t        id[SAMPLE_BANK_ID];
+    uint32_t       pos = build_header(msg, (uint8_t)(block->editFunc + (dial->sampleBank ? 1 : 0)));
+    tKronosAddress at  = dial_address(dial, section, variant);
+
+    if (dial->sampleBank && !sample_bank_id((uint32_t)value, id)) {
+        return;
+    }
+
+    for (const char * order = block->editOrder; *order != '\0'; order++) {
+        msg[pos++] = (uint8_t)(((*order == 't') ? at.typ : (*order == 's') ? at.sub : at.pid) & 0x7F);
+    }
+
+    if (dial->sampleBank) {
+        msg[pos++] = 0x02;   // a bank id
+        pos       += encode_8to7(id, sizeof(id), msg + pos);
+    } else {
+        uint32_t v21 = (uint32_t)value & 0x1FFFFF;
+
+        msg[pos++] = (uint8_t)((v21 >> 14) & 0x7F);
+        msg[pos++] = (uint8_t)((v21 >> 7) & 0x7F);
+        msg[pos++] = (uint8_t)(v21 & 0x7F);
+    }
+    msg[pos++] = MIDI_SYSEX_END;
+    midi_send(msg, pos);
+
+    if (dial->sampleBank) {
+        store_block_bytes(section->dumpBlock, dial->sampleBankOffset + section_dump_delta(section, variant), id, sizeof(id));
+        atomic_store(&gBlockWantedMs, monotonic_ms());
+        atomic_fetch_or(&gBlocksWanted, 1u << section->dumpBlock);   // the instrument picks a sample of that bank itself
+    } else {
+        cache_store_dial_value(dial, section, variant, value);
+    }
+    pthread_mutex_lock(&gProgCacheLock);
+    read_block_dials(section->dumpBlock);   // another page may show the same value
+    pthread_mutex_unlock(&gProgCacheLock);
+}
+
+// notes §114
+static void local_dial_changed(const tPanelDial * dial) {
+    tPanelConfig * cfg = synth_panel_config();
+
+    pthread_mutex_lock(&gProgCacheLock);
+
+    if (gProgCacheLen > 0) {
+        extract_prog_info(gProgCache, gProgCacheLen);
+    }
+    pthread_mutex_unlock(&gProgCacheLock);
+
+    for (uint32_t b = 0; b < cfg->dumpBlockCount; b++) {
+        const tDumpBlock * block  = &cfg->dumpBlocks[b];
+        tPanelDial *       bank   = find_panel_dial_anywhere(cfg, block->selectBank);
+        tPanelDial *       number = find_panel_dial_anywhere(cfg, block->selectNumber);
+
+        if ((block->selectFunc != 0) && bank && number && ((dial == bank) || (dial == number))) {
+            select_block_object((int32_t)b, bank, number);
+        }
+        pthread_mutex_lock(&gProgCacheLock);
+        read_block_dials((int32_t)b);
+        pthread_mutex_unlock(&gProgCacheLock);
+    }
+}
+
+// panelConfig.h notes §79
+static int32_t packed_value(const tPanelDial * dial, int32_t value) {
+    if ((value >= 0) && (value < (int32_t)dial->wireCount)) {    // panelConfig.h notes §80
+        const tPanelDial * other = ((value == (int32_t)dial->wireCount - 1) && (dial->wireDial[0] != '\0'))
+                                   ? find_panel_dial_anywhere(synth_panel_config(), dial->wireDial) : NULL;
+
+        return other ? (int32_t)get_panel_dial_value(other) + other->storageOffset : (int32_t)dial->wire[value];
+    }
+    uint32_t packed = 0;
+
+    for (uint32_t i = 0; i < dial->packCount; i++) {
+        const tPanelDial * part = find_panel_dial_anywhere(synth_panel_config(), dial->packDial[i]);
+
+        packed |= part ? (get_panel_dial_value(part) + (uint32_t)part->storageOffset) << dial->packShift[i] : 0;
+    }
+
+    return (dial->packCount > 0) ? (int32_t)packed : (dial->subFrom > 0) ? value & ((1 << dial->subFrom) - 1) : value;
+}
+
 static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
     if (!dial) {
         return;
@@ -2909,6 +3613,12 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
     }
     dial->value      = storageValue;
     dial->valueKnown = true;
+
+    if (dial->local) {
+        local_dial_changed(dial);
+        synthlib_request_redraw();
+        return;
+    }
 
     // notes §80
     if ((dial->nativeMax != 0) && (dial->max > 1)) {
@@ -2985,13 +3695,25 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
         dial->pendingDumpSinceMs  = monotonic_ms();
     } else if (dial->hasKronosParam) {
         // notes §84
-        tPanelSection *      section = panel_section_of_dial(synth_panel_config(), dial);
-        int32_t              variant = section_active_variant(section);
-        const tPageVariant * v       = section_variant(section, variant);
+        tPanelSection *    section = panel_section_of_dial(synth_panel_config(), dial);
+        int32_t            variant = section_active_variant(section);
+        int32_t            which   = synth_section_block(section, variant);
+        const tDumpBlock * block   = (which >= 0) ? &synth_panel_config()->dumpBlocks[which] : NULL;
 
-        synth_send_kronos_parameter_change(dial->kronosTyp + (uint32_t)(v ? v->typDelta : 0), dial->kronosSoc, dial->kronosSub,
-                                           dial->kronosPid, dial->kronosIdx, (int32_t)storageValue);
-        cache_store_dial_value(dial, section, variant, (int32_t)storageValue);
+        if (block && (block->editFunc != 0)) {
+            edit_block_dial(dial, section, block, variant, (int32_t)storageValue);
+        } else {
+            tKronosAddress at = dial_address(dial, section, variant);
+
+            synth_send_kronos_parameter_change(at, packed_value(dial, (int32_t)storageValue));
+            cache_store_dial_value(dial, section, variant, (int32_t)storageValue);
+
+            panel_dials_follow_ranges(synth_panel_config());
+
+            if (dial->reread) {    // panelConfig.h notes §81
+                want_dump_again(which);
+            }
+        }
     } else {
         uint16_t        wireValue = dial->wireSigned ? encode_signed_param_wire_value(dial, storageValue) : (uint16_t)storageValue;
         tPanelSection * section   = panel_section_of_dial(synth_panel_config(), dial);
@@ -3063,7 +3785,14 @@ void synth_set_program_name(const char * newName) {
 
     padded[maxLen] = '\0';
 
-    set_prog_name_display(padded, cfg->nameLineWidth); // optimistic local update — see this function's own header comment (synthComms.h)
+    if (cfg->storeObjectCount == 0) {
+        set_prog_name_display(padded, cfg->nameLineWidth); // optimistic local update — see this function's own header comment (synthComms.h)
+    }
+
+    if (cfg->storeObjectCount > 0) {
+        synth_name_shown_object(newName);    // notes §118
+        return;
+    }
 
     if (cfg->moogStyleDump) {
         if ((cfg->panelNameOffset < 0) || (gLastMoogDumpLen == 0)) {

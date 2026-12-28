@@ -46,6 +46,8 @@ const char * synth_temp_dir(void);
 // notes §5
 const char * get_saved_layouts_dir(void);
 void set_saved_layouts_dir(const char * path);
+bool get_saved_drawn_pages(void);
+void set_saved_drawn_pages(bool on);
 
 // Returns the persisted "lastDeviceConfig" preference (a <device>.txt filename, e.g. "z1.txt"), or
 // NULL if never set. Valid until the next call — copy it if you need to keep it. Implemented in

@@ -95,6 +95,8 @@ void synth_request_current_program(void);
 // notes §24
 void synth_send_device_mode(uint32_t mode);
 
+int32_t synth_section_block(const tPanelSection * section, int32_t variant);
+bool synth_section_selected(const tPanelSection * section, int32_t variant); // panelConfig.h notes §84
 // The pageVariant (panelConfig.h) now shown, -1 for none; dials re-read their values for it. UI thread.
 void synth_set_active_page_variant(int32_t variant);
 
@@ -106,6 +108,16 @@ uint32_t synth_dial_max(const tPanelDial * dial);
 
 // The length of the cached dump `block` (-1 = the Program dump), 0 before one has arrived. Any thread.
 int32_t synth_dump_length(int32_t block);
+
+// The dump a section reads now, and how far its dials are moved in it (the pageVariant's and the followed dial's). UI thread.
+int32_t synth_shown_block(const tPanelSection * section);
+int32_t synth_section_delta(const tPanelSection * section);
+void synth_want_dump(int32_t block);    // asked for again shortly
+
+// For objectStore.c: its messages, `data` sent in sevens after `head`. UI thread.
+void synth_send_object_message(uint8_t funcId, const uint8_t * head, uint32_t headLen, const uint8_t * data, uint32_t dataLen);
+uint32_t synth_decode_7to8(const uint8_t * midi, uint32_t midiLen, uint8_t * out, uint32_t outMax);
+double synth_monotonic_ms(void);
 
 // Byte `offset` of the cached dump `block` (-1 = the Program dump), or -1 before one has arrived. Any thread.
 int32_t synth_dump_byte(int32_t block, int32_t offset);
@@ -144,6 +156,11 @@ void synth_request_dump_blocks(void);
 
 // Sends the next queued dump-block request once the device has answered the last one. UI thread, per frame.
 void synth_flush_pending_block_requests(void);
+
+// synthComms.c notes §114
+void synth_want_shown_blocks(void);
+int32_t synth_block_object(const tPanelDial * dial);     // which object a block's bank or number dial picked, -1 = not known, 0 for any other dial
+const char * synth_sample_name(const tPanelDial * dial); // NULL = not known
 
 // Program names compared with whitespace collapsed - synthComms.c notes §87.
 bool synth_prog_names_equal(const char * a, const char * b);

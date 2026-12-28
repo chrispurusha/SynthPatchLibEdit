@@ -1498,3 +1498,28 @@ follows the host.
 An edit of a `bySound` dial marks the sound, and the render loop sends all of it, at most every 100 ms with the newest values, so a drag is not a
 queue. Nothing is sent while any value it would carry is unknown (`valueKnown`: heard from the instrument, or set here), as the rest of the
 sound would be overwritten with the layout's zeros; the state is asked for again once a second instead. See panelConfig.h notes §68.
+
+## 113. Editing an object other than the program
+A dial in a block with an `edit` message (panelConfig.h notes §73) is sent with it, written into the block's cache, and the block's dials are read
+again, as another page may show the same byte. A sample bank goes as the binary form, func + 1, with a value type and the id in 7-bit bytes; the
+Kronos then picks a sample of that bank itself, so the block is asked for again. An edit made at the instrument arrives as the same message and
+goes the same way back; a section that follows a dial takes any step or key, whether or not it is the one showing.
+
+## 114. One object of many
+The Kronos keeps one wave sequence and one drum kit being edited, whatever mode it is in. Set Current Object picks which, and drops the edits made
+to the last; an edit changes that copy only, never the stored one (checked 2026-12-27 by reading both). The dump does not say which number it is,
+so the number shows ? until one is picked here or there. Requests for blocks shown for the first time or changed wait for 100 ms of quiet, one at
+a time, so turning the number dial asks once.
+
+## 115. Sample names
+Asked for one list at a time through the same quiet gap, and only for banks a page has shown (sampleNames.md). The longest are a sampling session's,
+half a megabyte of SysEx, so those are not asked for; the receive buffer is large enough for the rest.
+
+## 116. A Parameter Change heard from the instrument
+It is kept wherever it belongs, shown or not: every section whose message, TYP (with its variant's shift) and place match, at the step of the followed dial the address gives. Only a dial in view then moves on screen. A PID from 127 up comes, and goes, as 7F and two bytes.
+
+## 117. Blocks read again
+Sync, a program change and a mode change ask again for every block a page has shown, beside the program. Blocks that hold one picked object of many (§114) are left to their own request.
+
+## 118. Renaming where the layout has storeObject
+The name is that of what the page shows, and goes out inside its whole edit copy (objectStore.md §2). The Z1's one message per letter is not for these.

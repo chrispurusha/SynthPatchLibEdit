@@ -967,3 +967,74 @@ added to the length dial's value, for one that counts from 0.
 matches anything. The sound follows, `length` bytes, then its sum and F7. `sumFrom` is the first byte in the sum, `sumAny` a sum always taken as
 right. `banks` and `perBank` (128) count from 0 in the message and are shown as A001. `nameAt` and `nameLen` place the name in the sound,
 `categoryAt` its category and `categoryDial` the dial whose names that uses. `gapMs` (50) is the wait after each sound.
+
+## 73. Dump blocks with an edit of their own
+After `reply <func> <sub>`, a `dumpBlock` (§58) may say more. `skip <n>`: bytes between the reply's sub byte and its data. `onShow`: ask for it
+when one of its pages first shows, not at connect, for a dump too long to fetch unasked. `edit <func> <order>`: its dials are sent with that
+message instead of the program's Parameter Change, the address bytes in the order given (`t` typ, `s` sub, `p` pid), then the 21-bit value.
+
+`blockSelect <block> <func> <sub> <bank dial> <number dial> <sizes...>` is for a block that holds one of many objects: two `local=1` dials pick
+which, counted through the banks in order, and the message `<func> <sub> <index high> <index low>` tells the instrument.
+
+`everyPage` shows a section above every page under its own path, and gives it no tab. `titleName <offset> <length>` ends the section's title with
+the name the dump holds there. The Kronos's wave sequences and drum kits use all of these.
+
+## 74. `follow`
+`follow <dial> <bytes>` moves a section's dials along with another dial's value v: v x bytes further on in the dump, and v added to their typ. One
+page then serves all 64 steps of a wave sequence, or all 128 keys of a drum kit. The dial followed is `local=1`: the editor's own, never sent.
+
+## 75. Samples by name
+`sampleKind=1` (multisamples) or `3` (drum samples) makes a dial a sample's number, shown with its name; `sampleBankOffset` is where the dump holds
+the 16-byte id of the bank it is in. With `sampleBank=1` the dial is that bank itself, its choices filled in from the instrument (sampleNames.md).
+
+## 76. `follow`, by a list of places and by part of the address
+`follow <dial> <places> [typ|soc|sub|idx]`: a section of one object of many equal ones shows the one that dial picks. `places` is either the dump bytes from one to the next, or a comma list giving each one's distance from the first where they are not evenly spaced (the sixteen effect slots). The last word says which part of the parameter address counts the objects; `none` words mean the TYP moves. The picking dial is found after the whole file is read, so it may stand later in the file; one that does not exist is logged. `showIf` in such a section looks at the picked object's own bytes.
+
+## 77. `variantBlock`
+`variantBlock "<variant>" <dump block>`: a page variant (§73) reads another dump block than the pages it copies. This is how a Song shows a Combi's pages, and both show the Program's effects, without writing them twice. Both the variant and the block must be declared before the line.
+
+## 78. `listGroup`
+`listGroup <list> <first item> <name>` starts a group at an item of a named list. A dial that shows the list opens a menu of the groups, each with its items: 186 effects and 2048 KARMA patterns are no use as one menu.
+
+## 79. `pack`
+`pack=<dial>:<shift>,...` on a dial whose instrument wants several values in one number: whichever of them is moved, all are sent, each shifted up by its number of bits. Heard from the instrument, the block is asked for again instead of being taken apart.
+
+## 80. `wire`
+`wire=<number>,<number>,...`: what is sent for each value where it is not the value itself. The last may be another dial's name, whose own value is then sent. An insert effect's chain needs both: its switch and its goal share an address, where the goal's number switches it on and 25 switches it off.
+
+## 81. `reread`
+`reread=1` on a dial that makes the instrument change others: a new effect type or KARMA pattern brings its own settings. The dump it lives in is asked for again shortly after.
+
+## 82. `message`
+`message <function>` in a section: the SysEx function that sets its dials. The Kronos has one for KARMA and one for the drum track beside the ordinary Parameter Change, with the same address and value after it; sent with the wrong one, the instrument takes the address for something else.
+
+## 83. `fileServer`
+`fileServer ftp [address=<name>] [protect=<folder>] [multisamples=korg]` puts "Samples and Files..." in the Device menu: the instrument's own drive
+over the network (fileServer.md). `address` is where to look unless told otherwise, `protect` a folder left alone, and `multisamples` the format the
+instrument loads. `fileServerHint <words>` is shown for the Address field: where on the instrument its address is.
+
+## 84. `showIfBits`
+`showIfBits <offset> <bit> <width> <min> <max>` shows a section only while that bit field of its dump holds a value from min to max, beside any
+`showIf`. The Kronos EP-1 is the case: which effect it runs is a few bits inside a packed byte, and each effect has its own parameters.
+
+## 85. `subFrom` and `listFrom`
+`subFrom=<bit>` on a dial: the value's bits from this one up are sent as the address's SUB, the rest as the value. The Kronos's Tone Adjust keeps a
+parameter's number and its oscillator or EXi slot in one byte, and takes them apart in the message.
+
+`listFrom <list> <first item> <dump offset> <prefix> <list or ->,...`: from that item on, the names are those of another list, picked by a byte of the
+program's dump and given the prefix. A slot's engine decides what its Tone Adjust can move. An item without a name is left out of the menu; a dial that
+stands on one shows its number.
+
+## 86. `listRanges` and `rangeOf`
+`listRanges <list> <first item> <least>:<most>,...` says what the thing each item names can be set to. `rangeOf=<dial>` gives a dial the range of the
+item that dial has picked, so an On Value goes from -99 to 99 for one parameter and 0 to 1 for the next.
+
+## 87. `text`
+`text <label> <dump offset> <length> <col> <row> <columns> <lines>`: words kept in the section's dump, shown in a box and typed over in place. Done or
+Return sends them (objectStore.md §2), Cancel or Escape does not, and a click elsewhere counts as Done. One to a section; `follow` moves it.
+
+## 88. `storeObject`
+`storeObject <name> <dump block or -> <object hex> <name object hex> <name length> [slots=<first bank>,<others>] [banks=<name>:<hex>[:<number>],...]
+[performance=<type>]`: something the instrument keeps in numbered places. `-` is the program's own dump. The name is the dump's first bytes. `banks` are
+those that may be written, each with its number in the store message and, after a second colon, its number in the reply that says which performance is
+playing; without banks it can only be renamed. After the `dumpBlock` lines.

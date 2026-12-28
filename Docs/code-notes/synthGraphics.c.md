@@ -726,7 +726,7 @@ rather than the first one. One entry per path prefix of every page shown; cleare
 ## 54. in `synth_action_page_tab()`
 
 A top-level tab with a `modeTab` line also switches the instrument's mode, as the Kronos's own mode
-buttons and Korg's editor do. See synthComms.c notes §89.
+buttons do. See synthComms.c notes §89.
 
 ## 55. mode tabs
 
@@ -813,3 +813,6 @@ BYPASS dims the same way; any other pair (Dual LP / HP-LP) keeps full colour in 
 
 A value's text comes from the dial's scale first (panelConfig.h notes §66), then its names, then its number. Text wider than
 its column is drawn smaller, so "0.0080 Hz" does not run into the next dial.
+
+## 67. Buttons in their column
+A button is as wide as its longest name, but stops short of the next control in its row; the name shown is then cut with two dots, and the menu still gives it in full. The width of a dial's names is measured once, for a list may hold two thousand. A value past the names shows as its number.

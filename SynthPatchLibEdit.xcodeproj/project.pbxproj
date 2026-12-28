@@ -362,6 +362,7 @@
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "SynthPatchLibEdit opens and saves patches, dumps and backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "SynthPatchLibEdit opens and saves patches, dumps and backups in the folders you browse to.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "SynthPatchLibEdit moves samples and files to and from an instrument on your network.";
 				INFOPLIST_KEY_NSMainNibFile = MainMenu;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -435,6 +436,7 @@
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "SynthPatchLibEdit opens and saves patches, dumps and backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "SynthPatchLibEdit opens and saves patches, dumps and backups in the folders you browse to.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "SynthPatchLibEdit moves samples and files to and from an instrument on your network.";
 				INFOPLIST_KEY_NSMainNibFile = MainMenu;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (

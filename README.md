@@ -13,7 +13,7 @@ It was called SynthEdit until December 2026. Settings carry over on the first la
 |---|---|
 | Korg Z1 | The most complete: every Program, Multi Set, Arpeggio pattern and Global/MIDI parameter on its own page, envelope and key-track graphs you can drag, an arpeggio step grid, patch names, Prev/Next across both banks, and backup/restore of programs |
 | Moog Voyager | Most controls checked on the hardware, patch names, Prev/Next, backup/restore |
-| Korg Kronos | Live sync and every AL-1 parameter in EXi slot 1; only Filter A/B Cutoff in slot 2 |
+| Korg Kronos | Live sync. Programs: HD-1 and the eight EXi engines (AL-1, CX-3, STR-1, MS-20EX, PolysixEX, MOD-7, SGX-1, EP-1), effects with all 185 types, KARMA, drum track, vector and controllers. Combis and Songs: timbres, zones, KARMA, effects. Tone Adjust for all three. Set List slots, names, comments and EQ, Global, wave sequences and drum kits. Edits go to its working memory: click the name to rename, and Store... keeps a Program, Combi, Set List, wave sequence or drum kit in the Kronos |
 | Novation Supernova II | 230 dials on the same pages as Sn2Alike, values in their units, read from a program dump; 94 edit live by controller, the rest send the whole program to the edit buffer, never to memory; banks A-H followed in both directions. The controllers are not yet checked on the instrument |
 | Nord Lead 3 | 216 dials, values in their units, read from a program dump; the 61 controllers edit the sound live and were checked on the instrument, the rest are read-only for now; slot A only |
 | Waldorf Pulse 2 | 91 dials, values in their units, on its own USB port, read from the edit buffer; edits go live by controller (not yet checked on the instrument), or as the whole sound to the edit buffer where there is none, never to a memory slot |
@@ -50,9 +50,18 @@ What a user would notice is missing, by synth. Things built but not yet tried on
 - The Pot Map settings are not yet confirmed on the hardware
 
 **Korg Kronos**
-- Pages for the other EXi engines (MOD-7, CX-3, STR-1, MS-20EX, PolysixEX, SGX-1, EP-1, HD-1), then Combi and Global
-- Store and bank operations (only the edit buffer today)
-- Pitch intensities show the raw value rather than the Kronos's own -48.00..+48.00
+- Wave sequences and drum kits: picking another one drops the edits to the last, unless it was stored first
+- *Not yet tried on the instrument*: renaming, Set List comments and Store...
+- Songs can be renamed but are saved on the Kronos itself, and so are whole banks (Disk > Save)
+- In a Combi or Song, Tone Adjust shows a number for the settings only one engine has: the Kronos does not say which engine a timbre uses
+- The Sampling and Disk tabs only switch the Kronos to that mode
+- **Samples and files**: Device > Samples and Files... shows the Kronos's own drive. Send and fetch files and folders, and turn a folder of WAV files or an SFZ into a multisample the Kronos loads (Disk > Load, the `.KSC` file)
+  - The Kronos needs one of the USB Ethernet adapters its manual lists. Its Global > Basic > Network page shows the name and password it expects
+  - Address is `kronos.local`, or the number on that page. Type the name and password once: on a Mac they can be kept in the Keychain
+  - If you prefer a `~/.netrc` file, leave the password empty. The file holds `machine kronos.local login NAME password PASSWORD` on one line, and `chmod 600 ~/.netrc` keeps it to yourself
+  - The first time, macOS asks whether the application may use your local network. If you said no: System Settings > Privacy & Security > Local Network
+  - FTP is not encrypted, so use it on your own network only
+  - Deleting always asks first, and the `FACTORY` folder is left alone. Velocity layers become one multisample each
 
 **Novation Supernova II**
 - Store to a memory slot and bank backup (only the edit buffer is written today)

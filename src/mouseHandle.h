@@ -53,6 +53,7 @@ void patch_nav_click_handler(tCoord coord, eClickPhase phase, void * userData);
 // Program name field has no press/release split (see its own comment in
 // mouseHandle.c) — starts editing immediately on press, same as
 // panel_dial_press_click_handler ignores anything but eClickPress.
+void synth_begin_name_edit(void);
 void prog_name_click_handler(tCoord coord, eClickPhase phase, void * userData);
 
 // Supplied for SynthLib's contextMenu.c to link against — current mouse

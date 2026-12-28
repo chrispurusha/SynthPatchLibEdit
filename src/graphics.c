@@ -55,6 +55,9 @@ extern "C" {
 #include <strings.h>
 #include "appMenuBar.h"
 #include "fileBrowser.h"
+#include "fileServerWindow.h"
+#include "objectStore.h"
+#include "storeWindow.h"
 #include "bankBrowser.h"
 #include "alertDialog.h"
 #include "synthlibHost.h"
@@ -172,13 +175,18 @@ static int init_font(void) {
 // ── init_graphics ─────────────────────────────────────────────────────────────
 
 void init_graphics(void) {
-    char title[128] = {0};
+    char                  title[128] = {0};
 
     snprintf(title, sizeof(title), "%s - Build %s %s", WINDOW_TITLE, __DATE__, __TIME__);
 
     // notes §4
     synthlib_popups_set_menu_bar(gAppMenuBar, app_menu_bar_rect);
-    synthlib_popups_register(midi_port_dialog_popup(), 1);
+    static tSynthLibPopup popups[3];
+
+    popups[0] = *midi_port_dialog_popup();
+    popups[1] = *file_server_window_popup();
+    popups[2] = *store_window_popup();
+    synthlib_popups_register(popups, 3);
 
     synthlib_window_create(&(tSynthLibWindowConfig){
         .title        = title,
@@ -526,10 +534,12 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "GET") == 0) {
-        const tPanelDial * dial = find_panel_dial_anywhere(synth_panel_config(), arg);
-        char               msg[64];
+        const tPanelDial * dial     = find_panel_dial_anywhere(synth_panel_config(), arg);
+        char               msg[128] = "ERROR: no such dial\n";
 
-        snprintf(msg, sizeof(msg), (dial != NULL) ? "OK\n%u\n" : "ERROR: no such dial\n", (dial != NULL) ? (unsigned)get_panel_dial_value(dial) : 0);
+        if (dial != NULL) {
+            snprintf(msg, sizeof(msg), "OK\n%u\nrect=%.1f,%.1f,%.1f,%.1f\n", (unsigned)get_panel_dial_value(dial), dial->rect.coord.x, dial->rect.coord.y, dial->rect.size.w, dial->rect.size.h);
+        }
         backdoor_write_result(msg);
     } else if (strcmp(cmd, "CLICK") == 0) {
         // notes §20
@@ -554,7 +564,7 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "TYPE") == 0) {
         for (const char * c = arg; *c != '\0'; c++) {
-            handle_char((unsigned int)*c);
+            handle_char((unsigned char)*c);
         }
 
         backdoor_write_result("OK\n");
@@ -728,9 +738,11 @@ void do_graphics_loop(void) {
         // name-sweep request was in flight at the time — see
         // synth_flush_pending_param_send()'s own comment (synthComms.h).
         synth_flush_pending_param_send();
+        synth_want_shown_blocks();
         synth_flush_pending_block_requests(); // synthComms.c notes §106
         wave_editor_flush_send();
         library_page_flush();
+        object_store_flush();
         midi_hold_layout(false);
         // Advances an in-progress Backup > Bank (Individual Files)… sweep
         // (next preset request, or a per-preset timeout) — see

@@ -55,6 +55,15 @@ void set_saved_layouts_dir(const char * path) {
     prefs_set_string("layoutsDir", path);
 }
 
+// synthGraphics.c notes §66
+bool get_saved_drawn_pages(void) {
+    return prefs_get_int("drawnPages", 1) != 0;
+}
+
+void set_saved_drawn_pages(bool on) {
+    prefs_set_int("drawnPages", on ? 1 : 0);
+}
+
 const char * get_saved_device_config(void) {
     return prefs_get_string("lastDeviceConfig", NULL);
 }

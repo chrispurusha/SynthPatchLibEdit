@@ -68,7 +68,7 @@ if ($LASTEXITCODE) { throw 'windres failed' }
 $exe = "$($t.Out)\SynthPatchLibEdit.exe"
 $gui = @(if (-not $Debug) { '-mwindows' })    # a Release .exe opens no console window
 & $t.CXX -static -o $exe @($jobs | ForEach-Object Obj) $res $libs `
-    -lopengl32 -lgdi32 -luser32 -lshell32 -lole32 -lcomdlg32 -lwinmm -lpthread @gui
+    -lopengl32 -lgdi32 -luser32 -lshell32 -lole32 -lcomdlg32 -lwinmm -lws2_32 -lpthread @gui
 if ($LASTEXITCODE) { throw 'link failed' }
 
 # The layouts folder the application looks for beside it (synthGraphics.c: "layouts", relative to the working folder)

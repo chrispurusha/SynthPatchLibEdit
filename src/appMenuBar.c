@@ -47,6 +47,9 @@ extern "C" {
 #include "alertDialog.h"
 #include "synthlibPersistence.h"
 #include "midiPortDialog.h"
+#include "fileServerWindow.h"
+#include "storeWindow.h"
+#include "mouseHandle.h"
 #include "appMenuBar.h"
 
 // notes §1
@@ -141,7 +144,43 @@ static void build_preset_number_items(uint32_t * outColumns) {
     *outColumns               = (count + maxRowsPerColumn - 1) / maxRowsPerColumn;
 }
 
+static void action_store(int index) {
+    (void)index;
+
+    if (store_window_offered()) {
+        store_window_open();
+    } else {
+        show_alert("Store", gDevice.connected ? "What this page shows is not stored from here. The page of a Program, a Combi, a Set List, a Wave Sequence or a Drum Kit offers it."
+                                              : "No synth is connected.");
+    }
+}
+
+static void action_rename(int index) {
+    (void)index;
+
+    if (gDevice.connected && (synth_shown_object() != NULL)) {
+        synth_begin_name_edit();
+    } else {
+        show_alert("Rename", gDevice.connected ? "What this page shows has no name of its own." : "No synth is connected.");
+    }
+}
+
+// objectStore.md notes §7: the other items ask in ways such a device does not answer
+static void open_store_file_menu(tCoord anchor) {
+    static tMenuItem items[] = {
+        {"Rename...", (tRgb)RGB_GREY_3, action_rename, 0, NULL, 0, 0.0},
+        {"Store...",  (tRgb)RGB_GREY_3, action_store,  0, NULL, 0, 0.0},
+        {NULL,        (tRgb)RGB_BLACK,  NULL,          0, NULL, 0, 0.0},
+    };
+
+    open_context_menu(anchor, items, 0, 0.0);
+}
+
 static void open_file_menu(tCoord anchor) {
+    if (synth_panel_config()->storeObjectCount > 0) {
+        open_store_file_menu(anchor);
+        return;
+    }
     static tMenuItem items[10];
     uint32_t         presetColumns;
     int              i = 0;
@@ -209,6 +248,11 @@ static void action_midi_ports(int index) {
     });
 }
 
+static void action_samples_and_files(int index) {
+    (void)index;
+    file_server_window_open();
+}
+
 static void action_switch_device(int index) {
     // notes §5
     uint32_t candidateIndex = gContextMenu.items[index].param;
@@ -218,7 +262,7 @@ static void action_switch_device(int index) {
 }
 
 static void open_device_menu(tCoord anchor) {
-    static tMenuItem      items[PANEL_MAX_CANDIDATES + 2];
+    static tMenuItem      items[PANEL_MAX_CANDIDATES + 3];
     tPanelConfigCandidate candidates[PANEL_MAX_CANDIDATES];
     uint32_t              count   = scan_panel_configs(synth_layouts_dir(), candidates, PANEL_MAX_CANDIDATES);
     const char *          current = synth_current_device_config();
@@ -227,6 +271,12 @@ static void open_device_menu(tCoord anchor) {
     items[i++] = (tMenuItem){
         "MIDI Ports...", (tRgb)RGB_GREY_3, action_midi_ports, 0, NULL, 0, 0.0
     };
+
+    if (synth_panel_config()->fileServer.present) {
+        items[i++] = (tMenuItem){
+            "Samples and Files...", (tRgb)RGB_GREY_3, action_samples_and_files, 0, NULL, 0, 0.0
+        };
+    }
 
     for (uint32_t c = 0; c < count; c++) {
         // "* " checkmark prefix, same trick open_controls_menu() below uses — tMenuItem has no

@@ -21,6 +21,9 @@
 #include <math.h>
 #include <stdint.h>
 
+#include "fileServerWindow.h"
+#include "storeWindow.h"
+#include "panelText.h"
 #include "defs.h"
 #include "synthlibPopups.h"
 #include "synthlibDefs.h"
@@ -39,6 +42,7 @@
 #include "geometry.h"    // dial_drag_pixels_for_full_range() — the shared Shift-slows-the-drag policy
 #include "inputState.h"
 #include "buttonPress.h"
+#include "panelArt.h"
 #include "panelGraph.h"
 #include "panelSteps.h"
 #include "waveEditor.h"
@@ -221,19 +225,13 @@ void patch_nav_click_handler(tCoord coord, eClickPhase phase, void * userData) {
     synth_set_pressed_patch_nav(index);
 }
 
-void prog_name_click_handler(tCoord coord, eClickPhase phase, void * userData) {
-    (void)coord;
-    (void)userData;
-
-    if (phase != eClickPress) {
-        return;
-    }
+void synth_begin_name_edit(void) {
     gProgNameEdit.active    = true;
 
     // notes §12
     uint32_t o = 0;
 
-    for (const char * p = gDevice.progName; (*p != '\0') && ((o + 1) < sizeof(gProgNameEdit.buffer)); p++) {
+    for (const char * p = synth_shown_name(); (*p != '\0') && ((o + 1) < sizeof(gProgNameEdit.buffer)); p++) {
         if (*p != '\n') {
             gProgNameEdit.buffer[o++] = *p;
         }
@@ -241,6 +239,16 @@ void prog_name_click_handler(tCoord coord, eClickPhase phase, void * userData) {
 
     gProgNameEdit.buffer[o] = '\0';
     gProgNameEdit.cursorPos = o;
+    synthlib_request_redraw();
+}
+
+void prog_name_click_handler(tCoord coord, eClickPhase phase, void * userData) {
+    (void)coord;
+    (void)userData;
+
+    if ((phase == eClickPress) && ((synth_panel_config()->storeObjectCount == 0) || (synth_shown_object() != NULL))) {
+        synth_begin_name_edit();
+    }
 }
 
 // ── Public handlers ───────────────────────────────────────────────────────────
@@ -279,6 +287,10 @@ void recover_lost_dial_drag(void * win) {
 
     if (panel_steps_dragging() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
         panel_steps_release();
+    }
+
+    if (panel_art_dragging() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
+        panel_art_release();
     }
 
     if (wave_editor_holding() && (glfwGetMouseButton(win, 0) != GLFW_PRESS)) {
@@ -345,6 +357,11 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         return;
     }
 
+    if (!pressed && panel_art_dragging()) {
+        panel_art_release();
+        return;
+    }
+
     if (!pressed && wave_editor_holding()) {
         wave_editor_release(coord);
         return;
@@ -403,6 +420,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         return;
     }
 
+    if (synth_press_text(coord)) {    // first: a click elsewhere ends the typing
+        return;
+    }
+
     // notes §21
     if (dispatch_click_region(coord, eClickPress)) {
         return;
@@ -452,6 +473,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
 }
 
 void handle_cursor_pos(tCoord coord) {
+    if (file_server_window_pointer(coord) || store_window_pointer(coord)) {
+        return;
+    }
+
     if (panel_graph_dragging()) {
         panel_graph_drag(coord, shift_modifier_held());
         return;
@@ -459,6 +484,11 @@ void handle_cursor_pos(tCoord coord) {
 
     if (panel_steps_dragging()) {
         panel_steps_drag(coord);
+        return;
+    }
+
+    if (panel_art_dragging()) {
+        panel_art_drag(coord);
         return;
     }
 
@@ -542,7 +572,7 @@ void handle_key(int key, int scancode, int action, int mods) {
         return;
     }
 
-    if (wave_editor_key(key, action) || library_page_key(key, action)) {
+    if (wave_editor_key(key, action) || library_page_key(key, action) || panel_text_key(key, action)) {
         return;
     }
 
@@ -592,7 +622,7 @@ void handle_char(unsigned int codepoint) {
         return;
     }
 
-    if (wave_editor_char(codepoint) || library_page_char(codepoint)) {
+    if (wave_editor_char(codepoint) || library_page_char(codepoint) || panel_text_char(codepoint)) {
         return;
     }
 

@@ -85,19 +85,25 @@ SynthLib
 
 Kronos
 
-- CHECK ON HARDWARE: press COMBI / PROG on the Kronos - the top tab row should follow (Mode Change, func 4E); clicking a top tab should switch the Kronos's mode
-- CHECK ON HARDWARE: AL-1 dials beyond Filter A/B Cutoff (only those two are hardware-confirmed); try a few per page, both EXi slots
+- CHECK ON HARDWARE: press COMBI / PROG on the Kronos - the top tab row should follow (Mode Change, func 4E)
 - CHECK ON HARDWARE: turn a slot-1 knob on the Kronos while the EXi 2 tab is open - slot 2's display must not move; switching back shows the new slot-1 value
-- Graphical envelopes: a generic `graph type=envelope` layout element built from existing dial ids, drag handles editing those dials (model: G2Alike render_envelope_graph); AL-1 EG pages (one row tall, across the top, dials down a row), AMP, and the Z1 EGs
-- Step Seq: a draggable 32-bar graph for the step values (room on the Step Seq 2 page)
-- LFO waveform, keyboard-track curve and filter-routing pictures as simple line drawings
-- Note-length values (LFO MIDI Sync Base Note, Step Duration: 0..9 = 1/32..1/1) show as numbers - find the names
-- Pitch intensities show the raw -151..151 sent; the Kronos displays -48.00..+48.00 - scale the display
-- Global pages: request + decode the Global dump (Current Object Dump obj 3, 24620 bytes) into its own cache, dials tied to it; generate ~220 params (TYP 15) from Korg's Global table, laid out on the Korg editor's own 13 Global pages
-- HD-1 pages: a generator for them from Korg's published parameter table (Prog_HD-1.txt). OSC 2 is TYP + 1 and 466 bytes on in the dump, but its zones interleave, so generate OSC 2 pages rather than a variant; give HD-1 sections showIfDumpSize 3706 and AL-1 4960 (check the decoded sizes on the Kronos first)
-- Remaining EXi engines' pages (MOD-7, CX-3, STR-1, MS-20EX, PolysixEX, SGX-1, EP-1, HD-1), then Combi and Global
-- Raise PANEL_MAX_SECTIONS (64; 45 used) before more engines - first move each dial's own copy of its value names to shared names=@list references, as the memory cost scales with it
-- Store Patch / bank operations for the Kronos (Object Dump protocol), not just the edit buffer
+- CHECK ON HARDWARE: the Kronos's External sets and Global Basic / MIDI / Audio In, a control at a time: bulk checks froze it twice
+- CHECK ON HARDWARE: Tone Adjust on a Program and on a Combi timbre, both slots or oscillators, and a switch's On Value
+- CHECK ON HARDWARE: rename a Program, then a Set List slot and its comments (69 KB sent back: nothing that long has been sent to it)
+- CHECK ON HARDWARE: Store... into a slot that may be lost, a Program first; then a Set List, wave sequence and drum kit
+- Tone Adjust in a Combi: name the settings of the timbre's own engine (read the Program it uses)
+- Song tracks' Mute and the Set List's Hold Time in seconds (23 steps, the document gives no times)
+- Names for the vector joystick assignments and Control Assign
+- Whole banks: backup and restore
+- CHECK ON HARDWARE: edit a wave sequence step and a drum kit key on the Kronos itself, and pick another of each there - the open page should follow
+- CHECK ON HARDWARE: the names of the wave sequence Base Note (0..10, taken as 1/32T..1/1) and the kinds of Swing Resolution (0..6, shown as numbers)
+- Graphical envelopes on the engines' own EG pages (`graph`), a 32-bar graph for the step values, LFO and key-track pictures
+- Picking a sample by name from a list, rather than by turning its number
+- Wave sequences: step insert, cut, copy and paste; a bar graph over all 64 steps
+- Tell which wave sequence or drum kit is the current one at connect (its number shows ? until one is picked)
+- The STR-1's and MOD-7's PCM multisample banks: binary parameters (func 44), with the sample names the wave sequences use
+- CHECK ON HARDWARE: load a multisample made by Device > Samples and Files on the Kronos (Disk > Load, the .KSC): keys, stereo and loops, a looped one above all
+- Samples and Files: show the lists of banks and samples the Kronos reports beside its files
 
 Supernova II
 

@@ -443,4 +443,10 @@ Incoming MIDI is handled on CoreMIDI's thread and connecting on the MIDI thread,
 switch replaces it on the UI thread. One lock keeps them apart: held for each packet, for the connect steps and the
 debounced dump request, and by the UI thread around the load, a dial edit, a patch step or rename and the frame's queued
 sends - an edit and an incoming dump change the same program bytes. It is not recursive and never held across midi_wait(),
-which on the Mac delivers callbacks.
+which on the Mac delivers callbacks. Nor while an input is connected: CoreMIDI waits there for a
+message being delivered, and that message waits for this lock. The app froze on switching to the Minitaur as MIDI arrived.
+
+## 39. Two SysEx captures
+The connected instrument has a capture of its own; every other source shares the second. With one between them all, a device that sends SysEx
+without pause (an Analog Rytm did) held it, and the instrument's own dumps were dropped as a second source's (§25). Until an instrument is
+connected, or where any source is accepted, all share the second.

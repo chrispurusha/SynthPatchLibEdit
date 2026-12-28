@@ -26,6 +26,7 @@
 #include "globalVars.h"
 #include "synthComms.h"
 #include "menus.h"
+#include "synthGraphics.h"
 
 // notes §2
 static tPanelDial * gMenuDial = NULL;
@@ -33,7 +34,8 @@ static tPanelDial * gMenuDial = NULL;
 // PANEL_MAX_NAMES + 1 for the {NULL, ...} sentinel item — see menus.h's own
 // comment / G2Alike's menus.c for why SynthLib walks items until label==NULL
 // rather than taking an explicit count.
-static tMenuItem    gDialMenuItems[PANEL_MAX_NAMES + 1];
+static tMenuItem    gDialMenuItems[PANEL_MAX_NAMES + PANEL_MAX_LIST_GROUPS + 1];
+static tMenuItem    gDialMenuGroups[PANEL_MAX_LIST_GROUPS + 1];
 
 static void action_set_dial_value(int index) {
     if (gMenuDial != NULL) {
@@ -43,14 +45,56 @@ static void action_set_dial_value(int index) {
     synthlib_request_redraw();
 }
 
+// panelConfig.h notes §78
+static bool open_grouped_menu(tCoord coord, const tPanelDial * dial, uint32_t n) {
+    const tMenuItem    end  = {NULL, (tRgb)RGB_BLACK, NULL, 0, NULL};
+    const tPanelList * list = (dial->nameList >= 0) ? &synth_panel_config()->lists[dial->nameList] : NULL;
+    uint32_t           at   = 0;
+    uint32_t           g    = 0;
+
+    if (!list || (list->groupCount == 0)) {
+        return false;
+    }
+
+    for ( ; (g < list->groupCount) && (list->groups[g].first < n); g++) {
+        uint32_t last = ((g + 1 < list->groupCount) && (list->groups[g + 1].first < n)) ? list->groups[g + 1].first : n;
+
+        gDialMenuGroups[g]                = end;
+        gDialMenuGroups[g].label          = list->groups[g].name;
+        gDialMenuGroups[g].colour         = dial->colour;
+        gDialMenuGroups[g].subMenu        = &gDialMenuItems[at];
+
+        for (uint32_t i = list->groups[g].first; i < last; i++) {
+            if (dial->names[i][0] == '\0') {
+                continue;    // nothing there now - panelConfig.h notes §85
+            }
+            gDialMenuItems[at++] = (tMenuItem){
+                dial->names[i], dial->colour, action_set_dial_value, i, NULL
+            };
+        }
+
+        gDialMenuGroups[g].subMenuColumns = (uint32_t)(&gDialMenuItems[at] - gDialMenuGroups[g].subMenu + 23) / 24;
+        gDialMenuItems[at++]              = end;
+    }
+
+    gDialMenuGroups[g] = end;
+    open_context_menu(coord, gDialMenuGroups, 1, 0.0);
+    return true;
+}
+
 void open_dial_value_menu(tCoord coord, tPanelDial * dial) {
     if (!dial) {
         return;
     }
-    uint32_t       n                = (dial->nameCount < PANEL_MAX_NAMES) ? dial->nameCount : PANEL_MAX_NAMES;
+    uint32_t n = (dial->nameCount < PANEL_MAX_NAMES) ? dial->nameCount : PANEL_MAX_NAMES;
 
     if (synth_dial_max(dial) < n) {
         n = synth_dial_max(dial); // a pageVariant's slot may offer fewer (panelConfig.h notes §51)
+    }
+    gMenuDial         = dial;
+
+    if (open_grouped_menu(coord, dial, n)) {
+        return;
     }
 
     for (uint32_t i = 0; i < n; i++) {
@@ -62,8 +106,6 @@ void open_dial_value_menu(tCoord coord, tPanelDial * dial) {
     gDialMenuItems[n] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL
     };
-
-    gMenuDial         = dial;
 
     // notes §3
     const uint32_t maxRowsPerColumn = 12;
