@@ -541,6 +541,12 @@ bool synth_press_text(tCoord coord) {
     return panel_text_press(sections, synth_current_page_sections(sections, PANEL_MAX_SECTIONS), coord);
 }
 
+int32_t synth_page_mode(void) {
+    char tab[PANEL_PAGE_LEN];
+
+    return page_path_prefix(gCurrentPage, 0, tab, sizeof(tab)) ? panel_mode_for_tab(&gSynthPanelConfig, tab) : -1;
+}
+
 int32_t synth_hit_test_page_tab(tCoord coord) {
     for (uint32_t i = 0; i < gPageTabCount; i++) {
         if (within_rectangle(coord, gPageTabs[i].rect)) {

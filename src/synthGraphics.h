@@ -77,7 +77,8 @@ void synth_set_pressed_page_tab(int32_t index);
 int32_t synth_hit_test_patch_nav(tCoord coord);
 
 // What the page in view edits - objectStore.md notes §2
-const tStoreObject * synth_shown_object(void);    // NULL: nothing with a name of its own
+const tStoreObject * synth_shown_object(void); // NULL: nothing with a name of its own
+int32_t synth_page_mode(void);                 // the instrument's mode that the page shown belongs to, or -1
 const char * synth_shown_name(void);
 void synth_name_shown_object(const char * name);
 bool synth_press_text(tCoord coord);              // panelText.h

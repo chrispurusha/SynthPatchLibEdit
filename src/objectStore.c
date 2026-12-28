@@ -36,9 +36,11 @@
 #include "objectStore.h"
 
 // notes §1
+#define MSG_MODE_REQUEST       0x12
 #define MSG_REPLY              0x24
 #define MSG_HERE_REQUEST       0x32
 #define MSG_HERE               0x33
+#define MSG_MODE               0x42
 #define MSG_OBJECT_REQUEST     0x72
 #define MSG_OBJECT             0x73
 #define MSG_CURRENT_REQUEST    0x74
@@ -55,6 +57,7 @@
 
 typedef enum {
     eStepIdle = 0,
+    eStepModeAsked,     // notes §8
     eStepDumpAsked,     // for the edit copy
     eStepSent,          // it, or the object, went; its reply is to come
     eStepCommit,        // so did the store request
@@ -66,6 +69,7 @@ typedef struct {
     bool                 write;                     // words into the edit copy; else the copy into a slot
     uint32_t             bank;
     uint32_t             slot;
+    int32_t              mode;                      // the one its page belongs to, -1 = none
     uint32_t             offset;
     uint32_t             length;
     char                 text[PANEL_MAX_TEXT + 1];
@@ -76,6 +80,7 @@ static eStep                gStep = eStepIdle;
 static tJob                 gJob;
 static double               gSentMs;
 static int32_t              gReply;                 // -1 = none yet
+static int32_t              gMode;                  // the same
 static uint8_t              gRaw[MAX_RAW];          // the dump as it came: its version, then the data in sevens
 static uint32_t             gRawLen;
 static tStoreState          gState;
@@ -137,12 +142,14 @@ static void ask_name(void) {
 static void begin(eStep step, double now) {
     gStep       = step;
     gReply      = -1;
+    gMode       = -1;
     gSentMs     = now;
     gState.busy = (step != eStepIdle) && (step != eStepNames);
 }
 
 static bool start_job(const tJob * job) {
     bool started = false;
+    bool asks    = (job->mode >= 0);
 
     pthread_mutex_lock(&gLock);
 
@@ -150,12 +157,14 @@ static bool start_job(const tJob * job) {
         gJob    = *job;
         gRawLen = 0;
         say(false, "Reading the %s from the instrument", job->object->name);
-        begin(eStepDumpAsked, synth_monotonic_ms());
+        begin(asks ? eStepModeAsked : eStepDumpAsked, synth_monotonic_ms());
         started = true;
     }
     pthread_mutex_unlock(&gLock);
 
-    if (started) {
+    if (started && asks) {
+        synth_send_object_message(MSG_MODE_REQUEST, (const uint8_t *)"", 0, NULL, 0);
+    } else if (started) {
         ask_current(job->object->object);
     }
     synthlib_request_redraw();
@@ -163,14 +172,14 @@ static bool start_job(const tJob * job) {
 }
 
 bool object_store_write(const tStoreObject * object, uint32_t offset, uint32_t length, const char * text) {
-    tJob job = {.object = object, .write = true, .offset = offset, .length = length};
+    tJob job = {.object = object, .write = true, .mode = synth_page_mode(), .offset = offset, .length = length};
 
     snprintf(job.text, sizeof(job.text), "%s", text);
     return start_job(&job);
 }
 
-void object_store_put(const tStoreObject * object, uint32_t bank, uint32_t slot) {
-    (void)start_job(&(tJob){.object = object, .bank = bank, .slot = slot});
+void object_store_put(const tStoreObject * object, uint32_t bank, uint32_t slot, int32_t mode) {
+    (void)start_job(&(tJob){.object = object, .bank = bank, .slot = slot, .mode = mode});
 }
 
 void object_store_list(const tStoreObject * object, uint32_t bank) {
@@ -279,6 +288,21 @@ static void take_name(uint32_t slot, const uint8_t * name, uint32_t length) {
     gNameKnown[slot] = true;
 }
 
+// notes §8. Call with gLock held.
+static void mode_came(double now) {
+    const char * is     = panel_mode_tab_name(synth_panel_config(), (uint32_t)gMode);
+    const char * wanted = panel_mode_tab_name(synth_panel_config(), (uint32_t)gJob.mode);
+
+    if (gMode == gJob.mode) {
+        begin(eStepDumpAsked, now);
+        ask_current(gJob.object->object);
+        return;
+    }
+    say(true, "%s: the instrument is in %s mode. %s the %s tab", gJob.write ? "Not changed" : "Not stored", is ? is : "another",
+        gJob.write ? "Click" : "Close this and click", wanted ? wanted : "page's");
+    begin(eStepIdle, now);
+}
+
 // Sends what the dump asked for has made possible. Call with gLock held.
 static void dump_came(double now) {
     static uint8_t decoded[MAX_OBJECT];
@@ -368,6 +392,16 @@ void object_store_flush(void) {
             }
             break;
 
+        case eStepModeAsked:
+
+            if (gMode >= 0) {
+                mode_came(now);
+            } else if (waited > DUMP_WAIT_MS) {
+                say(true, "%s: the instrument did not answer", gJob.write ? "Not changed" : "Not stored");
+                begin(eStepIdle, now);
+            }
+            break;
+
         case eStepDumpAsked:
 
             if (gRawLen > 1) {
@@ -448,6 +482,9 @@ bool object_store_hear(const uint8_t * data, uint32_t length, uint8_t funcId) {
     if ((funcId == MSG_CURRENT) && (gStep == eStepDumpAsked) && (at[0] == gJob.object->object) && (length > 2) && (length <= sizeof(gRaw))) {
         memcpy(gRaw, at + 1, length - 1);    // and the pages read it too
         gRawLen = length - 1;
+    } else if ((funcId == MSG_MODE) && (gStep == eStepModeAsked)) {
+        gMode = at[0] & 0x0F;
+        mine  = true;
     } else if (funcId == MSG_REPLY) {
         gReply = at[0];
         mine   = true;

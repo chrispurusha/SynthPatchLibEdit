@@ -40,7 +40,7 @@ typedef struct {
 // UI thread, all but the last
 const tStoreObject * object_store_of_block(int32_t block);                                                 // NULL: nothing the layout names
 bool object_store_write(const tStoreObject * object, uint32_t offset, uint32_t length, const char * text); // notes §2; false while busy
-void object_store_put(const tStoreObject * object, uint32_t bank, uint32_t slot);                          // notes §3
+void object_store_put(const tStoreObject * object, uint32_t bank, uint32_t slot, int32_t mode);            // notes §3, §8
 void object_store_list(const tStoreObject * object, uint32_t bank);                                        // notes §4: asks for the bank's names
 bool object_store_name(uint32_t slot, char * out, size_t size);                                            // false: not come yet
 void object_store_find_here(const tStoreObject * object);                                                  // notes §5

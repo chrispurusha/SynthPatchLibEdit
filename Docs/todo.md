@@ -89,7 +89,7 @@ Kronos
 - CHECK ON HARDWARE: turn a slot-1 knob on the Kronos while the EXi 2 tab is open - slot 2's display must not move; switching back shows the new slot-1 value
 - CHECK ON HARDWARE: the Kronos's External sets and Global Basic / MIDI / Audio In, a control at a time: bulk checks froze it twice
 - CHECK ON HARDWARE: Tone Adjust on a Program and on a Combi timbre, both slots or oscillators, and a switch's On Value
-- CHECK ON HARDWARE: Store... a Combi, Set List, wave sequence and drum kit into a slot that may be lost (a Program: confirmed 2026-12-28)
+- CHECK ON HARDWARE: Store... a Set List, wave sequence and drum kit into a slot that may be lost (a Program and a Combi: confirmed 2026-12-28)
 - Tone Adjust in a Combi: name the settings of the timbre's own engine (read the Program it uses)
 - Song tracks' Mute and the Set List's Hold Time in seconds (23 steps, the document gives no times)
 - Names for the vector joystick assignments and Control Assign

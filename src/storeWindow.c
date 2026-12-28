@@ -68,6 +68,7 @@ static struct {
     char                 what[SYNTH_PROG_NAME_MAXLEN];   // the name of what is to be stored
     uint32_t             bank;
     uint32_t             slot;
+    int32_t              mode;                           // the instrument's, that the page belongs to
     double               scroll;
     eThing               pressed, hover;
     uint32_t             pressedAt;
@@ -294,7 +295,7 @@ static void render_window(void) {
 
 static void store_answer(bool yes) {
     if (yes && gWin.active && (gWin.slot != NO_SLOT)) {
-        object_store_put(gWin.object, gWin.bank, gWin.slot);
+        object_store_put(gWin.object, gWin.bank, gWin.slot, gWin.mode);
     }
 }
 
@@ -456,6 +457,7 @@ void store_window_open(void) {
     memset(&gWin, 0, sizeof(gWin));
     gWin.object = synth_shown_object();
     gWin.slot   = NO_SLOT;
+    gWin.mode   = synth_page_mode();
     snprintf(gWin.what, sizeof(gWin.what), "%s", synth_shown_name());
     gWin.active = true;
     object_store_list(gWin.object, gWin.bank);

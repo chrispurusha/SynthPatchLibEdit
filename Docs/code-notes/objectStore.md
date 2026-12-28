@@ -28,3 +28,10 @@ A Set List is 79 KB on the wire. SynthLib's sender splits what a CoreMIDI packet
 ## 7. The window
 Banks on the left, what is in them on the right. Choosing writes nothing; Store Here asks once more and names what is lost. The File menu of such a
 device has only Rename and Store: the other items ask in ways it does not answer.
+
+## 8. The instrument's mode
+Before the edit copy is read the instrument is asked its mode (12, answered by 42), and nothing is stored or changed unless it is the one the page's
+tab names (`modeTab`). An edit copy can be incomplete before its mode has been entered: a Kronos in Global mode gave a Combi with the KARMA sliders of
+its scenes at zero, until Combi mode had been entered once, and storing that would lose them (seen 2026-12-28). It is refused and not put right by
+changing the mode, as entering a mode filled the edit copy in again, and an edit made before that may not survive it. The Store window keeps the mode
+of the page it was opened from, since the page follows the instrument.
