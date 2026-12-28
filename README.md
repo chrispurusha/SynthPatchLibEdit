@@ -51,7 +51,7 @@ What a user would notice is missing, by synth. Things built but not yet tried on
 
 **Korg Kronos**
 - Wave sequences and drum kits: picking another one drops the edits to the last, unless it was stored first
-- *Not yet tried on the instrument*: renaming, Set List comments and Store...
+- *Not yet tried on the instrument*: Store... for anything but a Program
 - Songs can be renamed but are saved on the Kronos itself, and so are whole banks (Disk > Save)
 - In a Combi or Song, Tone Adjust shows a number for the settings only one engine has: the Kronos does not say which engine a timbre uses
 - The Sampling and Disk tabs only switch the Kronos to that mode
