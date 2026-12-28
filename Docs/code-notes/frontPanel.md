@@ -46,3 +46,7 @@ is answered from the dials. The mixer's switches are the instrument's, which the
 ## 9. Z1
 The panel's pages for each oscillator and effect type are built from the layout's sections with that `showIf`. The arpeggiator
 Speed knob is the layout's dial; in the plug-in the host has the tempo.
+
+## 10. Minitaur
+Drawn here, in `src/frontPanelMinitaur.c`, not taken from AllAlike, so it is there without that checkout too. Every sound control of
+the layout but the Mod Wheel, the envelopes' Delay, Hold and Release switch included.

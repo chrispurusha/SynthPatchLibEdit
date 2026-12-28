@@ -63,6 +63,7 @@ extern const tFrontPanelDef gFrontPanelP2;
 extern const tFrontPanelDef gFrontPanelNl3;
 extern const tFrontPanelDef gFrontPanelVoyager;
 extern const tFrontPanelDef gFrontPanelZ1;
+extern const tFrontPanelDef gFrontPanelMinitaur;
 
 // The page
 void front_panel_unbind(void);                              // before a layout is replaced

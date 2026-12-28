@@ -79,6 +79,7 @@ memberId        0x00
 identityQuery   no
 midiChannel     11
 midiPort        Moog Minitaur
+frontPanel      minitaur
 stateRequestSysEx 0xF0 0x04 0x08 0x1B 0x00 0x00 0xF7
 supportsKorgProgramDump no
 

@@ -60,7 +60,7 @@ typedef struct {
     uint32_t        played;     // one more than the controller, 0 for a dial
 } tBound;
 
-static const tFrontPanelDef *const kPanels[] = {&gFrontPanelSn2, &gFrontPanelTi, &gFrontPanelP2, &gFrontPanelNl3, &gFrontPanelVoyager, &gFrontPanelZ1};
+static const tFrontPanelDef *const kPanels[] = {&gFrontPanelSn2, &gFrontPanelTi, &gFrontPanelP2, &gFrontPanelNl3, &gFrontPanelVoyager, &gFrontPanelZ1, &gFrontPanelMinitaur};
 
 static const tFrontPanelDef *      gDef;
 static tSynthLibFrontPanel         gPanel;     // the panel's, moved to where the page has room

@@ -23,7 +23,8 @@ CT (priority order)
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 
 - CHECK ON HARDWARE the Front Panel page (2026-12-24) of Sn2, Virus TI, Pulse 2, Nord Lead 3, Voyager and Z1: knobs, switches, keys and program buttons; so far only against simulated MIDI
-- Front Panel page for the Kronos and the Minitaur: neither has a panel here yet
+- Front Panel page for the Kronos: no panel here yet
+- CHECK ON HARDWARE the Minitaur's Front Panel page (2026-12-28), Delay and Hold included; so far only with no instrument connected
 - Restyle the existing layouts (Voyager, Minitaur, Z1, Kronos) to the AllAlike rules: controls left to right in signal order, uppercase section titles, the shared section colours (PLAY rose, OUTPUT sage, CONTROL wheat, PLUG-IN steel blue), global settings as the last tab
 - CHECK ON HARDWARE Virus TI (layouts/virusti.txt, new 2026-12-21): read the edit buffer, turn dials both ways; edit buffer only, no store or bank list yet
 - CHECK ON HARDWARE Supernova II: the 91 live controllers and the new Depths page (both right on an emulation)
