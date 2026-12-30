@@ -1,13 +1,26 @@
 # SynthPatchLibEdit
 
-An editor and librarian for hardware synthesizers, for macOS, Windows (experimental) and Linux (experimental), built to support a variety of synthesizers. Synth-specific data — panel layout, controls, SysEx identity — lives in per-device layout files (see `layouts/`), not hardcoded in the app. Work in progress.
+[![SynthPatchLibEdit: one editor, many synths. For Mac, Windows and Linux](Docs/SynthPatchLibEdit-promo.png)](https://github.com/chrispurusha/SynthPatchLibEdit)
 
-**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, for macOS and Windows. That also keeps it up to date, and can remove it.
-Every download, the Linux version included, is on the [releases page](https://github.com/chrispurusha/SynthPatchLibEdit/releases).
+An editor and librarian for hardware synthesizers, over MIDI. Each synth is described by a layout file (see `layouts/`): its panels, its controls and how it is spoken to. None of it is built into the program.
+An application for Mac, Windows (experimental) and Linux (experimental). Work in progress.
+
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, which also keeps it up to date and can remove it.
+Or download it from the [releases page](https://github.com/chrispurusha/SynthPatchLibEdit/releases) and follow the "Read Me First.txt" inside:
+
+| | |
+|---|---|
+| Mac | `.dmg`: macOS 12 or later, Apple silicon or Intel |
+| Windows | `-windows.zip`: Windows 10 or 11. `x64` for an ordinary PC, `arm64` for Windows on ARM |
+| Linux | `-linux.tar.gz`: glibc 2.31 or later (Ubuntu 20.04, Debian 11), X11 or XWayland. Intel and ARM |
+
+It is free and open source. Donations are gratefully received: see [Support](#support).
 
 It was called SynthEdit until December 2026. Settings carry over on the first launch, and the old GitHub address still leads here.
 
-## What it supports today
+## What it does
+
+Every control of a patch on screen, moving with the synth, and the patches in its memory by name. How much of that there is depends on the synth:
 
 | Synth | State |
 |---|---|
@@ -24,13 +37,40 @@ It was called SynthEdit until December 2026. Settings carry over on the first la
 
 The Supernova II, Nord Lead 3, Pulse 2 and Virus TI layouts are generated from the matching plug-ins in [AllAlike](https://github.com/chrispurusha/AllAlike), so their parameter maps are shared.
 
-## Still to do
+## Using it
+
+1. Connect the synth by MIDI in both directions, or by its own USB port.
+2. Choose it in the **Device** menu, where the MIDI ports are set too.
+3. **Sync from synth** reads the patch it is playing. **Prev** and **Next** step through its memory.
+
+The **Backup** and **Restore** menus keep patches as files, on the synths that allow it. Layouts > **Choose Layouts Folder...** reads layouts of your own instead of the ones in the program.
+
+### Kronos: Samples and Files
+
+Device > Samples and Files... shows the Kronos's own drive. Send and fetch files and folders, and turn a folder of WAV files or an SFZ into a multisample the Kronos loads (Disk > Load, the `.KSC` file)
+
+- The Kronos needs one of the USB Ethernet adapters its manual lists. Its Global > Basic > Network page shows the name and password it expects
+- Address is `kronos.local`, or the number on that page. Type the name and password once: on a Mac they can be kept in the Keychain
+- If you prefer a `~/.netrc` file, leave the password empty. The file holds `machine kronos.local login NAME password PASSWORD` on one line, and `chmod 600 ~/.netrc` keeps it to yourself
+- The first time, macOS asks whether the application may use your local network. If you said no: System Settings > Privacy & Security > Local Network
+- FTP is not encrypted, so use it on your own network only
+- Deleting always asks first, and the `FACTORY` folder is left alone. Velocity layers become one multisample each
+
+## State of it
+
+| | |
+|---|---|
+| Mac | The most used and tested. The table above says which synths' controls were checked on the instrument |
+| Windows and Linux | Experimental, with very little testing |
+
+Keep your existing backups, and make one before storing to a synth's memory.
+
+### Still to do
 
 What a user would notice is missing, by synth. Things built but not yet tried on a real synth are marked *untested*.
 
 **All synths**
 - Find the synth automatically: send one identity request and pick the matching layout, instead of choosing it first
-- Ship the layouts inside the app on macOS (they currently sit beside it, and Layouts > Choose Layouts Folder... points elsewhere)
 - A plug-in that restores the synth's whole state from a DAW project (long term)
 - Some long rows of controls run off the right edge of a narrow window
 
@@ -56,13 +96,6 @@ What a user would notice is missing, by synth. Things built but not yet tried on
 - Songs can be renamed but are saved on the Kronos itself, and so are whole banks (Disk > Save)
 - In a Combi or Song, Tone Adjust shows a number for the settings only one engine has: the Kronos does not say which engine a timbre uses
 - The Sampling and Disk tabs only switch the Kronos to that mode
-- **Samples and files**: Device > Samples and Files... shows the Kronos's own drive. Send and fetch files and folders, and turn a folder of WAV files or an SFZ into a multisample the Kronos loads (Disk > Load, the `.KSC` file)
-  - The Kronos needs one of the USB Ethernet adapters its manual lists. Its Global > Basic > Network page shows the name and password it expects
-  - Address is `kronos.local`, or the number on that page. Type the name and password once: on a Mac they can be kept in the Keychain
-  - If you prefer a `~/.netrc` file, leave the password empty. The file holds `machine kronos.local login NAME password PASSWORD` on one line, and `chmod 600 ~/.netrc` keeps it to yourself
-  - The first time, macOS asks whether the application may use your local network. If you said no: System Settings > Privacy & Security > Local Network
-  - FTP is not encrypted, so use it on your own network only
-  - Deleting always asks first, and the `FACTORY` folder is left alone. Velocity layers become one multisample each
 
 **Novation Supernova II**
 - Store to a memory slot and bank backup (only the edit buffer is written today)
@@ -80,78 +113,30 @@ What a user would notice is missing, by synth. Things built but not yet tried on
 - Presets (128, by program change) and the panel restyle
 
 **All synths, later**
-- Layouts for the Virus TI (from TiAlike) and the Korg Prophecy (from ProphAlike)
+- A layout for the Korg Prophecy (from ProphAlike)
 
-**Windows (experimental)**
+**Windows**
 - Reconnect MIDI after the PC sleeps
 - The minimum window size does not yet allow for display scaling
 
-Suggestions and reports are welcome as GitHub issues.
-
-## Working with LLMs
-
-Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.
+Suggestions and reports are welcome as [GitHub issues](https://github.com/chrispurusha/SynthPatchLibEdit/issues).
 
 ## Building
 
-### Prerequisites
-
-Install the following via Homebrew (https://brew.sh):
-
-```
-brew install cmake uncrustify
-```
-
-- **cmake** — builds glfw and freetype
-- **uncrustify** — code formatter (optional, only needed when editing source)
-
-Xcode and its command line tools are also required:
-
-```
-xcode-select --install
-```
-
-### 1. Clone beside SynthLib
-
-SynthLib is a shared checkout beside this project, not part of it:
-
-```
-git clone --recurse-submodules https://github.com/chrispurusha/SynthLib.git
-git clone https://github.com/chrispurusha/SynthPatchLibEdit.git
-git clone https://github.com/chrispurusha/AllAlike.git     # optional: the drawn front panels
-```
-
-A project builds against whatever SynthLib is checked out, so keep it up to date with `git -C ../SynthLib pull`.
-
-### 2. Build SynthLib
-
-Nothing to do by hand: each build runs `SynthLib/do-build` first, which builds the library and its third-party
-libraries when they are out of date. See `SynthLib/Docs/build.md`.
-
-### 3. Build
-
-`./do-build` builds a universal Release app, with the layouts inside it, and installs it in `/Applications` (`--no-install` builds only; it will not replace a running copy). Or open `SynthPatchLibEdit.xcodeproj` and build normally; either runs `../SynthLib/do-build` first.
-
-### 4. Code formatting (optional)
-
-After editing source files, run from the repository root:
-
-```
-./do-uncrustify
-```
-
-### Windows
-
-Built on the Mac by cross-compiling, or on Windows itself - see `Docs/windows-port.md`. `./do-release-windows beta`
-makes the release zip, one file with an `x64` and an `arm64` folder.
-
-### Linux
-
-Cross-compiled on the Mac with zig - see `Docs/linux-port.md`. `./do-release-linux beta` makes the release `.tar.gz`, one file with an
-`x86_64` and an `aarch64` folder. How to install and set it up is in its `Read Me First.txt` (`platform/linux/`).
-
-See [THIRD_PARTY.md](./THIRD_PARTY.md) for open-source acknowledgments.
+See [Docs/build.md](Docs/build.md). It is built on a Mac, with [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder.
 
 ## Support
 
 If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
+
+## Licence
+
+GPL v3 or later: [LICENSE](LICENSE). Others' work it uses: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Trademarks
+
+The makers' and instruments' names used here are trademarks of their owners, and only say which synthesizers it works with. This project is not affiliated with or endorsed by any of them.
+
+## Working with LLMs
+
+Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.
