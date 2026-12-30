@@ -151,3 +151,7 @@ Cross-compiled on the Mac with zig - see `Docs/linux-port.md`. `./do-release-lin
 `x86_64` and an `aarch64` folder. How to install and set it up is in its `Read Me First.txt` (`platform/linux/`).
 
 See [THIRD_PARTY.md](./THIRD_PARTY.md) for open-source acknowledgments.
+
+## Support
+
+If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
