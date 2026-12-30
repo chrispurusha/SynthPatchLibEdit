@@ -450,3 +450,8 @@ message being delivered, and that message waits for this lock. The app froze on 
 The connected instrument has a capture of its own; every other source shares the second. With one between them all, a device that sends SysEx
 without pause (an Analog Rytm did) held it, and the instrument's own dumps were dropped as a second source's (§25). Until an instrument is
 connected, or where any source is accepted, all share the second.
+
+## 40. `midiPortOnly yes`
+An instrument with no identity reply is heard on every port. For one with a USB port of its own that is wrong: a program change from another synth,
+channel 16, moved the Hydrasynth's page to another patch every two seconds. With this, only an input whose name has `midiPort` in it is heard. An input
+chosen in the MIDI Ports dialogue still comes first.

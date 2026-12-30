@@ -1362,6 +1362,196 @@ static void handle_bitstream_dump(const uint8_t * data, uint32_t length) {
     LOG_DEBUG("Bitstream dump: \"%s\", %u body bytes, %u dial(s) updated\n", name, (unsigned)bodyLen, (unsigned)updated);
 }
 
+// ---- The stored program, read as the library page reads it - notes §119 ----------------------------------------
+
+static tSoundReader gSoundRead;
+static bool         gSoundWanted;
+
+static const tSoundLibraryFormat * library_format(void) {
+    tPanelConfig * cfg = synth_panel_config();
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        if (cfg->sections[s].library.present) {
+            return &cfg->sections[s].library.format;
+        }
+    }
+
+    return NULL;
+}
+
+static void show_sound(const tSoundLibraryFormat * format, const uint8_t * sound) {
+    tPanelConfig * cfg     = synth_panel_config();
+    uint32_t       updated = 0;
+    uint32_t       n       = 0;
+
+    for (int32_t i = 0; (i < format->nameLength) && (n < sizeof(gDevice.progName) - 1) && (sound[format->nameAt + i] != 0); i++) {
+        uint8_t c = sound[format->nameAt + i];
+
+        gDevice.progName[n++] = ((c >= 32) && (c < 127)) ? (char)c : ' ';
+    }
+
+    gDevice.progName[n] = '\0';
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        for (uint32_t d = 0; d < cfg->sections[s].dialCount; d++) {
+            tPanelDial * dial = &cfg->sections[s].dials[d];
+            int32_t      at   = dial->dumpOffset;
+
+            if ((at < 0) || (at + (dial->dumpWord ? 1 : 0) >= format->length)) {
+                continue;
+            }
+            uint32_t     raw  = dial->dumpWord ? (uint32_t)(int32_t)(int16_t)(sound[at] | (sound[at + 1] << 8))
+                                : ((uint32_t)sound[at] >> dial->dumpShift) & dial->dumpMask;
+
+            dial->nrpnPending = false;
+            apply_dial_wire_value(dial, raw, dial->dumpNativeMax);
+            updated++;
+        }
+    }
+
+    LOG_DEBUG("Stored program %d: \"%s\", %u dial(s) updated\n", (int)gDevice.currentProgram, gDevice.progName, (unsigned)updated);
+}
+
+void synth_put_off_sound_read(void) {
+    if (gSoundRead.state == eSoundReadRunning) {
+        sound_reader_stop(&gSoundRead);
+        gSoundWanted = true;
+    }
+}
+
+void synth_flush_sound_read(void) {
+    const tSoundLibraryFormat * format  = synth_panel_config()->libraryDump ? library_format() : NULL;
+    int32_t                     program = gDevice.currentProgram;
+
+    if ((format == NULL) || library_page_reading()) {
+        return;
+    }
+
+    if (gSoundWanted && gDevice.connected && (program >= 0) && (program < format->banks * format->perBank)) {
+        gSoundWanted = false;
+        sound_reader_stop(&gSoundRead);
+        sound_reader_start(&gSoundRead, format, (uint32_t)program, 1);
+    }
+
+    if (sound_reader_tick(&gSoundRead, NULL, monotonic_ms() / 1000.0, midi_send) && (program == (int32_t)gSoundRead.first)) {
+        show_sound(format, gSoundRead.sound);
+        synthlib_request_redraw();
+    }
+}
+
+// ---- NRPN edits, out and in - notes §120 -----------------------------------------------------------------------
+
+#define NRPN_GAP_MS     (15.0)
+#define NRPN_ECHO_MS    (600.0)    // what comes back this soon after an edit here is the instrument repeating it
+
+static double  gNrpnSentMs;
+static uint8_t gNrpnHigh = 127;
+static uint8_t gNrpnLow  = 127;
+static uint8_t gNrpnMsb;
+
+static void send_nrpn(const tPanelDial * dial) {
+    const tSendList * list  = (dial->nrpnList >= 0) ? &synth_panel_config()->sendLists[dial->nrpnList] : NULL;
+    int32_t           value = (int32_t)get_panel_dial_value(dial) + dial->storageOffset;
+    uint32_t          wire  = (uint32_t)(value * (int32_t)dial->nrpnScale) & 0x3FFF;
+
+    if (list != NULL) {
+        if ((value < 0) || ((uint32_t)value >= list->count)) {
+            return;
+        }
+        wire = list->values[value];
+    } else if (dial->nrpnMsb >= 0) {
+        wire = ((uint32_t)dial->nrpnMsb << 7) | (wire & 0x7F);
+    }
+    midi_send_cc(gDevice.id, 99, (uint8_t)(dial->nrpn >> 7));
+    midi_send_cc(gDevice.id, 98, (uint8_t)(dial->nrpn & 0x7F));
+    midi_send_cc(gDevice.id, 6, (uint8_t)(wire >> 7));
+    midi_send_cc(gDevice.id, 38, (uint8_t)(wire & 0x7F));
+}
+
+// One in each pass, the value it has by then
+void synth_flush_nrpn_edits(void) {
+    tPanelConfig * cfg = synth_panel_config();
+    double         now = monotonic_ms();
+
+    if ((now - gNrpnSentMs) < NRPN_GAP_MS) {
+        return;
+    }
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        for (uint32_t d = 0; d < cfg->sections[s].dialCount; d++) {
+            tPanelDial * dial = &cfg->sections[s].dials[d];
+
+            if (dial->nrpnPending) {
+                dial->nrpnPending = false;
+                gNrpnSentMs       = now;
+                send_nrpn(dial);
+                return;
+            }
+        }
+    }
+}
+
+static void nrpn_heard(uint32_t number, uint8_t msb, uint8_t lsb) {
+    tPanelConfig * cfg = synth_panel_config();
+    double         now = monotonic_ms();
+
+    for (uint32_t s = 0; s < cfg->sectionCount; s++) {
+        for (uint32_t d = 0; d < cfg->sections[s].dialCount; d++) {
+            tPanelDial * dial  = &cfg->sections[s].dials[d];
+
+            if (!dial->hasNrpn || (dial->nrpn != number) || ((dial->nrpnMsb >= 0) && (dial->nrpnMsb != msb)) || ((now - dial->nrpnSetMs) < NRPN_ECHO_MS)) {
+                continue;
+            }
+
+            if (dial->nrpnList >= 0) {
+                const tSendList * list = &cfg->sendLists[dial->nrpnList];
+
+                for (uint32_t i = 0; i < list->count; i++) {
+                    if (list->values[i] == (((uint32_t)msb << 7) | lsb)) {
+                        apply_dial_wire_value(dial, i, 0);
+                    }
+                }
+
+                continue;
+            }
+            int32_t      value = (dial->nrpnMsb >= 0) ? lsb : ((msb << 7) | lsb);
+            int32_t      turn  = (dial->nrpnMsb >= 0) ? 128 : 16384;
+
+            if ((dial->storageOffset < 0) && (value >= turn / 2)) {
+                value -= turn;
+            }
+            apply_dial_wire_value(dial, (uint32_t)(value / (int32_t)dial->nrpnScale), 0);
+        }
+    }
+}
+
+// True for the four controllers an NRPN is made of
+static bool handle_nrpn_cc(uint8_t cc, uint8_t value) {
+    switch (cc) {
+        case 99:
+            gNrpnHigh = value;
+            return true;
+
+        case 98:
+            gNrpnLow  = value;
+            return true;
+
+        case 6:
+            gNrpnMsb  = value;
+            return true;
+
+        case 38:
+
+            if ((gNrpnHigh != 127) || (gNrpnLow != 127)) {
+                nrpn_heard(((uint32_t)gNrpnHigh << 7) | gNrpnLow, gNrpnMsb, value);
+            }
+            return true;
+
+        default:
+            return false;
+    }
+}
+
 // notes §109: "dumpFormat parts" - the program's messages kept as they came, dials read from them, an edit written
 // into them and the whole program sent back
 #define PART_MAX_BYTES       (520)
@@ -1762,6 +1952,34 @@ static void send_part(uint32_t part) {
     LOG_DEBUG("Sent program part %u (%u bytes)\n", (unsigned)part, (unsigned)n);
 }
 
+// notes §121: a sound held on this computer, into the instrument's edit buffer
+bool synth_can_load_sound(int32_t length) {
+    const tPanelConfig * cfg = synth_panel_config();
+
+    return gDevice.connected && cfg->partsDump && (cfg->dumpPartCount == 1) && (cfg->dumpParts[0].sendLen > 0)
+           && (length > 0) && ((uint32_t)length == cfg->dumpParts[0].length) && (length <= PART_MAX_BYTES);
+}
+
+void synth_load_sound(const uint8_t * sound, int32_t length) {
+    const tPanelConfig * cfg                        = synth_panel_config();
+    uint8_t              head[sizeof(gPartHead[0])] = {0};
+
+    if (!synth_can_load_sound(length)) {
+        return;
+    }
+
+    for (uint32_t i = 0; (i < cfg->dumpParts[0].replyLen) && (i < sizeof(head)); i++) {
+        head[i] = (cfg->dumpParts[0].reply[i] == PANEL_DUMP_ANY_BYTE) ? 0x7F : (uint8_t)cfg->dumpParts[0].reply[i];
+    }
+
+    if (gPartHave[0]) {
+        memcpy(head, gPartHead[0], sizeof(head));   // the device number it answered with
+    }
+    apply_part(0, head, sound);
+    gPartsNext  = 0;
+    gPartsDirty = true;
+}
+
 void synth_forget_program_parts(void) {
     memset(gPartHave, 0, sizeof(gPartHave));
     memset(gPartData, 0, sizeof(gPartData));
@@ -1771,6 +1989,8 @@ void synth_forget_program_parts(void) {
     gPartBytesWaiting   = false;
     gPartsNext          = 0;
     gPartsRequestedBank = -1;
+    sound_reader_stop(&gSoundRead);   // before the layout it came from goes
+    gSoundWanted        = false;
 }
 
 void synth_flush_pending_part_sends(void) {
@@ -2173,6 +2393,11 @@ void synth_request_state_dump(void) {
     gStateRequestSentMs = monotonic_ms();
     tPanelConfig * cfg = synth_panel_config();
 
+    if (cfg->libraryDump) {
+        gSoundWanted = true;              // notes §119: once it is known which program is selected
+        return;
+    }
+
     if (cfg->partsDump && (cfg->stateRequestSysExLen > 0)) {
         uint8_t msg[sizeof(cfg->stateRequestSysEx)];
         int32_t bank = parts_current_bank();
@@ -2289,6 +2514,11 @@ static void synth_change_program(uint8_t program) {
 void synth_navigate_preset(int32_t delta) {
     if (!gDevice.connected) {
         LOG_ERROR("Preset navigation: no device connected\n");
+        return;
+    }
+
+    if ((synth_panel_config()->bankCount == 0) && library_page_can_step()) {
+        library_page_step(delta);         // notes §121
         return;
     }
     // notes §62
@@ -2935,6 +3165,9 @@ static double monotonic_ms(void) {
 }
 
 bool synth_handle_cc(uint8_t cc, uint8_t value) {
+    if (synth_panel_config()->libraryDump && handle_nrpn_cc(cc, value)) {
+        return true;
+    }
     tPanelDial * dial = find_panel_dial_by_cc(synth_panel_config(), cc);
 
     if (!dial) {
@@ -3271,6 +3504,13 @@ void synth_handle_message(const uint8_t * data, uint32_t length) {
 
     if (library_page_hear(data, length)) {
         synthlib_request_redraw();
+        return;
+    }
+
+    if (synth_panel_config()->libraryDump) {
+        if (sound_reader_hear(&gSoundRead, data, length)) {
+            synthlib_request_redraw();
+        }
         return;
     }
 
@@ -3623,6 +3863,17 @@ static void set_panel_dial_held(tPanelDial * dial, uint32_t displayValue) {
     // notes §80
     if ((dial->nativeMax != 0) && (dial->max > 1)) {
         dial->nativeValue = (uint8_t)(displayValue * dial->nativeMax / (dial->max - 1));
+    }
+
+    if (dial->hasNrpn) {
+        dial->nrpnPending = true;
+        dial->nrpnSetMs   = monotonic_ms();
+        synthlib_request_redraw();
+        return;
+    }
+
+    if (synth_panel_config()->libraryDump) {
+        return;                           // shown only: there is no other message for it
     }
 
     if (synth_panel_config()->partsDump) {

@@ -628,6 +628,9 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
     dial->dumpOffset  = -1;               // not present in a program dump unless "dumpOffset=" says otherwise
     dial->dumpMask    = 0xFF;             // whole byte by default
     dial->nameList    = -1;
+    dial->nrpnMsb     = -1;
+    dial->nrpnList    = -1;
+    dial->nrpnScale   = 1;
     dial->dumpOffset2 = -1;               // no second bit-location chunk unless "dumpOffset2=" says otherwise
     dial->gridCol     = -1.0;             // not grid-positioned unless "col=" says otherwise
     dial->gridRow     = -1.0;
@@ -777,6 +780,21 @@ static void parse_dial_line(const tPanelConfig * config, tPanelSection * section
             dial->dumpOffset = layout_int(val);
         } else if (strcmp(key, "dumpPart") == 0) {
             dial->dumpPart = layout_count(val);
+        } else if (strcmp(key, "dumpWord") == 0) {
+            dial->dumpWord = (layout_count(val) != 0);
+        } else if (strcmp(key, "nrpn") == 0) {
+            dial->hasNrpn = true;
+            dial->nrpn    = layout_count_to(val, 0x3FFF);
+        } else if (strcmp(key, "nrpnMsb") == 0) {
+            dial->nrpnMsb = (int32_t)layout_count_to(val, 127);
+        } else if (strcmp(key, "nrpnList") == 0) {
+            for (uint32_t i = 0; i < config->sendListCount; i++) {
+                if (strcmp(config->sendLists[i].name, val) == 0) {
+                    dial->nrpnList = (int32_t)i;
+                }
+            }
+        } else if (strcmp(key, "nrpnScale") == 0) {
+            dial->nrpnScale = layout_count_to(val, 1024);
         } else if (strcmp(key, "dumpFirst") == 0) {
             dial->dumpFirst = layout_count(val);
         } else if (strcmp(key, "dumpStep") == 0) {
@@ -1082,6 +1100,85 @@ static int32_t parse_library_head(int32_t * head, int32_t * bankAt, int32_t * pl
     return length;
 }
 
+// notes §90: more of the same name add to it
+static void parse_send_list(tPanelConfig * config, const char * name, const char * values) {
+    tSendList * list = NULL;
+
+    for (uint32_t i = 0; i < config->sendListCount; i++) {
+        if (strcmp(config->sendLists[i].name, name) == 0) {
+            list = &config->sendLists[i];
+        }
+    }
+
+    if (list == NULL) {
+        if (config->sendListCount >= PANEL_MAX_SEND_LISTS) {
+            LOG_ERROR("panelConfig: too many 'sendList's, %s left out\n", name);
+            return;
+        }
+        list = &config->sendLists[config->sendListCount++];
+        snprintf(list->name, sizeof(list->name), "%s", name);
+    }
+
+    for (const char * at = values; (at != NULL) && (*at != '\0') && (list->count < PANEL_SEND_LIST_LEN); at = strchr(at, ',')) {
+        at                         += (*at == ',') ? 1 : 0;
+        list->values[list->count++] = (uint16_t)(strtoul(at, NULL, 16) & 0x3FFF);
+    }
+}
+
+// notes §89: "bank", "place", "at" and "count" stand where they go
+static void parse_chunk_message(tChunkMessage * message, const char * spec) {
+    char   copy[PANEL_TOKEN_LEN];
+    char * save = NULL;
+
+    memset(message, 0, sizeof(*message));
+    message->bankAt = message->placeAt = message->atAt = message->countAt = -1;
+    snprintf(copy, sizeof(copy), "%s", spec);
+
+    for (char * part = strtok_r(copy, " ", &save); (part != NULL) && (message->length < SOUND_LIBRARY_SHORT); part = strtok_r(NULL, " ", &save)) {
+        if (strcmp(part, "bank") == 0) {
+            message->bankAt = message->length;
+        } else if (strcmp(part, "place") == 0) {
+            message->placeAt = message->length;
+        } else if (strcmp(part, "at") == 0) {
+            message->atAt = message->length;
+        } else if (strcmp(part, "count") == 0) {
+            message->countAt = message->length;
+        } else {
+            message->bytes[message->length] = (uint8_t)strtoul(part, NULL, 16);
+        }
+        message->length++;
+    }
+}
+
+static bool parse_chunked_key(tChunkedFormat * chunked, const char * key, const char * val) {
+    if (strcmp(key, "wrap") == 0) {
+        tChunkMessage head;
+
+        parse_chunk_message(&head, val);
+        chunked->present    = true;
+        chunked->headLength = head.length;
+        memcpy(chunked->head, head.bytes, sizeof(chunked->head));
+    } else if (strcmp(key, "open") == 0) {
+        parse_chunk_message(&chunked->open, val);
+    } else if (strcmp(key, "opened") == 0) {
+        parse_chunk_message(&chunked->opened, val);
+    } else if (strcmp(key, "ask") == 0) {
+        parse_chunk_message(&chunked->request, val);
+    } else if (strcmp(key, "chunk") == 0) {
+        parse_chunk_message(&chunked->chunk, val);
+    } else if (strcmp(key, "ack") == 0) {
+        parse_chunk_message(&chunked->ack, val);
+    } else if (strcmp(key, "close") == 0) {
+        parse_chunk_message(&chunked->close, val);
+    } else if (strcmp(key, "placeBytes") == 0) {
+        chunked->slotIn = -1;
+        sscanf(val, "%d %d %d", &chunked->bankIn, &chunked->placeIn, &chunked->slotIn);
+    } else {
+        return false;
+    }
+    return true;
+}
+
 // notes §72
 static void parse_library_line(tPanelLibrary * library, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
     tSoundLibraryFormat * format = &library->format;
@@ -1124,6 +1221,8 @@ static void parse_library_line(tPanelLibrary * library, char tokens[][PANEL_TOKE
             format->categoryAt = (int32_t)layout_count(val);
         } else if (strcmp(key, "gapMs") == 0) {
             format->gapMs = (int32_t)layout_count(val);
+        } else if (parse_chunked_key(&format->chunked, key, val)) {
+            continue;
         } else if (strcmp(key, "categoryDial") == 0) {
             snprintf(library->categoryDial, sizeof(library->categoryDial), "%s", val);
         } else {
@@ -1440,6 +1539,10 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->pcTransmitOffset = layout_int(tokens[1]);
         config->pcTransmitShift  = layout_count_to(tokens[2], 31);
         config->pcTransmitMask   = layout_count(tokens[3]);
+    } else if ((strcmp(keyword, "sendList") == 0) && (tokenCount >= 3)) {
+        parse_send_list(config, tokens[1], tokens[2]);
+    } else if (strcmp(keyword, "firstProgram") == 0) {
+        config->firstProgram = layout_count_to(tokens[1], 1);
     } else if (strcmp(keyword, "gridColWidth") == 0) {
         config->gridColWidth = layout_real(tokens[1]);
     } else if (strcmp(keyword, "gridRowHeight") == 0) {
@@ -1470,6 +1573,8 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         join_tokens(tokens, 1, tokenCount, config->fileServer.hint, sizeof(config->fileServer.hint));
     } else if (strcmp(keyword, "midiChannel") == 0) {
         config->midiChannel = layout_count(tokens[1]);
+    } else if (strcmp(keyword, "midiPortOnly") == 0) {
+        config->midiPortOnly = (strcmp(tokens[1], "yes") == 0);
     } else if (strcmp(keyword, "midiPort") == 0) {
         join_tokens(tokens, 1, tokenCount, config->midiPortName, sizeof(config->midiPortName));
     } else if (strcmp(keyword, "stateRequestSysEx") == 0) {
@@ -1515,6 +1620,7 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->moogStyleDump = (strcmp(tokens[1], "moog") == 0);
         config->bitstreamDump = (strcmp(tokens[1], "bitstream") == 0);
         config->partsDump     = (strcmp(tokens[1], "parts") == 0);
+        config->libraryDump   = (strcmp(tokens[1], "library") == 0);
     } else if (strcmp(keyword, "dumpChecksum") == 0) {
         config->dumpChecksumFrom = layout_int(tokens[1]);   // "dumpChecksum <first byte>"
     } else if (strcmp(keyword, "dumpBankAt") == 0) {

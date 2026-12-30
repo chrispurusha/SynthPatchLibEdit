@@ -1523,3 +1523,17 @@ Sync, a program change and a mode change ask again for every block a page has sh
 
 ## 118. Renaming where the layout has storeObject
 The name is that of what the page shows, and goes out inside its whole edit copy (objectStore.md §2). The Z1's one message per letter is not for these.
+
+## 119. `dumpFormat library`
+After a program change, from here or from the instrument, the stored program is read through a `tSoundReader` of its own. Nothing is asked for while it is
+not known which program is selected, nor while the library page reads: that goes first, and this one is asked for again afterwards. What was turned on the
+instrument's panel before the read is not in it.
+
+## 120. NRPN edits
+One dial in each pass of the main loop, 15 ms apart at least, with the value it has by then, so a drag never queues up. For 600 ms after an edit here
+the same dial does not follow what comes in: the instrument repeats what it was sent. A dial that has no `nrpn` is only shown.
+
+## 121. A sound held on this computer
+`synth_load_sound()` puts one of the Library page's sounds in place of the program, as if the instrument had sent it, then sends it to the edit buffer.
+Only where the program is one message of the same length as a library sound (`dumpFormat parts` with one `dumpPart` that has a `send`). Without a program
+read first the bytes marked `*` go as 7F, any device. Prev and Next use it where the layout has no `bankSelect` and so cannot select a stored program.

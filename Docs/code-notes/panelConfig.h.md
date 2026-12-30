@@ -1038,3 +1038,14 @@ Return sends them (objectStore.md §2), Cancel or Escape does not, and a click e
 [performance=<type>]`: something the instrument keeps in numbered places. `-` is the program's own dump. The name is the dump's first bytes. `banks` are
 those that may be written, each with its number in the store message and, after a second colon, its number in the reply that says which performance is
 playing; without banks it can only be renamed. After the `dumpBlock` lines.
+
+## 89. `dumpFormat library`
+What is shown is the stored program that is selected, read as the `library` line says (synthComms.c notes §119): for an instrument that cannot send its
+edit buffer. With `wrap="<head>"` that line describes chunks (soundLibrary.md §4): `open`, `opened`, `ask`, `chunk`, `ack` and `close` are each a message's
+bytes in hex, with `bank`, `place`, `at` and `count` standing where those go; `placeBytes="<bank> <place> <both>"` is where the sound has its own.
+`dumpWord=1` on a dial: two bytes at `dumpOffset`, low one first, two's complement. `firstProgram 1`: the instrument's banks count from 1, not 0.
+
+## 90. `nrpn`
+`nrpn=<number>` on a dial: an edit is sent as controllers 99, 98, 6 and 38, and those move the dial. `nrpnScale=<n>`: what is sent is the value times
+this. `nrpnMsb=<n>`: the number is shared by several dials, the value's MSB says which and its LSB is the value. `nrpnList=<name>`: what is sent for each
+value is looked up in `sendList <name> <hex>,...` (more lines of the same name add to it).

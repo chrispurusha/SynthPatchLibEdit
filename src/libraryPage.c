@@ -69,6 +69,8 @@ typedef enum {
     eDoPageBefore,
     eDoPageAfter,
     eDoPickAll,
+    eDoSelect,
+    eDoLoad,
     eDoRename,
     eDoUp,
     eDoDown,
@@ -85,24 +87,26 @@ typedef struct {
 } tDo;
 
 static const tDo             kDo[eDoCount] = {
-    [eDoReadBank]   = {"Read Bank",        "Read this bank's sounds from the instrument; nothing in the instrument changes"    },
-    [eDoReadAll]    = {"Read All",         "Read every sound from the instrument; nothing in the instrument changes"           },
-    [eDoStop]       = {"Stop",             "Stop reading; the sounds read so far stay here"                                    },
-    [eDoOpen]       = {"Open...",          "Open a file of sounds in place of the list: SysEx, or a MIDI file of SysEx"        },
-    [eDoSaveAll]    = {"Save All...",      "Save every sound in the list as one SysEx file"                                    },
-    [eDoSavePicked] = {"Save Selected...", "Save only the selected sounds as a SysEx file"                                     },
-    [eDoCategory]   = {"Category: Any",    "Show one category only"                                                            },
-    [eDoShow]       = {"Show: All",        "Show all sounds, only the changed ones, or only those held more than once"         },
-    [eDoPageBefore] = {"< Page",           "The part of the list before this one; the wheel does the same"                     },
-    [eDoPageAfter]  = {"Page >",           "The next part of the list; the wheel does the same"                                },
-    [eDoPickAll]    = {"Select All",       "Select every sound shown, on all its pages"                                        },
-    [eDoRename]     = {"Rename",           "Type a new name for the selected sound, then Return; only here on this computer"   },
-    [eDoUp]         = {"Move Up",          "Move the selected sounds one place up; only here on this computer"                 },
-    [eDoDown]       = {"Move Down",        "Move the selected sounds one place down; only here on this computer"               },
-    [eDoCopy]       = {"Copy",             "Copy the selected sounds"                                                          },
-    [eDoPaste]      = {"Paste",            "Paste over the sounds from the first selected place on; only here on this computer"},
-    [eDoUndo]       = {"Undo",             "Take back the last change"                                                         },
-    [eDoRedo]       = {"Redo",             "Put back what Undo took away"                                                      },
+    [eDoReadBank]   = {"Read Bank",        "Read this bank's sounds from the instrument; nothing in the instrument changes"                        },
+    [eDoReadAll]    = {"Read All",         "Read every sound from the instrument; nothing in the instrument changes"                               },
+    [eDoStop]       = {"Stop",             "Stop reading; the sounds read so far stay here"                                                        },
+    [eDoOpen]       = {"Open...",          "Open a file of sounds in place of the list: SysEx, or a MIDI file of SysEx"                            },
+    [eDoSaveAll]    = {"Save All...",      "Save every sound in the list as one SysEx file"                                                        },
+    [eDoSavePicked] = {"Save Selected...", "Save only the selected sounds as a SysEx file"                                                         },
+    [eDoCategory]   = {"Category: Any",    "Show one category only"                                                                                },
+    [eDoShow]       = {"Show: All",        "Show all sounds, only the changed ones, or only those held more than once"                             },
+    [eDoPageBefore] = {"< Page",           "The part of the list before this one; the wheel does the same"                                         },
+    [eDoPageAfter]  = {"Page >",           "The next part of the list; the wheel does the same"                                                    },
+    [eDoPickAll]    = {"Select All",       "Select every sound shown, on all its pages"                                                            },
+    [eDoSelect]     = {"Select on Synth",  "Select this place on the instrument: it plays what the instrument has stored there"                    },
+    [eDoLoad]       = {"Load",             "Send the selected sound to the instrument's edit buffer to play and edit; nothing stored there changes"},
+    [eDoRename]     = {"Rename",           "Type a new name for the selected sound, then Return; only here on this computer"                       },
+    [eDoUp]         = {"Move Up",          "Move the selected sounds one place up; only here on this computer"                                     },
+    [eDoDown]       = {"Move Down",        "Move the selected sounds one place down; only here on this computer"                                   },
+    [eDoCopy]       = {"Copy",             "Copy the selected sounds"                                                                              },
+    [eDoPaste]      = {"Paste",            "Paste over the sounds from the first selected place on; only here on this computer"                    },
+    [eDoUndo]       = {"Undo",             "Take back the last change"                                                                             },
+    [eDoRedo]       = {"Redo",             "Put back what Undo took away"                                                                          },
 };
 
 typedef enum {
@@ -147,6 +151,7 @@ static uint16_t              gShown[PLACES_MOST];        // places, in the order
 static uint32_t              gShownCount;
 static bool                  gPicked[PLACES_MOST];
 static bool                  gDouble[PLACES_MOST];
+static int                   gLoaded   = -1;             // the place last sent to the edit buffer
 static uint32_t              gAnchor;                    // a place: Shift-click selects from here
 static uint32_t              gPage;
 static uint32_t              gRows     = 1;
@@ -189,6 +194,39 @@ static void pick_only(uint32_t place) {
     memset(gPicked, 0, sizeof(gPicked));
     gPicked[place] = true;
     gAnchor        = place;
+}
+
+static void load_place(int place) {
+    const uint8_t * sound = (place >= 0) ? sound_library_sound(&gLibrary, (uint32_t)place) : NULL;
+
+    if (sound == NULL) {
+        return;
+    }
+    synth_load_sound(sound, gLibrary.format.length);
+    gLoaded = place;
+    synthlib_request_redraw();
+}
+
+bool library_page_can_step(void) {
+    return (gLibrary.held > 0) && (gReader.state != eSoundReadRunning) && synth_can_load_sound(gLibrary.format.length);
+}
+
+// notes §6
+void library_page_step(int delta) {
+    int place = (gLoaded >= 0) ? gLoaded + delta : (first_picked() >= 0) ? first_picked() : 0;
+
+    if (!library_page_can_step()) {
+        return;
+    }
+
+    while ((place >= 0) && (place < (int)gLibrary.places) && (sound_library_sound(&gLibrary, (uint32_t)place) == NULL)) {
+        place += (delta < 0) ? -1 : 1;
+    }
+
+    if ((place >= 0) && (place < (int)gLibrary.places)) {
+        load_place(place);
+        pick_only((uint32_t)place);
+    }
 }
 
 static bool changed(uint32_t place) {
@@ -268,6 +306,21 @@ static void list_sounds(void) {
 
 static void place_label(uint32_t place, char * out, size_t size) {
     snprintf(out, size, "%c%03u", 'A' + (char)(place / (uint32_t)gLibrary.format.perBank), (place % (uint32_t)gLibrary.format.perBank) + 1);
+}
+
+bool library_page_loaded(char * label, size_t length) {
+    char name[SOUND_LIBRARY_NAME + 1];
+
+    if (gLoaded < 0) {
+        return false;
+    }
+    sound_library_name(&gLibrary, (uint32_t)gLoaded, name);
+
+    if ((name[0] == '\0') || (strcmp(name, gDevice.progName) != 0)) {
+        return false;                                    // another sound has come from the instrument since
+    }
+    place_label((uint32_t)gLoaded, label, length);
+    return true;
 }
 
 static uint32_t pages(void) {
@@ -429,6 +482,7 @@ static void on_open(const char * path) {
     }
     sound_library_free(&gLibrary);
     gLibrary = opened;
+    gLoaded  = -1;
     sound_library_copy(&gBase, &gLibrary);
     gUnsaved = false;
     keep_file_name(path);
@@ -491,9 +545,14 @@ static void start_reading(uint32_t first, uint32_t count) {
         before_change();
     }
     midi_hold_layout(true);
+    synth_put_off_sound_read();                          // one at a time: the page's first
     sound_reader_start(&gReader, &gLibrary.format, first, count);
     midi_hold_layout(false);
     gStatus[0] = '\0';
+}
+
+bool library_page_reading(void) {
+    return reading();
 }
 
 bool library_page_hear(const uint8_t * data, uint32_t length) {
@@ -627,6 +686,13 @@ static bool offered(int which) {
         case eDoCopy:
             return !busy && (picked_count() > 0) && (gLibrary.held > 0);
 
+        case eDoSelect:
+            return !busy && gDevice.connected && (picked_count() == 1);
+
+        case eDoLoad:
+            return !busy && (picked_count() == 1) && synth_can_load_sound(gLibrary.format.length)
+                   && (sound_library_sound(&gLibrary, (uint32_t)first_picked()) != NULL);
+
         case eDoRename:
             return !busy && (picked_count() == 1) && (sound_library_sound(&gLibrary, (uint32_t)first_picked()) != NULL);
 
@@ -668,6 +734,15 @@ static double button_row(tArea area, double x, double y, int from, int to) {
     for (int i = from; i <= to; i++) {
         char       label[64];
 
+        bool       absent = ((i == eDoSelect) && ((int32_t)synth_panel_config()->bankCount < gLibrary.format.banks))
+                            || ((i == eDoLoad) && !synth_panel_config()->partsDump);
+
+        if (absent) {
+            gButtons[i] = (tRectangle){
+                0
+            };                                           // its layout has no "bankSelect" for them
+            continue;
+        }
         snprintf(label, sizeof(label), "%s", kDo[i].label);
 
         if (i == eDoShow) {
@@ -675,8 +750,8 @@ static double button_row(tArea area, double x, double y, int from, int to) {
         } else if ((i == eDoCategory) && (gCategory != ANY_CATEGORY)) {
             snprintf(label, sizeof(label), "Category: %s", category_name(gCategory));
         }
-        tRectangle rect = {{x, y}, {get_text_width(label, BUTTON_H, eNoCache), BUTTON_H}};
-        tRgb       face = offered(i) ? (tRgb)RGB_GREY_7 : (tRgb)RGB_GREY_3;
+        tRectangle rect   = {{x, y}, {get_text_width(label, BUTTON_H, eNoCache), BUTTON_H}};
+        tRgb       face   = offered(i) ? (tRgb)RGB_GREY_7 : (tRgb)RGB_GREY_3;
 
         draw_button(area, rect, label, ((gHold == eHoldButton) && (gHeld == i)) ? synthlib_button_held_colour(face) : face);
         gButtons[i] = draw_button_bounds(rect);
@@ -776,6 +851,7 @@ static void start_afresh(const tPanelLibrary * library) {
     memset(gPicked, 0, sizeof(gPicked));
     gCopied      = NULL;
     gCopiedCount = 0;
+    gLoaded      = -1;
     gUnsaved     = false;
     gBank        = 0;
     gCategory    = ANY_CATEGORY;
@@ -793,9 +869,9 @@ static void draw_foot(tArea area, double x, double y) {
     if (gHover >= 0) {
         snprintf(text, sizeof(text), "%s", kDo[gHover].hint);
     } else if (gLibrary.held == 0) {
-        snprintf(text, sizeof(text), "Read All fetches the sounds from the instrument; Open takes them from a file. Nothing here writes to the instrument.");
+        snprintf(text, sizeof(text), "Read All fetches the sounds from the instrument; Open takes them from a file. Nothing stored in the instrument is changed.");
     } else {
-        snprintf(text, sizeof(text), "Shift-click selects several. Drag sounds onto another place to exchange them. An orange edge marks a sound changed here. Nothing here writes to the instrument.");
+        snprintf(text, sizeof(text), "Shift-click selects several. Drag sounds onto another place to exchange them. An orange edge marks a sound changed here. Nothing stored in the instrument is changed.");
     }
     text_at(area, x, y, 11.0, (tRgb)RGB_GREY_7, text);
 }
@@ -947,6 +1023,16 @@ static void action(int which, tCoord at) {
                 gPicked[gShown[i]] = true;
             }
 
+            break;
+
+        case eDoSelect:
+            synth_korg_select_program((uint8_t)((uint32_t)first_picked() / perBank), ((uint32_t)first_picked() % perBank) + 1);
+            break;
+
+        case eDoLoad:
+            midi_hold_layout(true);
+            load_place(first_picked());
+            midi_hold_layout(false);
             break;
 
         case eDoRename:

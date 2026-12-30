@@ -19,6 +19,10 @@ CT (priority order)
 - With it: presets held in the plug-in (our collection), sent to the hardware's edit buffer on a program change from the host, so the DAW selects sounds without storing them in the synth
 
 - Blofeld Library page: send sounds back to the instrument, asking first (reading is done, libraryPage.md); build the page on Windows and Linux
+- CHECK ON HARDWARE Blofeld: Library page's Load, and Prev/Next through the downloaded sounds (tried against a pretend Blofeld only, 2026-12-30)
+- Hydrasynth: macros, ribbon, scales and voice colours on the panel; names for the effects' five parameters, which change with the effect; the vibrato's tenths
+- Hydrasynth: send patches back to a stored place, asking first, with a copy of what is there taken before
+- CHECK ON HARDWARE Hydrasynth: turn its own knobs with the page open - the dials follow in a simulation only; the arp's Tap Trig and Latch have no NRPN that works
 
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 

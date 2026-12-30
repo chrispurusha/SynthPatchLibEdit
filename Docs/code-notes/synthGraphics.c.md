@@ -56,6 +56,11 @@ no known program to mean something.
 draw_button_bounds(): these rects are drawn via draw_button() (which draws
 DRAW_BUTTON_MARGIN larger bottom/right), so hit-test the true drawn bounds.
 
+Exception: `dumpFormat library` (panelConfig.h notes §89). Nothing is shown there until a program is selected, and the instrument
+cannot say which one is, so either button starts at the first one.
+
+And wherever the Library page holds sounds the instrument can be sent (libraryPage.md §6): the buttons step through those.
+
 ## 4. in `synth_action_patch_nav()`
 
 Skipped while a dump-only dial change or program-name edit is

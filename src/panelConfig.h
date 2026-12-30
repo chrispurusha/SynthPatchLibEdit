@@ -245,6 +245,15 @@ typedef struct tPanelDial {
                                       // for a 14-bit CC pair, not just a single byte
     uint8_t             nativeValue;  // live native value, if nativeMax != 0; unused otherwise
 
+    // notes §90: an edit sent and heard as an NRPN
+    bool                hasNrpn;
+    uint32_t            nrpn;         // its number's high seven bits, then its low seven
+    int32_t             nrpnMsb;      // the number is shared: the value's MSB is this one, its LSB the value. -1 = not shared
+    uint32_t            nrpnScale;    // what is sent is the value times this
+    int32_t             nrpnList;     // notes §90: the "sendList" holding what is sent for each value. -1 = the value itself
+    bool                nrpnPending;
+    double              nrpnSetMs;    // when it was last set here
+
     // notes §12
     bool                hasPendingCc;
     uint32_t            pendingRawValue;
@@ -265,6 +274,7 @@ typedef struct tPanelDial {
     uint32_t dumpShift;          // bits to shift right before masking (default 0)
     uint32_t dumpMask;           // mask applied after shifting (default 0xFF = whole byte)
     uint32_t dumpPart;           // notes §65: which "dumpPart" holds dumpOffset
+    bool     dumpWord;           // notes §89: two bytes there, low one first, two's complement
     uint32_t dumpFirst;          // notes §69: the byte at the dial's first position ...
     uint32_t dumpStep;           // ... and how far each position moves it (0 = the byte is the position)
 
@@ -491,6 +501,16 @@ typedef struct {
     char hint[160];
 } tFileServer;
 
+#define PANEL_MAX_SEND_LISTS    4
+#define PANEL_SEND_LIST_LEN     512
+
+// notes §90
+typedef struct {
+    char     name[PANEL_ID_LEN];
+    uint16_t values[PANEL_SEND_LIST_LEN];
+    uint32_t count;
+} tSendList;
+
 typedef struct {
     char     deviceName[PANEL_LABEL_LEN];
     char     description[128]; // one-line summary from the file's "description"
@@ -511,6 +531,7 @@ typedef struct {
     bool          channelFixed;               // notes §64: "channelDetect no"
     // notes §26
     char          midiPortName[64];
+    bool          midiPortOnly;            // midiComms.c notes §40: "midiPortOnly yes" - nothing is heard from another port
 
     // notes §27
     uint8_t       stateRequestSysEx[32];
@@ -581,6 +602,10 @@ typedef struct {
 
     // notes §65: "dumpFormat parts" - a program in one or more messages, an edit sending them all back
     bool          partsDump;
+    uint32_t      firstProgram;            // notes §89: what the instrument calls a bank's first program, 0 or 1
+    bool          libraryDump;             // notes §89: "dumpFormat library" - what is shown is read as the "library" line says
+    tSendList     sendLists[PANEL_MAX_SEND_LISTS];
+    uint32_t      sendListCount;
     struct {
         int16_t  reply[16];
         uint32_t replyLen;

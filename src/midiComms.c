@@ -278,7 +278,7 @@ static MIDIEndpointRef find_dest_for_source(MIDIEndpointRef src) {
 
 // Declared below (its own comment there covers what it does) — needed here
 // too now that process_identity_replies() can also fall back to it.
-static MIDIEndpointRef find_destination_by_name(const char * substr);
+static MIDIEndpointRef find_port_by_name(bool input, const char * substr);
 
 // notes §11
 
@@ -303,7 +303,7 @@ static bool connect_to_reply(const tIdentityReplyData * reply, const char * want
     tPanelConfig *  cfg  = synth_panel_config();
     MIDIEndpointRef src  = (MIDIEndpointRef)reply->source;
     MIDIEndpointRef dest = (wantOut[0] != '\0') ? synthlib_midi_find_port(false, wantOut)
-                           : (cfg->midiPortName[0] != '\0') ? find_destination_by_name(cfg->midiPortName)
+                           : (cfg->midiPortName[0] != '\0') ? find_port_by_name(false, cfg->midiPortName)
                            : find_dest_for_source(src);
 
     if (dest == 0) {
@@ -445,22 +445,22 @@ static void connect_all_midi_sources(void) {
 }
 
 // Case-insensitive substring match, as the Mac's CFStringFind
-static MIDIEndpointRef find_destination_by_name(const char * substr) {
+static MIDIEndpointRef find_port_by_name(bool input, const char * substr) {
     if ((substr == NULL) || (substr[0] == '\0')) {
         return 0;
     }
     size_t    needleLen = strlen(substr);
-    ItemCount destCount = MIDIGetNumberOfDestinations();
+    ItemCount count     = input ? MIDIGetNumberOfSources() : MIDIGetNumberOfDestinations();
 
-    for (ItemCount i = 0; i < destCount; i++) {
-        MIDIEndpointRef dest                              = MIDIGetDestination(i);
+    for (ItemCount i = 0; i < count; i++) {
+        MIDIEndpointRef port                              = input ? MIDIGetSource(i) : MIDIGetDestination(i);
         char            name[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
 
-        synthlib_midi_port_name(dest, name, sizeof(name));
+        synthlib_midi_port_name(port, name, sizeof(name));
 
         for (size_t p = 0; name[p] != '\0' && strlen(name + p) >= needleLen; p++) {
             if (strncasecmp(name + p, substr, needleLen) == 0) {
-                return dest;
+                return port;
             }
         }
     }
@@ -490,30 +490,30 @@ static void connect_all_midi_sources(void) {
 
 // notes §18
 
-static MIDIEndpointRef find_destination_by_name(const char * substr) {
+static MIDIEndpointRef find_port_by_name(bool input, const char * substr) {
     if ((substr == NULL) || (substr[0] == '\0')) {
         return 0;
     }
-    CFStringRef     needle    = CFStringCreateWithCString(NULL, substr, kCFStringEncodingUTF8);
+    CFStringRef     needle = CFStringCreateWithCString(NULL, substr, kCFStringEncodingUTF8);
 
     if (needle == NULL) {
         return 0;
     }
-    MIDIEndpointRef found     = 0;
-    ItemCount       destCount = MIDIGetNumberOfDestinations();
+    MIDIEndpointRef found  = 0;
+    ItemCount       count  = input ? MIDIGetNumberOfSources() : MIDIGetNumberOfDestinations();
 
-    for (ItemCount i = 0; i < destCount && found == 0; i++) {
-        MIDIEndpointRef dest = MIDIGetDestination(i);
+    for (ItemCount i = 0; i < count && found == 0; i++) {
+        MIDIEndpointRef port = input ? MIDIGetSource(i) : MIDIGetDestination(i);
         CFStringRef     name = NULL;
-        MIDIObjectGetStringProperty(dest, kMIDIPropertyDisplayName, &name);
+        MIDIObjectGetStringProperty(port, kMIDIPropertyDisplayName, &name);
 
         if (name == NULL) {
-            MIDIObjectGetStringProperty(dest, kMIDIPropertyName, &name);
+            MIDIObjectGetStringProperty(port, kMIDIPropertyName, &name);
         }
 
         if (name != NULL) {
             if (CFStringFind(name, needle, kCFCompareCaseInsensitive).location != kCFNotFound) {
-                found = dest;
+                found = port;
             }
             CFRelease(name);
         }
@@ -556,6 +556,10 @@ static void connect_without_identity(void) {
         }
     }
 
+    if ((onlySrc == 0) && cfg->midiPortOnly) {
+        onlySrc = find_port_by_name(true, cfg->midiPortName);   // notes §40; none: any source, as without it
+    }
+
     if (wantOut[0] != '\0') {
         dest = synthlib_midi_find_port(false, wantOut);
 
@@ -563,7 +567,7 @@ static void connect_without_identity(void) {
             return; // chosen output not visible yet — caller retries after a short wait
         }
     } else if (cfg->midiPortName[0] != '\0') {
-        dest = find_destination_by_name(cfg->midiPortName);
+        dest = find_port_by_name(false, cfg->midiPortName);
 
         if (dest == 0) {
             return; // named port not visible yet — caller retries after a short wait

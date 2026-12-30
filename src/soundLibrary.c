@@ -26,6 +26,7 @@ extern "C" {
 #include <stdlib.h>
 #include <string.h>
 
+#include "payloadWrap.h"
 #include "soundLibrary.h"
 
 #define REPLY_WAIT    1.5                  // seconds
@@ -38,14 +39,30 @@ static bool head_fits(const int32_t * head, int32_t length, int32_t bankAt, int3
     return (length > 1) && (length <= SOUND_LIBRARY_HEAD) && (head[0] == 0xF0) && (bankAt > 0) && (bankAt < length) && (placeAt > 0) && (placeAt < length);
 }
 
+static int32_t chunk_count(const tSoundLibraryFormat * f) {
+    return (f->length + SOUND_LIBRARY_CHUNK - 1) / SOUND_LIBRARY_CHUNK;
+}
+
+static bool chunked_fits(const tSoundLibraryFormat * f) {
+    const tChunkedFormat * c = &f->chunked;
+
+    return (c->headLength > 1) && (c->head[0] == 0xF0) && ((c->open.length == 0) == (c->opened.length == 0))
+           && (c->request.bankAt >= 0) && (c->request.placeAt >= 0) && (c->chunk.atAt >= 0) && (c->chunk.countAt >= 0) && (c->ack.atAt >= 0)
+           && (c->bankIn >= 0) && (c->bankIn < f->length) && (c->placeIn >= 0) && (c->placeIn < f->length) && (c->slotIn + 1 < f->length);
+}
+
 bool sound_library_format_fits(const tSoundLibraryFormat * f) {
-    return head_fits(f->request, f->requestLength, f->requestBankAt, f->requestPlaceAt)
-           && head_fits(f->reply, f->replyLength, f->replyBankAt, f->replyPlaceAt)
-           && (f->request[f->requestLength - 1] == 0xF7)
+    bool messages = f->chunked.present ? chunked_fits(f)
+                    : head_fits(f->request, f->requestLength, f->requestBankAt, f->requestPlaceAt)
+                    && head_fits(f->reply, f->replyLength, f->replyBankAt, f->replyPlaceAt)
+                    && (f->request[f->requestLength - 1] == 0xF7)
+                    && (f->sumFrom > 0) && (f->sumFrom <= f->replyLength);
+
+    return messages
            && (f->length > 0) && (f->length <= SOUND_LIBRARY_LENGTH)
            && (f->banks > 0) && (f->banks <= 26) && (f->perBank > 0) && (f->perBank <= 128)
            && (f->nameAt >= 0) && (f->nameLength > 0) && (f->nameLength <= SOUND_LIBRARY_NAME) && (f->nameAt + f->nameLength <= f->length)
-           && (f->categoryAt < f->length) && (f->sumFrom > 0) && (f->sumFrom <= f->replyLength);
+           && (f->categoryAt < f->length);
 }
 
 void sound_library_free(tSoundLibrary * library) {
@@ -123,7 +140,7 @@ void sound_library_rename(tSoundLibrary * library, uint32_t place, const char * 
     size_t    length = strlen(name);
 
     for (size_t i = 0; i < (size_t)library->format.nameLength; i++) {
-        out[i] = (i < length) ? (uint8_t)name[i] : ' ';
+        out[i] = (i < length) ? (uint8_t)name[i] : library->format.chunked.present ? 0 : ' ';
     }
 }
 
@@ -134,6 +151,9 @@ void sound_library_name(const tSoundLibrary * library, uint32_t place, char * ou
     for (int32_t i = 0; (sound != NULL) && (i < library->format.nameLength); i++) {
         uint8_t c = sound[library->format.nameAt + i];
 
+        if ((c == 0) && library->format.chunked.present) {
+            break;                                       // what an older, longer name left may follow it
+        }
         out[n++] = ((c >= 0x20) && (c <= 0x7E)) ? (char)c : ' ';
     }
 
@@ -212,6 +232,166 @@ int32_t sound_library_take(const tSoundLibraryFormat * format, const uint8_t * m
     return (message[format->replyBankAt] * format->perBank) + message[format->replyPlaceAt];
 }
 
+// ---- Chunks - notes §4 -----------------------------------------------------------------------------------------
+
+static uint32_t chunked_message(const tSoundLibraryFormat * format, const tChunkMessage * message, uint32_t place, int32_t at, const uint8_t * data, uint32_t length, uint8_t * out, uint32_t outMost) {
+    uint8_t  bytes[SOUND_LIBRARY_SHORT + SOUND_LIBRARY_CHUNK];
+    uint32_t n = (uint32_t)message->length;
+
+    memcpy(bytes, message->bytes, n);
+
+    if (message->bankAt >= 0) {
+        bytes[message->bankAt] = (uint8_t)(place / (uint32_t)format->perBank);
+    }
+
+    if (message->placeAt >= 0) {
+        bytes[message->placeAt] = (uint8_t)(place % (uint32_t)format->perBank);
+    }
+
+    if (message->atAt >= 0) {
+        bytes[message->atAt] = (uint8_t)at;
+    }
+
+    if (message->countAt >= 0) {
+        bytes[message->countAt] = (uint8_t)chunk_count(format);
+    }
+
+    if (length > 0) {
+        memcpy(&bytes[n], data, length);
+    }
+    return payload_wrap(format->chunked.head, (uint32_t)format->chunked.headLength, bytes, n + length, out, outMost);
+}
+
+static bool is_message(const tChunkMessage * message, const uint8_t * bytes, uint32_t length) {
+    if ((message->length == 0) || (length < (uint32_t)message->length)) {
+        return false;
+    }
+
+    for (int32_t i = 0; i < message->length; i++) {
+        if ((i != message->bankAt) && (i != message->placeAt) && (i != message->atAt) && (i != message->countAt) && (bytes[i] != message->bytes[i])) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool sound_library_gather(const tSoundLibraryFormat * format, tChunkGather * gather, const uint8_t * message, uint32_t length, int32_t * place) {
+    const tChunkedFormat * c     = &format->chunked;
+    uint8_t                bytes[SOUND_LIBRARY_SHORT + SOUND_LIBRARY_CHUNK];
+    uint32_t               count = (uint32_t)chunk_count(format);
+    uint32_t               had   = payload_unwrap(c->head, (uint32_t)c->headLength, message, length, bytes, sizeof(bytes));
+
+    *place           = -1;
+
+    if (!is_message(&c->chunk, bytes, had)) {
+        return false;
+    }
+    uint32_t               at    = bytes[c->chunk.atAt];
+    uint32_t               size  = (at + 1 == count) ? (uint32_t)format->length - (at * SOUND_LIBRARY_CHUNK) : SOUND_LIBRARY_CHUNK;
+
+    if ((bytes[c->chunk.countAt] != count) || (at >= count) || (had != (uint32_t)c->chunk.length + size)) {
+        return false;
+    }
+    memcpy(&gather->sound[at * SOUND_LIBRARY_CHUNK], &bytes[c->chunk.length], size);
+    gather->have[at] = true;
+    gather->last     = (int32_t)at;
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (!gather->have[i]) {
+            return true;
+        }
+    }
+
+    uint32_t               bank  = gather->sound[c->bankIn];
+    uint32_t               in    = gather->sound[c->placeIn];
+
+    memset(gather->have, 0, sizeof(gather->have));
+
+    if ((bank < (uint32_t)format->banks) && (in < (uint32_t)format->perBank)) {
+        *place                    = (int32_t)((bank * (uint32_t)format->perBank) + in);
+        gather->sound[c->bankIn]  = 0;                   // the same sound in two places is the same bytes
+        gather->sound[c->placeIn] = 0;
+
+        if (c->slotIn >= 0) {
+            gather->sound[c->slotIn]     = 0;
+            gather->sound[c->slotIn + 1] = 0;
+        }
+    }
+    return true;
+}
+
+static bool write_chunks(FILE * file, const tSoundLibraryFormat * format, uint32_t place, const uint8_t * held) {
+    const tChunkedFormat * c     = &format->chunked;
+    uint8_t                sound[SOUND_LIBRARY_LENGTH];
+    uint8_t                message[SOUND_LIBRARY_MESSAGE];
+    int32_t                count = chunk_count(format);
+    bool                   ok    = true;
+
+    memcpy(sound, held, (size_t)format->length);
+    sound[c->bankIn]  = (uint8_t)(place / (uint32_t)format->perBank);
+    sound[c->placeIn] = (uint8_t)(place % (uint32_t)format->perBank);
+
+    if (c->slotIn >= 0) {
+        sound[c->slotIn]     = (uint8_t)(place & 0xFF);
+        sound[c->slotIn + 1] = (uint8_t)(place >> 8);
+    }
+
+    for (int32_t at = 0; ok && (at < count); at++) {
+        int32_t  from   = at * SOUND_LIBRARY_CHUNK;
+        int32_t  size   = (at + 1 == count) ? format->length - from : SOUND_LIBRARY_CHUNK;
+        uint32_t length = chunked_message(format, &c->chunk, place, at, &sound[from], (uint32_t)size, message, sizeof(message));
+
+        ok = (length > 0) && (fwrite(message, 1, length, file) == length);
+    }
+
+    return ok;
+}
+
+static uint32_t read_chunks(const uint8_t * bytes, uint32_t size, tSoundLibrary * library, uint32_t * refused) {
+    const tChunkedFormat * c     = &library->format.chunked;
+    static tChunkGather    gather;
+    uint8_t                message[SOUND_LIBRARY_MESSAGE];
+    uint32_t               found = 0;
+
+    memset(&gather, 0, sizeof(gather));
+
+    for (uint32_t at = 0; at < size; at++) {
+        if (bytes[at] != 0xF0) {
+            continue;
+        }
+        uint32_t from  = at + 1;                         // past a MIDI file's length, as below
+        uint32_t end   = 0;
+        int32_t  place = -1;
+
+        while ((from < size) && (from < at + 5) && (bytes[from] != c->head[1])) {
+            from++;
+        }
+
+        for (end = from; (end < size) && (bytes[end] != 0xF7) && (end - from + 2 < sizeof(message)); end++) {
+        }
+
+        if ((end >= size) || (bytes[end] != 0xF7)) {
+            continue;
+        }
+        message[0] = 0xF0;
+        memcpy(&message[1], &bytes[from], end - from + 1);
+
+        if (sound_library_gather(&library->format, &gather, message, end - from + 2, &place)) {
+            if (place >= 0) {
+                sound_library_put(library, (uint32_t)place, gather.sound);
+                found++;
+            } else if (gather.last + 1 == chunk_count(&library->format)) {
+                (*refused)++;                            // the last chunk, but not all of them, or for no place here
+                memset(gather.have, 0, sizeof(gather.have));
+            }
+            at = end;
+        }
+    }
+
+    return found;
+}
+
 // ---- Files - notes §2 ------------------------------------------------------------------------------------------
 
 static uint8_t * whole_file(const char * path, uint32_t * size) {
@@ -244,6 +424,12 @@ uint32_t sound_library_read_file(const char * path, tSoundLibrary * library, uin
     uint8_t   message[SOUND_LIBRARY_MESSAGE];
 
     *refused = 0;
+
+    if ((bytes != NULL) && library->format.chunked.present) {
+        found = read_chunks(bytes, size, library, refused);
+        free(bytes);
+        return found;
+    }
 
     for (uint32_t at = 0; (bytes != NULL) && (at + whole <= size); at++) {
         if (bytes[at] != 0xF0) {
@@ -295,7 +481,9 @@ bool sound_library_write_file(const char * path, const tSoundLibrary * library, 
     for (uint32_t place = 0; ok && (place < library->places); place++) {
         const uint8_t * sound = ((wanted == NULL) || wanted[place]) ? sound_library_sound(library, place) : NULL;
 
-        if (sound != NULL) {
+        if ((sound != NULL) && library->format.chunked.present) {
+            ok = write_chunks(file, &library->format, place, sound);
+        } else if (sound != NULL) {
             uint32_t length = sound_library_message(&library->format, place, sound, message);
 
             ok = (fwrite(message, 1, length, file) == length);
@@ -329,13 +517,65 @@ void sound_reader_start(tSoundReader * reader, const tSoundLibraryFormat * forma
     reader->state  = eSoundReadRunning;
 }
 
+static bool send_chunked(tSoundReader * reader, const tChunkMessage * message, int32_t at) {
+    uint8_t  out[64];
+    uint32_t length = chunked_message(&reader->format, message, reader->place, at, NULL, 0, out, sizeof(out));
+
+    return (length > 0) && (reader->send != NULL) && reader->send(out, length);
+}
+
+// an instrument left open is slow to answer its own panel
+static void close_link(tSoundReader * reader) {
+    if (reader->format.chunked.present && (reader->send != NULL) && (reader->format.chunked.close.length > 0)) {
+        send_chunked(reader, &reader->format.chunked.close, 0);
+    }
+    reader->opened = false;
+}
+
 void sound_reader_stop(tSoundReader * reader) {
     if (reader->state == eSoundReadRunning) {
         reader->state = eSoundReadStopped;
+        close_link(reader);
     }
 }
 
+static bool hear_chunked(tSoundReader * reader, const uint8_t * message, uint32_t length) {
+    const tChunkedFormat * c     = &reader->format.chunked;
+    uint8_t                bytes[SOUND_LIBRARY_SHORT + SOUND_LIBRARY_CHUNK];
+    int32_t                place = -1;
+
+    if ((reader->state != eSoundReadRunning) || !reader->asked || reader->arrived) {
+        return false;
+    }
+
+    if (!reader->opened && (c->opened.length > 0)) {
+        if (!is_message(&c->opened, bytes, payload_unwrap(c->head, (uint32_t)c->headLength, message, length, bytes, sizeof(bytes)))) {
+            return false;
+        }
+        reader->opened = true;
+        reader->asked  = false;
+        reader->tries  = 0;
+        reader->again  = true;
+        return true;
+    }
+
+    if (!sound_library_gather(&reader->format, &reader->gather, message, length, &place)) {
+        return false;
+    }
+    send_chunked(reader, &c->ack, reader->gather.last);  // the next chunk waits for it
+    reader->heard = true;
+
+    if (place == (int32_t)reader->place) {
+        memcpy(reader->sound, reader->gather.sound, (size_t)reader->format.length);
+        reader->arrived = true;
+    }
+    return true;
+}
+
 bool sound_reader_hear(tSoundReader * reader, const uint8_t * message, uint32_t length) {
+    if (reader->format.chunked.present) {
+        return hear_chunked(reader, message, length);
+    }
     const uint8_t * sound   = NULL;
 
     if (  (reader->state != eSoundReadRunning) || !reader->asked || reader->arrived
@@ -361,9 +601,13 @@ bool sound_reader_tick(tSoundReader * reader, tSoundLibrary * library, double no
     if (reader->state != eSoundReadRunning) {
         return false;
     }
+    reader->send = send;
 
     if (reader->arrived) {
-        sound_library_put(library, reader->place, reader->sound);
+        if (library != NULL) {
+            sound_library_put(library, reader->place, reader->sound);
+        }
+        reader->heard   = false;
         reader->arrived = false;
         reader->once    = false;
         reader->asked   = false;
@@ -372,6 +616,7 @@ bool sound_reader_tick(tSoundReader * reader, tSoundLibrary * library, double no
 
         if (++reader->place == reader->end) {
             reader->state = eSoundReadDone;
+            close_link(reader);
         }
         return true;
     }
@@ -381,22 +626,36 @@ bool sound_reader_tick(tSoundReader * reader, tSoundLibrary * library, double no
         reader->due   = now + (reader->format.gapMs / 1000.0);
     }
 
+    if (reader->heard) {
+        reader->heard = false;
+        reader->due   = now + REPLY_WAIT;
+    }
+
     if (now < reader->due) {
         return false;
     }
 
     if (reader->tries == TRIES_MOST) {
         reader->state = eSoundReadSilent;
+        close_link(reader);
         return false;
     }
     uint8_t  message[SOUND_LIBRARY_HEAD];
-    uint32_t length = sound_library_request(&reader->format, reader->place, message);
+    uint32_t length = reader->format.chunked.present ? 0 : sound_library_request(&reader->format, reader->place, message);
 
     reader->tries++;
     reader->asked = true;
     reader->due   = now + REPLY_WAIT;
 
-    if (!send(message, length)) {
+    if (reader->format.chunked.present) {
+        bool open = reader->opened || (reader->format.chunked.open.length == 0);
+
+        memset(&reader->gather, 0, sizeof(reader->gather));
+
+        if (!send_chunked(reader, open ? &reader->format.chunked.request : &reader->format.chunked.open, 0)) {
+            reader->state = eSoundReadUnsent;
+        }
+    } else if (!send(message, length)) {
         reader->state = eSoundReadUnsent;
     }
     return false;

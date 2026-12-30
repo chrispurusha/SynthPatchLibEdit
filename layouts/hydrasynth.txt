@@ -1,0 +1,1664 @@
+# ASM Hydrasynth - its own USB MIDI port. Checked on a Hydrasynth Deluxe, firmware 2.2.0.
+#
+# From Edisyn's published notes on the instrument (github.com/eclab/edisyn, Sean Luke, Apache 2.0) and ASM's manual.
+# Set System Setup > MIDI page 6: Param TX and Param RX to NRPN. With Param RX Off or CC, edits here are ignored.
+#
+# The instrument cannot send its edit buffer: what is shown is the stored patch that is selected, read when it is selected here or
+# there, and it does not show what was turned on the panel before that. Edits go to the edit buffer only, one NRPN each; nothing
+# here writes to a stored patch. A patch comes in 22 wrapped pieces, each acknowledged ("library", at the end of this file).
+
+device          ASM Hydrasynth
+description     Patches A001 to H128, one NRPN per edit
+manufacturerId  0x00 0x20 0x2B
+identityQuery   no
+channelDetect   no
+midiChannel     1
+midiPort        HYDRASYNTH
+midiPortOnly    yes
+supportsKorgProgramDump no
+dumpFormat      library
+firstProgram    1
+bankSelect      A -1 0
+bankSelect      B -1 1
+bankSelect      C -1 2
+bankSelect      D -1 3
+bankSelect      E -1 4
+bankSelect      F -1 5
+bankSelect      G -1 6
+bankSelect      H -1 7
+
+list Waves "Sine,Triangle,TriSaw,Saw,Square,Pulse 1,Pulse 2,Pulse 3,Pulse 4,Pulse 5,Pulse 6,Horizon 1,Horizon 2,Horizon 3"
+list Waves "Horizon 4,Horizon 5,Horizon 6,Horizon 7,Horizon 8,SyncLav 1,SyncLav 2,SyncLav 3,SyncLav 4,SyncLav 5,Esquire 1,Esquire 2,Esquire 3,Esquire 4"
+list Waves "ChriMey 1,ChriMey 2,ChriMey 3,ChriMey 4,ChriMey 5,ChriMey 6,Spect A 1,Spect A 2,Spect A 3,Spect A 4,Spect A 5,Spect A 6,Spect A 7,Spect X 1"
+list Waves "Spect X 2,Spect X 3,Spect X 4,Spect X 5,Spect X 6,Spect X 7,Klangor 1,Klangor 2,Klangor 3,Klangor 4,Klangor 5,Induct 1,Induct 2,Induct 3"
+list Waves "Scorpio 1,Scorpio 2,Scorpio 3,Scorpio 4,Scorpio 5,Scorpio 6,Scorpio 7,Scorpio 8,Scorpio 9,Belview 1,Belview 2,Belview 3,Belview 4,Belview 5"
+list Waves "Chendom 1,Chendom 2,Chendom 3,Chendom 4,Chendom 5,Chendom 6,Chendom 7,Chendom 8,Glefan 1,Glefan 2,Glefan 3,Glefan 4,Glefan 5,Glefan 6"
+list Waves "Glefan 7,Sqarbel 1,Sqarbel 2,Obob 1,Obob 2,Obob 3,Ingvay 1,Ingvay 2,Ingvay 3,Particl 1,Particl 2,Particl 3,Vokz 1,Vokz 2"
+list Waves "Vokz 3,Vokz 4,Vokz 5,Vokz 6,Flux 1,Flux 2,Flux 3,Flux 4,Flux 5,Alweg 1,Alweg 2,Alweg 3,Alweg 4,Alweg 5"
+list Waves "Alweg 6,Alweg 7,Alweg 8,Tronic 1,Tronic 2,Tronic 3,Tronic 4,Tronic 5,Tronic 6,Duotone 1,Duotone 2,Duotone 3,Duotone 4,Duotone 5"
+list Waves "Duotone 6,Bobanab 1,Bobanab 2,Bobanab 3,Bobanab 4,Melotic 1,Melotic 2,Melotic 3,Melotic 4,Melotic 5,Melotic 6,Melotic 7,Cluster 1,Cluster 2"
+list Waves "Cluster 3,Cluster 4,Cluster 5,Cluster 6,Cluster 7,Cluster 8,Micoten 1,Micoten 2,Micoten 3,Micoten 4,Micoten 5,Orland 1,Orland 2,Orland 3"
+list Waves "Orland 4,Orland 5,Orland 6,Orland 7,Orland 8,Neuton 1,Neuton 2,Neuton 3,Neuton 4,Neuton 5,Neuton 6,Neuton 7,Xfer 1,Xfer 2"
+list Waves "Xfer 3,Xfer 4,Xfer 5,Xfer 6,Xfer 7,Resyn 1,Resyn 2,Resyn 3,Resyn 4,Sano 1,Sano 2,Sano 3,Sano 4,SquRoo 1"
+list Waves "SquRoo 2,SquRoo 3,SquRoo 4,SquRoo 5,SquRoo 6,SquRoo 7,SquRoo 8,SquRoo 9,SquRoo 10,SquRoo 11,SquRoo 12,SquRoo 13,SquRoo 14,SquRoo 15"
+list Waves "Harmon 1,Harmon 2,Harmon 3,Harmon 4,Harmon 5,Harmon 6,Harmon 7,Harmon 8,Harmon 9,Harmon 10,Harmon 11,Harmon 12,Harmon 13,Harmon 14"
+list Waves "Harmon 15,Harmon 16,Harmon 17,Harmon 18,Harmon 19,Harmon 20,Harmon 21,Harmon 22,Harmon 23"
+list ScanWaves "Off,Silence,Sine,Triangle,TriSaw,Saw,Square,Pulse 1,Pulse 2,Pulse 3,Pulse 4,Pulse 5,Pulse 6,Horizon 1"
+list ScanWaves "Horizon 2,Horizon 3,Horizon 4,Horizon 5,Horizon 6,Horizon 7,Horizon 8,SyncLav 1,SyncLav 2,SyncLav 3,SyncLav 4,SyncLav 5,Esquire 1,Esquire 2"
+list ScanWaves "Esquire 3,Esquire 4,ChriMey 1,ChriMey 2,ChriMey 3,ChriMey 4,ChriMey 5,ChriMey 6,Spect A 1,Spect A 2,Spect A 3,Spect A 4,Spect A 5,Spect A 6"
+list ScanWaves "Spect A 7,Spect X 1,Spect X 2,Spect X 3,Spect X 4,Spect X 5,Spect X 6,Spect X 7,Klangor 1,Klangor 2,Klangor 3,Klangor 4,Klangor 5,Induct 1"
+list ScanWaves "Induct 2,Induct 3,Scorpio 1,Scorpio 2,Scorpio 3,Scorpio 4,Scorpio 5,Scorpio 6,Scorpio 7,Scorpio 8,Scorpio 9,Belview 1,Belview 2,Belview 3"
+list ScanWaves "Belview 4,Belview 5,Chendom 1,Chendom 2,Chendom 3,Chendom 4,Chendom 5,Chendom 6,Chendom 7,Chendom 8,Glefan 1,Glefan 2,Glefan 3,Glefan 4"
+list ScanWaves "Glefan 5,Glefan 6,Glefan 7,Sqarbel 1,Sqarbel 2,Obob 1,Obob 2,Obob 3,Ingvay 1,Ingvay 2,Ingvay 3,Particl 1,Particl 2,Particl 3"
+list ScanWaves "Vokz 1,Vokz 2,Vokz 3,Vokz 4,Vokz 5,Vokz 6,Flux 1,Flux 2,Flux 3,Flux 4,Flux 5,Alweg 1,Alweg 2,Alweg 3"
+list ScanWaves "Alweg 4,Alweg 5,Alweg 6,Alweg 7,Alweg 8,Tronic 1,Tronic 2,Tronic 3,Tronic 4,Tronic 5,Tronic 6,Duotone 1,Duotone 2,Duotone 3"
+list ScanWaves "Duotone 4,Duotone 5,Duotone 6,Bobanab 1,Bobanab 2,Bobanab 3,Bobanab 4,Melotic 1,Melotic 2,Melotic 3,Melotic 4,Melotic 5,Melotic 6,Melotic 7"
+list ScanWaves "Cluster 1,Cluster 2,Cluster 3,Cluster 4,Cluster 5,Cluster 6,Cluster 7,Cluster 8,Micoten 1,Micoten 2,Micoten 3,Micoten 4,Micoten 5,Orland 1"
+list ScanWaves "Orland 2,Orland 3,Orland 4,Orland 5,Orland 6,Orland 7,Orland 8,Neuton 1,Neuton 2,Neuton 3,Neuton 4,Neuton 5,Neuton 6,Neuton 7"
+list ScanWaves "Xfer 1,Xfer 2,Xfer 3,Xfer 4,Xfer 5,Xfer 6,Xfer 7,Resyn 1,Resyn 2,Resyn 3,Resyn 4,Sano 1,Sano 2,Sano 3"
+list ScanWaves "Sano 4,SquRoo 1,SquRoo 2,SquRoo 3,SquRoo 4,SquRoo 5,SquRoo 6,SquRoo 7,SquRoo 8,SquRoo 9,SquRoo 10,SquRoo 11,SquRoo 12,SquRoo 13"
+list ScanWaves "SquRoo 14,SquRoo 15,Harmon 1,Harmon 2,Harmon 3,Harmon 4,Harmon 5,Harmon 6,Harmon 7,Harmon 8,Harmon 9,Harmon 10,Harmon 11,Harmon 12"
+list ScanWaves "Harmon 13,Harmon 14,Harmon 15,Harmon 16,Harmon 17,Harmon 18,Harmon 19,Harmon 20,Harmon 21,Harmon 22,Harmon 23"
+list MutantModes "FM-Linear,WavStack,Osc Sync,PW-Orig,PW-Sqeez,PW-ASM,Harmonic,PhazDiff"
+list FmSources "Sine,Triangle,Osc 1,Osc 2,Osc 3,Ring Mod,Noise,Mutant 1,Mutant 2,Mutant 3,Mutant 4,Mod in 1,Mod in 2"
+list RingSources "Osc 1,Osc 2,Osc 3,Noise,Mutant 1,Mutant 2,Mutant 3,Mutant 4,Mod In 1,Mod In 2"
+list Noises "White,Pink,Brown,Red,Blue,Violet,Grey"
+list Filter1 "LP Ladder 12,LP Ladder 24,LP Fat 12,LP Fat 24,LP Gate,LP MS20,HP MS20,LP 3-Ler,BP 3-Ler,HP 3-Ler,Vowel,LP Stn 12,BP Stn 12,HP Stn 12"
+list Filter1 "LP 1 Pole,LP 8 Pole,Vowel (16)"
+list Vowels "AEIOU,AIUEO,AUIOE,AOUIE,IOUAE,UEAOI,IOEAU,UIEAO"
+list Trigs "Off,Note On,LFO1,LFO2,LFO3,LFO4,LFO5,Ribbon On,Ribbon Rel,Sustain,Mod In 1,Mod In 2"
+list LfoWaves "Sine,Triangle,Saw Up,Saw Down,Square,Pulse 27%,Pulse 13%,S & H,Noise,Random,Step"
+list EnvSync "0,1/64 T,1/64,1/32 T,1/64 D,1/32,1/16 T,1/32 D,1/16,1/8 T,1/16 D,1/8,1/4 T,1/8 D"
+list EnvSync "1/4,1/2 T,1/4 D,1/2,1/1 T,1/2 D,1/1,1/1 D,8,12,16,24,32,64"
+list LfoSync "64,32,24,16,12,8,1/1 D,1/1,1/2 D,1/1 T,1/2,1/4 D,1/2 T,1/4"
+list LfoSync "1/8 D,1/4 T,1/8,1/16 D,1/8 T,1/16,1/32 D,1/16 T,1/32,1/64 D,1/32 T,1/64,1/64 T"
+list DelaySync "1/64 T,1/64,1/32 T,1/64 D,1/32,1/16 T,1/32 D,1/16,1/8 T,1/16 D,1/8,1/4 T,1/8 D,1/4"
+list DelaySync "1/2 T,1/4 D,1/2,1/1 T,1/2 D,1/1,1/1 D"
+list VibSync "1/4,1/8,1/16,1/32,1/1 T,1/2 T,1/4 T,1/8 T,1/16 T,1/32 T,1/1 D,1/2 D,1/4 D,1/8 D"
+list VibSync "1/16 D,1/32 D"
+list ArpDivs "1/1,1/2,1/4,1/8,1/16,1/32,1/1 T,1/2 T,1/4 T,1/8 T,1/16 T,1/32 T"
+list ArpModes "Up,Down,Up/Down,Up & Down,Order,Random,Chord,Phrase"
+list FxTypes "Bypass,Chorus,Flanger,Rotary,Phaser,Lo-Fi,Tremolo,EQ,Compressor,Distortion"
+list Poly "Polyphonic,Monophonic,Mono Lo,Mono Hi,Unison,Unison Lo,Unison Hi"
+sendList SourceNumbers 80,81,82,83,84,85,86,87,88,89,8A,8B,8C,8D,8E,8F,92,93,96,94,1AB,97,98,9B,99,9C,9F,E8,9D,9E,1A8,1AA
+sendList SourceNumbers 1AE,1AF,1B0,A8,A9,AA,AB,AC,AD,AE,AF,B0,B1,B2,B3,B4,B5,B6,B7,B8,B9,BA,BB,BC,BD,BE,BF,C0,C1,C2,C3,C4
+sendList SourceNumbers C5,C6,C7,C8,C9,CA,CB,CC,CD,CE,CF,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,DA,DB,DC,DD,DE,DF,E0,E1,E2,E3,E4
+sendList SourceNumbers E5,E6,E7,E8,E9,EA,EB,EC,ED,EE,EF,F0,F1,F2,F3,F4,F5,F6,F7,F8,F9,FA,FB,FC,FD,FE,FF,180,181,182,183,184
+sendList SourceNumbers 185,186,187,188,189,18A,18B,18C,18D,18E,18F,190,191,192,193,194,195,196,197,198,199,19A,19B,19C,19D,19E,19F,1A0,1A1,1A2,1A3,1A4
+sendList SourceNumbers 1A5,1A6,1A7
+sendList DestNumbers 100,230,236,237,235,232,233,234,231,238,239,201,23A,22A,202,23B,22B,203,23C,204,22C,11F,11C,125,122,160,161,162,163,164,165,166
+sendList DestNumbers 167,22D,120,11D,126,123,168,169,16A,16B,16C,16D,16E,16F,22E,121,11E,127,124,170,171,172,173,174,175,176,177,22F,116,11A,11B,117
+sendList DestNumbers 178,179,17A,17B,17C,17D,17E,17F,103,107,109,10B,101,10D,108,10A,10C,104,10E,131,132,133,135,134,128,129,12B,12A,261,260,266,12E
+sendList DestNumbers 12C,12D,263,262,267,264,102,26F,270,26E,274,275,277,276,278,279,27A,27B,27C,27E,272,273,271,211,216,21B,220,225,212,217,21C,221
+sendList DestNumbers 226,213,218,21D,222,227,214,219,21E,223,228,215,21A,21F,224,229,205,20B,206,20C,207,20D,208,20E,209,20F,240,241,242,243,244,245
+sendList DestNumbers 246,247,248,249,24A,24B,24C,24D,24E,24F,250,251,252,253,254,255,256,257,258,259,25A,25B,25C,25D,25E,25F,150,151,152,153,154,155
+sendList DestNumbers 156,157,15A,15B,15D,15E,15F,158,105,106,280,281,282,283,284,285,286,287,288,289,28A,28B,28C,28D,28E,28F,290,291,292,293,294,295
+sendList DestNumbers 296,297,298,299,29A,29B,29C,29D,29E,29F,2A0,2A1,2A2,2A3,2A4,2A5,2A6,2A7,2A8,2A9,2AA,2AB,2AC,2AD,2AE,2AF,2B0,2B1,2B2,2B3,2B4,2B5
+sendList DestNumbers 2B6,2B7,2B8,2B9,2BA,2BB,2BC,2BD,2BE,2BF,2C0,2C1,2C2,2C3,2C4,2C5,2C6,2C7,2C8,2C9,2CA,2CB,2CC,2CD,2CE,2CF,2D0,2D1,2D2,2D3,2D4,2D5
+sendList DestNumbers 2D6,2D7,2D8,2D9,2DA,2DB,2DC,2DD,2DE,2DF,2E0,2E1,2E2,2E3,2E4,2E5,2E6,2E7,2E8,2E9,2EA,2EB,2EC,2ED,2EE,2EF,2F0,2F1,2F2,2F3,2F4,2F5
+sendList DestNumbers 2F6,2F7,2F8,2F9,2FA,2FB,2FC,2FD,2FE,2FF
+list Sources "Off,Env 1,Env 2,Env 3,Env 4,Env 5,LFO 1,LFO 2,LFO 3,LFO 4,LFO 5,LFO 1 Unipolar,LFO 2 Unipolar,LFO 3 Unipolar"
+list Sources "LFO 4 Unipolar,LFO 5 Unipolar,Chan Aftertouch,Poly Aftertouch,Keytrack,Note-On Vel,Note-Off Vel,Pitch Wheel,Mod Wheel,Ribbon Absolute,Ribbon Unipolar,Ribbon Relative,Expression Ped,CC 64 / Sustain"
+list Sources "Mod In 1,Mod In 2,MPE-X,MPE-Y Absolute,MPE-Y Relative,Voice Mod,Voice Mod+,CC 0,CC 1,CC 2,CC 3,CC 4,CC 5,CC 6"
+list Sources "CC 7,CC 8,CC 9,CC 10,CC 11,CC 12,CC 13,CC 14,CC 15,CC 16,CC 17,CC 18,CC 19,CC 20"
+list Sources "CC 21,CC 22,CC 23,CC 24,CC 25,CC 26,CC 27,CC 28,CC 29,CC 30,CC 31,CC 32,CC 33,CC 34"
+list Sources "CC 35,CC 36,CC 37,CC 38,CC 39,CC 40,CC 41,CC 42,CC 43,CC 44,CC 45,CC 46,CC 47,CC 48"
+list Sources "CC 49,CC 50,CC 51,CC 52,CC 53,CC 54,CC 55,CC 56,CC 57,CC 58,CC 59,CC 60,CC 61,CC 62"
+list Sources "CC 63,CC 64 / Sustain,CC 65,CC 66,CC 67,CC 68,CC 69,CC 70,CC 71,CC 72,CC 73,CC 74,CC 75,CC 76"
+list Sources "CC 77,CC 78,CC 79,CC 80,CC 81,CC 82,CC 83,CC 84,CC 85,CC 86,CC 87,CC 88,CC 89,CC 90"
+list Sources "CC 91,CC 92,CC 93,CC 94,CC 95,CC 96,CC 97,CC 98,CC 99,CC 100,CC 101,CC 102,CC 103,CC 104"
+list Sources "CC 105,CC 106,CC 107,CC 108,CC 109,CC 110,CC 111,CC 112,CC 113,CC 114,CC 115,CC 116,CC 117,CC 118"
+list Sources "CC 119,CC 120,CC 121,CC 122,CC 123,CC 124,CC 125,CC 126,CC 127"
+list Dests "Off,Arp Mode,Arp Division,Arp Swing,Arp Gate,Arp Octave,Arp Oct Mode,Arp Length,Arp Phrase,Arp Ratchet,Arp Chance,Osc 1 Pitch,Osc 1 Wave,Osc 1 WaveScan"
+list Dests "Osc 2 Pitch,Osc 2 Wave,Osc 2 WaveScan,Osc 3 Pitch,Osc 3 Wave,All Osc Pitch,Mut 1 Ratio,Mut 1 Depth,Mut 1 Window,Mut 1 Feedback,Mut 1 Dry/Wet,Mut 1 Warp 1,Mut 1 Warp 2,Mut 1 Warp 3"
+list Dests "Mut 1 Warp 4,Mut 1 Warp 5,Mut 1 Warp 6,Mut 1 Warp 7,Mut 1 Warp 8,Mut 2 Ratio,Mut 2 Depth,Mut 2 Window,Mut 2 Feedback,Mut 2 Dry/Wet,Mut 2 Warp 1,Mut 2 Warp 2,Mut 2 Warp 3,Mut 2 Warp 4"
+list Dests "Mut 2 Warp 5,Mut 2 Warp 6,Mut 2 Warp 7,Mut 2 Warp 8,Mut 3 Ratio,Mut 3 Depth,Mut 3 Window,Mut 3 Feedback,Mut 3 Dry/Wet,Mut 3 Warp 1,Mut 3 Warp 2,Mut 3 Warp 3,Mut 3 Warp 4,Mut 3 Warp 5"
+list Dests "Mut 3 Warp 6,Mut 3 Warp 7,Mut 3 Warp 8,Mut 4 Ratio,Mut 4 Depth,Mut 4 Window,Mut 4 Feedback,Mut 4 Dry/Wet,Mut 4 Warp 1,Mut 4 Warp 2,Mut 4 Warp 3,Mut 4 Warp 4,Mut 4 Warp 5,Mut 4 Warp 6"
+list Dests "Mut 4 Warp 7,Mut 4 Warp 8,Ring Mod Depth,Osc 1 Vol,Osc 2 Vol,Osc 3 Vol,Ring Mod Vol,Noise Vol,Osc 1 Pan,Osc 2 Pan,Osc 3 Pan,Ring Mod Pan,Noise Pan,Osc 1 F1/2"
+list Dests "Osc 2 F1/2,Osc 3 F1/2,Ring Mod F1/2,Noise F1/2,Filt 1 Cutoff,Filt 1 Resonance,Filt 1 Drive,Filt 1 Control,Filt 1 Env 1,Filt 1 LFO 1,Filt 1 Keytrack,Filt 2 Morph,Filt 2 Cutoff,Filt 2 Resonance"
+list Dests "Filt 2 Env 1,Filt 2 LFO 1,Filt 2 Keytrack,Amp LFO 2,Amp Level,Pre-FX Param1,Pre-FX Param2,Pre-FX Dry/Wet,Delay Time,Delay Feedback,Delay Wet Tone,Delay Feed Tone,Delay Dry/Wet,Reverb Time"
+list Dests "Reverb Tone,Reverb Hi Damp,Reverb Lo Damp,Reverb Dry/Wet,Post-FX Param1,Post-FX Param2,Post-FX Dry/Wet,Env 1 Attack,Env 1 Hold,Env 1 Decay,Env 1 Sustain,Env 1 Release,Env 2 Attack,Env 2 Hold"
+list Dests "Env 2 Decay,Env 2 Sustain,Env 2 Release,Env 3 Attack,Env 3 Hold,Env 3 Decay,Env 3 Sustain,Env 3 Release,Env 4 Attack,Env 4 Hold,Env 4 Decay,Env 4 Sustain,Env 4 Release,Env 5 Attack"
+list Dests "Env 5 Hold,Env 5 Decay,Env 5 Sustain,Env 5 Release,LFO 1 Rate,LFO 1 Level,LFO 2 Rate,LFO 2 Level,LFO 3 Rate,LFO 3 Level,LFO 4 Rate,LFO 4 Level,LFO 5 Rate,LFO 5 Level"
+list Dests "Matrix 1 Depth,Matrix 2 Depth,Matrix 3 Depth,Matrix 4 Depth,Matrix 5 Depth,Matrix 6 Depth,Matrix 7 Depth,Matrix 8 Depth,Matrix 9 Depth,Matrix 10 Depth,Matrix 11 Depth,Matrix 12 Depth,Matrix 13 Depth,Matrix 14 Depth"
+list Dests "Matrix 15 Depth,Matrix 16 Depth,Matrix 17 Depth,Matrix 18 Depth,Matrix 19 Depth,Matrix 20 Depth,Matrix 21 Depth,Matrix 22 Depth,Matrix 23 Depth,Matrix 24 Depth,Matrix 25 Depth,Matrix 26 Depth,Matrix 27 Depth,Matrix 28 Depth"
+list Dests "Matrix 29 Depth,Matrix 30 Depth,Matrix 31 Depth,Matrix 32 Depth,Macro 1,Macro 2,Macro 3,Macro 4,Macro 5,Macro 6,Macro 7,Macro 8,Detune,Analog Feel"
+list Dests "Pitch Bend,Vibrato Amount,Vibrato Rate,Glide Time,CV Mod Out 1,CV Mod Out 2,CC 0,CC 1,CC 2,CC 3,CC 4,CC 5,CC 6,CC 7"
+list Dests "CC 8,CC 9,CC 10,CC 11,CC 12,CC 13,CC 14,CC 15,CC 16,CC 17,CC 18,CC 19,CC 20,CC 21"
+list Dests "CC 22,CC 23,CC 24,CC 25,CC 26,CC 27,CC 28,CC 29,CC 30,CC 31,CC 32,CC 33,CC 34,CC 35"
+list Dests "CC 36,CC 37,CC 38,CC 39,CC 40,CC 41,CC 42,CC 43,CC 44,CC 45,CC 46,CC 47,CC 48,CC 49"
+list Dests "CC 50,CC 51,CC 52,CC 53,CC 54,CC 55,CC 56,CC 57,CC 58,CC 59,CC 60,CC 61,CC 62,CC 63"
+list Dests "CC 64,CC 65,CC 66,CC 67,CC 68,CC 69,CC 70,CC 71,CC 72,CC 73,CC 74,CC 75,CC 76,CC 77"
+list Dests "CC 78,CC 79,CC 80,CC 81,CC 82,CC 83,CC 84,CC 85,CC 86,CC 87,CC 88,CC 89,CC 90,CC 91"
+list Dests "CC 92,CC 93,CC 94,CC 95,CC 96,CC 97,CC 98,CC 99,CC 100,CC 101,CC 102,CC 103,CC 104,CC 105"
+list Dests "CC 106,CC 107,CC 108,CC 109,CC 110,CC 111,CC 112,CC 113,CC 114,CC 115,CC 116,CC 117,CC 118,CC 119"
+list Dests "CC 120,CC 121,CC 122,CC 123,CC 124,CC 125,CC 126,CC 127"
+list Quants "Off,257,129,65,33,17,9,5,3"
+list Bits "Off,16,12,10,9,8,7,6,5,4,3,2"
+list Categories "Ambient,Arp,Bass,BassLead,Brass,Chord,Drum,E-piano,FX,FxMusic,Keys,Lead,Organ,Pad"
+list Categories "Perc,Rhythmic,Sequence,Strings,Vocal"
+list Loops "Off,2,3,4,5,6,7,8,9,10,11,12,13,14"
+list Loops "15,16,17,18,19,20,21,22,23,24,25,26,27,28"
+list Loops "29,30,31,32,33,34,35,36,37,38,39,40,41,42"
+list Loops "43,44,45,46,47,48,49,50,Infinite"
+list Side "Off,BPM Duck,Tap,Mod In 1,Mod In 2"
+
+scale Level "" points="0:0,1024:128" places=1
+scale Bipolar "" points="0:-64,1024:64" places=1 signed=1
+scale Depth "" points="0:-128,1024:128" places=1 signed=1
+scale Percent "%" points="0:0,1024:100" places=1
+scale Feedback "%" points="0:0,1024:150"
+scale Track "%" points="0:-200,1024:200" signed=1
+scale Split "% F2" points="0:0,1024:100"
+scale Scan "" points="0:1,1024:8" places=1
+scale Key "%" points="0:0,200:200"
+scale Ratio "" points="0:0.25,64:0.33333,128:0.4,256:0.6,320:0.66667,384:0.75,448:0.8,512:1,704:4,832:8,896:16,960:32,1024:64" places=3
+scale Attack "ms" points="0:0,160:20,240:40,320:80,400:160,480:320,560:640,640:1280,720:2560,800:5120,880:10000,960:20000,1024:36000"
+scale Decay "ms" points="0:0,158:40,236:80,315:160,394:320,473:640,551:1280,630:2560,709:5120,788:10000,835:16000,1024:60000"
+scale Delay7 "ms" points="0:0,20:20,30:40,40:80,50:160,60:320,70:640,80:1280,90:2560,100:5120,110:10000,122:22000,127:32000"
+scale LfoRate "Hz" points="0:0.02,64:0.03,128:0.06,192:0.11,256:0.19,320:0.33,384:0.57,448:0.99,512:1.73,576:3.03,640:5.28,704:9.23,768:16.12,832:28.15,896:49.17,960:85.88,1024:150" logY=1
+scale DelayTime "ms" points="0:1,72:10,184:50,344:150,544:400,664:700,744:1000,1024:3000"
+scale PreDelay "ms" points="0:0,1024:250"
+scale ReverbTime "ms" points="0:120,32:170,64:230,96:300,128:400,160:480,192:560,224:660,256:800,288:1020,320:1100,352:1300,384:1500,416:1750,448:2050,480:2250,512:2500,544:2900,576:3300,608:3700,640:4000,672:4600,704:5400,736:6500,768:8000,800:11000,832:15000,864:19000,896:23000,928:29000,960:38000,992:58000,1016:90000" text="1024:Freeze"
+scale Semi "st" points="0:-36,72:36" signed=1
+scale Cent "ct" points="0:-50,100:50" signed=1
+scale Curve "" points="0:-64,128:64" signed=1
+scale Phase "deg" points="0:0,360:360"
+scale Tempo "bpm" points="0:30,2100:240" places=1
+scale VMod "" points="0:-128,256:128" signed=1
+
+page       Prog | Osc
+section    osc1
+title      OSC 1
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial osc1Mode label="Mode" color=section max=2 names="Single,WaveScan" nrpn=0x1F98 nrpnMsb=0 dumpOffset=80 dumpWord=1
+dial osc1Wave label="Wave" color=section max=219 names=@Waves asMenu=1 nrpn=0x1F99 dumpOffset=82 dumpWord=1
+dial osc1Semi label="Semi" color=section max=73 offset=-36 display=signed displayOffset=36 scale=Semi nrpn=0x1F91 nrpnMsb=0 dumpOffset=84 dumpWord=1
+dial osc1Cent label="Cents" color=section max=101 offset=-50 display=signed displayOffset=50 scale=Cent nrpn=0x2081 dumpOffset=86 dumpWord=1
+dial osc1Key label="Keytrack" color=section max=201 display=raw scale=Key nrpn=0x1FD4 dumpOffset=88 dumpWord=1
+dial osc1Bits label="Bit Reduction" color=section max=12 names=@Bits asMenu=1 nrpn=0x1FC0 nrpnMsb=0 dumpOffset=2452 dumpWord=1
+dial osc1Scan label="WaveScan" color=section max=1025 display=raw scale=Scan nrpn=0x20AA nrpnScale=8 dumpOffset=90 dumpWord=1
+
+page       Prog | Osc
+section    osc1x
+title      OSC 1 WAVESCAN
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial osc1Scan1 label="Scan 1" color=section max=219 names=@Waves asMenu=1 nrpn=0x1FE0 dumpOffset=92 dumpWord=1
+dial osc1Scan2 label="Scan 2" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE1 dumpOffset=94 dumpWord=1
+dial osc1Scan3 label="Scan 3" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE2 dumpOffset=96 dumpWord=1
+dial osc1Scan4 label="Scan 4" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE3 dumpOffset=98 dumpWord=1
+dial osc1Scan5 label="Scan 5" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE4 dumpOffset=100 dumpWord=1
+dial osc1Scan6 label="Scan 6" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE5 dumpOffset=102 dumpWord=1
+dial osc1Scan7 label="Scan 7" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE6 dumpOffset=104 dumpWord=1
+dial osc1Scan8 label="Scan 8" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE7 dumpOffset=106 dumpWord=1
+
+page       Prog | Osc
+section    osc2
+title      OSC 2
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial osc2Mode label="Mode" color=section max=2 names="Single,WaveScan" nrpn=0x1F98 nrpnMsb=1 dumpOffset=108 dumpWord=1
+dial osc2Wave label="Wave" color=section max=219 names=@Waves asMenu=1 nrpn=0x1F9A dumpOffset=110 dumpWord=1
+dial osc2Semi label="Semi" color=section max=73 offset=-36 display=signed displayOffset=36 scale=Semi nrpn=0x1F91 nrpnMsb=1 dumpOffset=112 dumpWord=1
+dial osc2Cent label="Cents" color=section max=101 offset=-50 display=signed displayOffset=50 scale=Cent nrpn=0x2082 dumpOffset=114 dumpWord=1
+dial osc2Key label="Keytrack" color=section max=201 display=raw scale=Key nrpn=0x1FD5 dumpOffset=116 dumpWord=1
+dial osc2Bits label="Bit Reduction" color=section max=12 names=@Bits asMenu=1 nrpn=0x1FC0 nrpnMsb=1 dumpOffset=2454 dumpWord=1
+dial osc2Scan label="WaveScan" color=section max=1025 display=raw scale=Scan nrpn=0x20AB nrpnScale=8 dumpOffset=118 dumpWord=1
+
+page       Prog | Osc
+section    osc2x
+title      OSC 2 WAVESCAN
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial osc2Scan1 label="Scan 1" color=section max=219 names=@Waves asMenu=1 nrpn=0x1FE8 dumpOffset=120 dumpWord=1
+dial osc2Scan2 label="Scan 2" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FE9 dumpOffset=122 dumpWord=1
+dial osc2Scan3 label="Scan 3" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FEA dumpOffset=124 dumpWord=1
+dial osc2Scan4 label="Scan 4" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FEB dumpOffset=126 dumpWord=1
+dial osc2Scan5 label="Scan 5" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FEC dumpOffset=128 dumpWord=1
+dial osc2Scan6 label="Scan 6" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FED dumpOffset=130 dumpWord=1
+dial osc2Scan7 label="Scan 7" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FEE dumpOffset=132 dumpWord=1
+dial osc2Scan8 label="Scan 8" color=section max=221 names=@ScanWaves asMenu=1 nrpn=0x1FEF dumpOffset=134 dumpWord=1
+
+page       Prog | Osc
+section    osc3
+title      OSC 3
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial osc3Wave label="Wave" color=section max=219 names=@Waves asMenu=1 nrpn=0x1F8D dumpOffset=136 dumpWord=1
+dial osc3Semi label="Semi" color=section max=73 offset=-36 display=signed displayOffset=36 scale=Semi nrpn=0x1F91 nrpnMsb=2 dumpOffset=138 dumpWord=1
+dial osc3Cent label="Cents" color=section max=101 offset=-50 display=signed displayOffset=50 scale=Cent nrpn=0x2083 dumpOffset=140 dumpWord=1
+dial osc3Key label="Keytrack" color=section max=201 display=raw scale=Key nrpn=0x1FD6 dumpOffset=142 dumpWord=1
+dial osc3Bits label="Bit Reduction" color=section max=12 names=@Bits asMenu=1 nrpn=0x1FC0 nrpnMsb=2 dumpOffset=2456 dumpWord=1
+
+page       Prog | Mutants
+section    mut1
+title      MUTANT 1
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut1Mode label="Mode" color=section max=8 names=@MutantModes asMenu=1 nrpn=0x1FA1 nrpnMsb=0 dumpOffset=144 dumpWord=1
+dial mut1Source label="FM Source" color=section max=13 names=@FmSources asMenu=1 disableUnless=mut1Mode:0 nrpn=0x1FA4 nrpnMsb=0 dumpOffset=146 dumpWord=1
+dial mut1Sync label="Sync Source" color=section max=3 names="Osc 1,Osc 2,Osc 3" disableUnless=mut1Mode:2 nrpn=0x1FA2 nrpnMsb=0 dumpOffset=146 dumpWord=1
+dial mut1Ratio label="Ratio" color=section max=1025 display=raw scale=Ratio nrpn=0x20AC nrpnScale=8 dumpOffset=148 dumpWord=1
+dial mut1Depth label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x201F nrpnScale=8 dumpOffset=150 dumpWord=1
+dial mut1Window label="Window" color=section max=1025 display=raw scale=Level nrpn=0x201C nrpnScale=8 dumpOffset=152 dumpWord=1
+dial mut1Feedback label="Feedback" color=section max=1025 display=raw scale=Feedback nrpn=0x2025 nrpnScale=8 dumpOffset=154 dumpWord=1
+dial mut1Wet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x2022 nrpnScale=8 dumpOffset=156 dumpWord=1
+
+page       Prog | Mutants
+section    mut2
+title      MUTANT 2
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut2Mode label="Mode" color=section max=8 names=@MutantModes asMenu=1 nrpn=0x1FA1 nrpnMsb=1 dumpOffset=158 dumpWord=1
+dial mut2Source label="FM Source" color=section max=13 names=@FmSources asMenu=1 disableUnless=mut2Mode:0 nrpn=0x1FA4 nrpnMsb=1 dumpOffset=160 dumpWord=1
+dial mut2Sync label="Sync Source" color=section max=3 names="Osc 1,Osc 2,Osc 3" disableUnless=mut2Mode:2 nrpn=0x1FA2 nrpnMsb=1 dumpOffset=160 dumpWord=1
+dial mut2Ratio label="Ratio" color=section max=1025 display=raw scale=Ratio nrpn=0x20AD nrpnScale=8 dumpOffset=162 dumpWord=1
+dial mut2Depth label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x2020 nrpnScale=8 dumpOffset=164 dumpWord=1
+dial mut2Window label="Window" color=section max=1025 display=raw scale=Level nrpn=0x201D nrpnScale=8 dumpOffset=166 dumpWord=1
+dial mut2Feedback label="Feedback" color=section max=1025 display=raw scale=Feedback nrpn=0x2026 nrpnScale=8 dumpOffset=168 dumpWord=1
+dial mut2Wet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x2023 nrpnScale=8 dumpOffset=170 dumpWord=1
+
+page       Prog | Mutants
+section    mut3
+title      MUTANT 3
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut3Mode label="Mode" color=section max=8 names=@MutantModes asMenu=1 nrpn=0x1FA1 nrpnMsb=2 dumpOffset=204 dumpWord=1
+dial mut3Source label="FM Source" color=section max=13 names=@FmSources asMenu=1 disableUnless=mut3Mode:0 nrpn=0x1FA4 nrpnMsb=2 dumpOffset=206 dumpWord=1
+dial mut3Sync label="Sync Source" color=section max=3 names="Osc 1,Osc 2,Osc 3" disableUnless=mut3Mode:2 nrpn=0x1FA2 nrpnMsb=2 dumpOffset=206 dumpWord=1
+dial mut3Ratio label="Ratio" color=section max=1025 display=raw scale=Ratio nrpn=0x20AE nrpnScale=8 dumpOffset=208 dumpWord=1
+dial mut3Depth label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x2021 nrpnScale=8 dumpOffset=210 dumpWord=1
+dial mut3Window label="Window" color=section max=1025 display=raw scale=Level nrpn=0x201E nrpnScale=8 dumpOffset=212 dumpWord=1
+dial mut3Feedback label="Feedback" color=section max=1025 display=raw scale=Feedback nrpn=0x2027 nrpnScale=8 dumpOffset=214 dumpWord=1
+dial mut3Wet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x2024 nrpnScale=8 dumpOffset=216 dumpWord=1
+
+page       Prog | Mutants
+section    mut4
+title      MUTANT 4
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut4Mode label="Mode" color=section max=8 names=@MutantModes asMenu=1 nrpn=0x1FA1 nrpnMsb=3 dumpOffset=218 dumpWord=1
+dial mut4Source label="FM Source" color=section max=13 names=@FmSources asMenu=1 disableUnless=mut4Mode:0 nrpn=0x1FA4 nrpnMsb=3 dumpOffset=220 dumpWord=1
+dial mut4Sync label="Sync Source" color=section max=3 names="Osc 1,Osc 2,Osc 3" disableUnless=mut4Mode:2 nrpn=0x1FA2 nrpnMsb=3 dumpOffset=220 dumpWord=1
+dial mut4Ratio label="Ratio" color=section max=1025 display=raw scale=Ratio nrpn=0x20AF nrpnScale=8 dumpOffset=222 dumpWord=1
+dial mut4Depth label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x2016 nrpnScale=8 dumpOffset=224 dumpWord=1
+dial mut4Window label="Window" color=section max=1025 display=raw scale=Level nrpn=0x201A nrpnScale=8 dumpOffset=226 dumpWord=1
+dial mut4Feedback label="Feedback" color=section max=1025 display=raw scale=Feedback nrpn=0x201B nrpnScale=8 dumpOffset=228 dumpWord=1
+dial mut4Wet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x2017 nrpnScale=8 dumpOffset=230 dumpWord=1
+
+page       Prog | Phase Warp
+section    warp1
+title      MUTANT 1 PHASE WARP
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut1Warp1 label="Warp 1" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2060 nrpnScale=8 dumpOffset=172 dumpWord=1
+dial mut1Warp2 label="Warp 2" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2061 nrpnScale=8 dumpOffset=174 dumpWord=1
+dial mut1Warp3 label="Warp 3" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2062 nrpnScale=8 dumpOffset=176 dumpWord=1
+dial mut1Warp4 label="Warp 4" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2063 nrpnScale=8 dumpOffset=178 dumpWord=1
+dial mut1Warp5 label="Warp 5" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2064 nrpnScale=8 dumpOffset=180 dumpWord=1
+dial mut1Warp6 label="Warp 6" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2065 nrpnScale=8 dumpOffset=182 dumpWord=1
+dial mut1Warp7 label="Warp 7" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2066 nrpnScale=8 dumpOffset=184 dumpWord=1
+dial mut1Warp8 label="Warp 8" color=section max=1025 display=raw scale=Level disableUnless=mut1Mode:5 nrpn=0x2067 nrpnScale=8 dumpOffset=186 dumpWord=1
+
+page       Prog | Phase Warp
+section    warp2
+title      MUTANT 2 PHASE WARP
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut2Warp1 label="Warp 1" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x2068 nrpnScale=8 dumpOffset=188 dumpWord=1
+dial mut2Warp2 label="Warp 2" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x2069 nrpnScale=8 dumpOffset=190 dumpWord=1
+dial mut2Warp3 label="Warp 3" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206A nrpnScale=8 dumpOffset=192 dumpWord=1
+dial mut2Warp4 label="Warp 4" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206B nrpnScale=8 dumpOffset=194 dumpWord=1
+dial mut2Warp5 label="Warp 5" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206C nrpnScale=8 dumpOffset=196 dumpWord=1
+dial mut2Warp6 label="Warp 6" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206D nrpnScale=8 dumpOffset=198 dumpWord=1
+dial mut2Warp7 label="Warp 7" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206E nrpnScale=8 dumpOffset=200 dumpWord=1
+dial mut2Warp8 label="Warp 8" color=section max=1025 display=raw scale=Level disableUnless=mut2Mode:5 nrpn=0x206F nrpnScale=8 dumpOffset=202 dumpWord=1
+
+page       Prog | Phase Warp
+section    warp3
+title      MUTANT 3 PHASE WARP
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut3Warp1 label="Warp 1" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2070 nrpnScale=8 dumpOffset=232 dumpWord=1
+dial mut3Warp2 label="Warp 2" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2071 nrpnScale=8 dumpOffset=234 dumpWord=1
+dial mut3Warp3 label="Warp 3" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2072 nrpnScale=8 dumpOffset=236 dumpWord=1
+dial mut3Warp4 label="Warp 4" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2073 nrpnScale=8 dumpOffset=238 dumpWord=1
+dial mut3Warp5 label="Warp 5" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2074 nrpnScale=8 dumpOffset=240 dumpWord=1
+dial mut3Warp6 label="Warp 6" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2075 nrpnScale=8 dumpOffset=242 dumpWord=1
+dial mut3Warp7 label="Warp 7" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2076 nrpnScale=8 dumpOffset=244 dumpWord=1
+dial mut3Warp8 label="Warp 8" color=section max=1025 display=raw scale=Level disableUnless=mut3Mode:5 nrpn=0x2077 nrpnScale=8 dumpOffset=246 dumpWord=1
+
+page       Prog | Phase Warp
+section    warp4
+title      MUTANT 4 PHASE WARP
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial mut4Warp1 label="Warp 1" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x2078 nrpnScale=8 dumpOffset=248 dumpWord=1
+dial mut4Warp2 label="Warp 2" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x2079 nrpnScale=8 dumpOffset=250 dumpWord=1
+dial mut4Warp3 label="Warp 3" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207A nrpnScale=8 dumpOffset=252 dumpWord=1
+dial mut4Warp4 label="Warp 4" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207B nrpnScale=8 dumpOffset=254 dumpWord=1
+dial mut4Warp5 label="Warp 5" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207C nrpnScale=8 dumpOffset=256 dumpWord=1
+dial mut4Warp6 label="Warp 6" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207D nrpnScale=8 dumpOffset=258 dumpWord=1
+dial mut4Warp7 label="Warp 7" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207E nrpnScale=8 dumpOffset=260 dumpWord=1
+dial mut4Warp8 label="Warp 8" color=section max=1025 display=raw scale=Level disableUnless=mut4Mode:5 nrpn=0x207F nrpnScale=8 dumpOffset=262 dumpWord=1
+
+page       Prog | Mixer
+section    ring
+title      RING MOD AND NOISE
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial ringSource1 label="Source 1" color=section max=10 names=@RingSources asMenu=1 nrpn=0x1FA6 nrpnMsb=0 dumpOffset=264 dumpWord=1
+dial ringSource2 label="Source 2" color=section max=10 names=@RingSources asMenu=1 nrpn=0x1FA6 nrpnMsb=1 dumpOffset=266 dumpWord=1
+dial ringDepth label="Ring Depth" color=section max=1025 display=raw scale=Level nrpn=0x2003 nrpnScale=8 dumpOffset=268 dumpWord=1
+dial noiseType label="Noise" color=section max=7 names=@Noises asMenu=1 nrpn=0x1FA7 dumpOffset=272 dumpWord=1
+
+page       Prog | Mixer
+section    levels
+title      VOLUME
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial mixosc1Vol label="Osc 1" color=section max=1025 display=raw scale=Level nrpn=0x2007 nrpnScale=8 dumpOffset=274 dumpWord=1
+dial mixosc2Vol label="Osc 2" color=section max=1025 display=raw scale=Level nrpn=0x2009 nrpnScale=8 dumpOffset=276 dumpWord=1
+dial mixosc3Vol label="Osc 3" color=section max=1025 display=raw scale=Level nrpn=0x200B nrpnScale=8 dumpOffset=278 dumpWord=1
+dial mixringmodVol label="Ring Mod" color=section max=1025 display=raw scale=Level nrpn=0x2001 nrpnScale=8 dumpOffset=280 dumpWord=1
+dial mixnoiseVol label="Noise" color=section max=1025 display=raw scale=Level nrpn=0x200D nrpnScale=8 dumpOffset=282 dumpWord=1
+
+page       Prog | Mixer
+section    pans
+title      PAN
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial mixosc1Pan label="Osc 1" color=section max=1025 display=raw scale=Bipolar nrpn=0x2008 nrpnScale=8 dumpOffset=286 dumpWord=1
+dial mixosc2Pan label="Osc 2" color=section max=1025 display=raw scale=Bipolar nrpn=0x200A nrpnScale=8 dumpOffset=288 dumpWord=1
+dial mixosc3Pan label="Osc 3" color=section max=1025 display=raw scale=Bipolar nrpn=0x200C nrpnScale=8 dumpOffset=290 dumpWord=1
+dial mixringmodPan label="Ring Mod" color=section max=1025 display=raw scale=Bipolar nrpn=0x2004 nrpnScale=8 dumpOffset=298 dumpWord=1
+dial mixnoisePan label="Noise" color=section max=1025 display=raw scale=Bipolar nrpn=0x200E nrpnScale=8 dumpOffset=300 dumpWord=1
+
+page       Prog | Mixer
+section    splits
+title      FILTER 1 TO FILTER 2
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial mixosc1Split label="Osc 1" color=section max=1025 display=raw scale=Split nrpn=0x2031 nrpnScale=8 dumpOffset=292 dumpWord=1
+dial mixosc2Split label="Osc 2" color=section max=1025 display=raw scale=Split nrpn=0x2032 nrpnScale=8 dumpOffset=294 dumpWord=1
+dial mixosc3Split label="Osc 3" color=section max=1025 display=raw scale=Split nrpn=0x2033 nrpnScale=8 dumpOffset=296 dumpWord=1
+dial mixringmodSplit label="Ring Mod" color=section max=1025 display=raw scale=Split nrpn=0x2035 nrpnScale=8 dumpOffset=304 dumpWord=1
+dial mixnoiseSplit label="Noise" color=section max=1025 display=raw scale=Split nrpn=0x2034 nrpnScale=8 dumpOffset=306 dumpWord=1
+dial filterRoute label="Filters" color=section max=2 names="Series,Parallel" nrpn=0x1FAC dumpOffset=302 dumpWord=1
+
+page       Prog | Filter
+section    filter1
+title      FILTER 1
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial f1Type label="Type" color=section max=17 names=@Filter1 asMenu=1 nrpn=0x1FA8 dumpOffset=308 dumpWord=1
+dial f1Cutoff label="Cutoff" color=section max=1025 display=raw scale=Level nrpn=0x2028 nrpnScale=8 dumpOffset=310 dumpWord=1
+dial f1Res label="Resonance" color=section max=1025 display=raw scale=Level nrpn=0x2029 nrpnScale=8 dumpOffset=312 dumpWord=1
+dial f1Control label="Vowel Control" color=section max=1025 display=raw scale=Level nrpn=0x202A nrpnScale=8 dumpOffset=314 dumpWord=1
+dial f1Env label="Env 1" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E1 nrpnScale=8 dumpOffset=316 dumpWord=1
+dial f1Lfo label="LFO 1" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E0 nrpnScale=8 dumpOffset=318 dumpWord=1
+dial f1Vel label="Vel Env" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E9 nrpnScale=8 dumpOffset=320 dumpWord=1
+dial f1Key label="Keytrack" color=section max=1025 display=raw scale=Track nrpn=0x20E6 nrpnScale=8 dumpOffset=322 dumpWord=1
+dial f1Drive label="Drive" color=section max=1025 display=raw scale=Level nrpn=0x202B nrpnScale=8 dumpOffset=326 dumpWord=1
+dial f1Pos label="Drive Route" color=section max=2 names="Pre,Post" nrpn=0x1FA9 dumpOffset=328 dumpWord=1
+dial f1Vowels label="Vowel Order" color=section max=8 names=@Vowels asMenu=1 nrpn=0x1FAE dumpOffset=330 dumpWord=1
+
+page       Prog | Filter
+section    filter2
+title      FILTER 2
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial f2Type label="Type" color=section max=2 names="LP-BP-HP,LP-Notch-HP" nrpn=0x1FA3 dumpOffset=472 dumpWord=1
+dial f2Morph label="Morph" color=section max=1025 display=raw scale=Level nrpn=0x202E nrpnScale=8 dumpOffset=332 dumpWord=1
+dial f2Cutoff label="Cutoff" color=section max=1025 display=raw scale=Level nrpn=0x202C nrpnScale=8 dumpOffset=334 dumpWord=1
+dial f2Res label="Resonance" color=section max=1025 display=raw scale=Level nrpn=0x202D nrpnScale=8 dumpOffset=336 dumpWord=1
+dial f2Env label="Env 1" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E3 nrpnScale=8 dumpOffset=338 dumpWord=1
+dial f2Lfo label="LFO 1" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E2 nrpnScale=8 dumpOffset=340 dumpWord=1
+dial f2Vel label="Vel Env" color=section max=1025 display=raw scale=Bipolar nrpn=0x20EA nrpnScale=8 dumpOffset=342 dumpWord=1
+dial f2Key label="Keytrack" color=section max=1025 display=raw scale=Track nrpn=0x20E7 nrpnScale=8 dumpOffset=344 dumpWord=1
+
+page       Prog | Filter
+section    amp
+title      AMPLIFIER
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial ampLfo label="LFO 2" color=section max=1025 display=raw scale=Bipolar nrpn=0x20E4 nrpnScale=8 dumpOffset=346 dumpWord=1
+dial ampVel label="Vel Env" color=section max=1025 display=raw scale=Bipolar nrpn=0x20EB nrpnScale=8 dumpOffset=348 dumpWord=1
+dial ampLevel label="Level" color=section max=1025 display=raw scale=Level nrpn=0x2002 nrpnScale=8 dumpOffset=350 dumpWord=1
+
+page       Prog | Env
+section    env1
+title      ENV 1 - FILTERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env1Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=env1Sync:0 nrpn=0x1F80 nrpnMsb=8 dumpOffset=488 dumpWord=1
+dial env1Attack label="Attack" color=section max=1025 display=raw scale=Attack disableUnless=env1Sync:0 nrpn=0x2091 nrpnScale=8 dumpOffset=478 dumpWord=1
+dial env1Hold label="Hold" color=section max=1025 display=raw scale=Attack disableUnless=env1Sync:0 nrpn=0x2096 nrpnScale=8 dumpOffset=490 dumpWord=1
+dial env1Decay label="Decay" color=section max=1025 display=raw scale=Decay disableUnless=env1Sync:0 nrpn=0x209B nrpnScale=8 dumpOffset=480 dumpWord=1
+dial env1Sustain label="Sustain" color=section max=1025 display=raw scale=Level nrpn=0x20A0 nrpnScale=8 dumpOffset=482 dumpWord=1
+dial env1Release label="Release" color=section max=1025 display=raw scale=Decay disableUnless=env1Sync:0 nrpn=0x20A5 nrpnScale=8 dumpOffset=484 dumpWord=1
+dial env1AtkCurve label="Atk Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF0 dumpOffset=492 dumpWord=1
+dial env1DecCurve label="Dec Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF5 dumpOffset=494 dumpWord=1
+dial env1RelCurve label="Rel Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FFA dumpOffset=496 dumpWord=1
+dial env1Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F80 nrpnMsb=12 dumpOffset=486 dumpWord=1
+dial env1Loop label="Loop" color=section max=51 names=@Loops asMenu=1 nrpn=0x1F80 nrpnMsb=6 dumpOffset=504 dumpWord=1
+dial env1Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3891 nrpnScale=8 dumpOffset=2432 dumpWord=1
+
+page       Prog | Env
+section    env2
+title      ENV 2 - AMPLIFIER
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env2Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=env2Sync:0 nrpn=0x1F81 nrpnMsb=8 dumpOffset=516 dumpWord=1
+dial env2Attack label="Attack" color=section max=1025 display=raw scale=Attack disableUnless=env2Sync:0 nrpn=0x2092 nrpnScale=8 dumpOffset=506 dumpWord=1
+dial env2Hold label="Hold" color=section max=1025 display=raw scale=Attack disableUnless=env2Sync:0 nrpn=0x2097 nrpnScale=8 dumpOffset=518 dumpWord=1
+dial env2Decay label="Decay" color=section max=1025 display=raw scale=Decay disableUnless=env2Sync:0 nrpn=0x209C nrpnScale=8 dumpOffset=508 dumpWord=1
+dial env2Sustain label="Sustain" color=section max=1025 display=raw scale=Level nrpn=0x20A1 nrpnScale=8 dumpOffset=510 dumpWord=1
+dial env2Release label="Release" color=section max=1025 display=raw scale=Decay disableUnless=env2Sync:0 nrpn=0x20A6 nrpnScale=8 dumpOffset=512 dumpWord=1
+dial env2AtkCurve label="Atk Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF1 dumpOffset=520 dumpWord=1
+dial env2DecCurve label="Dec Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF6 dumpOffset=522 dumpWord=1
+dial env2RelCurve label="Rel Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FFB dumpOffset=524 dumpWord=1
+dial env2Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F81 nrpnMsb=12 dumpOffset=514 dumpWord=1
+dial env2Loop label="Loop" color=section max=51 names=@Loops asMenu=1 nrpn=0x1F81 nrpnMsb=6 dumpOffset=532 dumpWord=1
+dial env2Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3892 nrpnScale=8 dumpOffset=2434 dumpWord=1
+
+page       Prog | Env
+section    env3
+title      ENV 3
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env3Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=env3Sync:0 nrpn=0x1F82 nrpnMsb=8 dumpOffset=544 dumpWord=1
+dial env3Attack label="Attack" color=section max=1025 display=raw scale=Attack disableUnless=env3Sync:0 nrpn=0x2093 nrpnScale=8 dumpOffset=534 dumpWord=1
+dial env3Hold label="Hold" color=section max=1025 display=raw scale=Attack disableUnless=env3Sync:0 nrpn=0x2098 nrpnScale=8 dumpOffset=546 dumpWord=1
+dial env3Decay label="Decay" color=section max=1025 display=raw scale=Decay disableUnless=env3Sync:0 nrpn=0x209D nrpnScale=8 dumpOffset=536 dumpWord=1
+dial env3Sustain label="Sustain" color=section max=1025 display=raw scale=Level nrpn=0x20A2 nrpnScale=8 dumpOffset=538 dumpWord=1
+dial env3Release label="Release" color=section max=1025 display=raw scale=Decay disableUnless=env3Sync:0 nrpn=0x20A7 nrpnScale=8 dumpOffset=540 dumpWord=1
+dial env3AtkCurve label="Atk Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF2 dumpOffset=548 dumpWord=1
+dial env3DecCurve label="Dec Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF7 dumpOffset=550 dumpWord=1
+dial env3RelCurve label="Rel Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FFC dumpOffset=552 dumpWord=1
+dial env3Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F82 nrpnMsb=12 dumpOffset=542 dumpWord=1
+dial env3Loop label="Loop" color=section max=51 names=@Loops asMenu=1 nrpn=0x1F82 nrpnMsb=6 dumpOffset=560 dumpWord=1
+dial env3Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3893 nrpnScale=8 dumpOffset=2436 dumpWord=1
+
+page       Prog | Env
+section    env4
+title      ENV 4
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env4Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=env4Sync:0 nrpn=0x1F83 nrpnMsb=8 dumpOffset=572 dumpWord=1
+dial env4Attack label="Attack" color=section max=1025 display=raw scale=Attack disableUnless=env4Sync:0 nrpn=0x2094 nrpnScale=8 dumpOffset=562 dumpWord=1
+dial env4Hold label="Hold" color=section max=1025 display=raw scale=Attack disableUnless=env4Sync:0 nrpn=0x2099 nrpnScale=8 dumpOffset=574 dumpWord=1
+dial env4Decay label="Decay" color=section max=1025 display=raw scale=Decay disableUnless=env4Sync:0 nrpn=0x209E nrpnScale=8 dumpOffset=564 dumpWord=1
+dial env4Sustain label="Sustain" color=section max=1025 display=raw scale=Level nrpn=0x20A3 nrpnScale=8 dumpOffset=566 dumpWord=1
+dial env4Release label="Release" color=section max=1025 display=raw scale=Decay disableUnless=env4Sync:0 nrpn=0x20A8 nrpnScale=8 dumpOffset=568 dumpWord=1
+dial env4AtkCurve label="Atk Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF3 dumpOffset=576 dumpWord=1
+dial env4DecCurve label="Dec Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF8 dumpOffset=578 dumpWord=1
+dial env4RelCurve label="Rel Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FFD dumpOffset=580 dumpWord=1
+dial env4Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F83 nrpnMsb=12 dumpOffset=570 dumpWord=1
+dial env4Loop label="Loop" color=section max=51 names=@Loops asMenu=1 nrpn=0x1F83 nrpnMsb=6 dumpOffset=588 dumpWord=1
+dial env4Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3894 nrpnScale=8 dumpOffset=2438 dumpWord=1
+
+page       Prog | Env
+section    env5
+title      ENV 5
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env5Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=env5Sync:0 nrpn=0x1F8A nrpnMsb=8 dumpOffset=600 dumpWord=1
+dial env5Attack label="Attack" color=section max=1025 display=raw scale=Attack disableUnless=env5Sync:0 nrpn=0x2095 nrpnScale=8 dumpOffset=590 dumpWord=1
+dial env5Hold label="Hold" color=section max=1025 display=raw scale=Attack disableUnless=env5Sync:0 nrpn=0x209A nrpnScale=8 dumpOffset=602 dumpWord=1
+dial env5Decay label="Decay" color=section max=1025 display=raw scale=Decay disableUnless=env5Sync:0 nrpn=0x209F nrpnScale=8 dumpOffset=592 dumpWord=1
+dial env5Sustain label="Sustain" color=section max=1025 display=raw scale=Level nrpn=0x20A4 nrpnScale=8 dumpOffset=594 dumpWord=1
+dial env5Release label="Release" color=section max=1025 display=raw scale=Decay disableUnless=env5Sync:0 nrpn=0x20A9 nrpnScale=8 dumpOffset=596 dumpWord=1
+dial env5AtkCurve label="Atk Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF4 dumpOffset=604 dumpWord=1
+dial env5DecCurve label="Dec Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FF9 dumpOffset=606 dumpWord=1
+dial env5RelCurve label="Rel Curve" color=section max=129 display=raw scale=Curve nrpn=0x1FFE dumpOffset=608 dumpWord=1
+dial env5Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F8A nrpnMsb=12 dumpOffset=598 dumpWord=1
+dial env5Loop label="Loop" color=section max=51 names=@Loops asMenu=1 nrpn=0x1F8A nrpnMsb=6 dumpOffset=616 dumpWord=1
+dial env5Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3895 nrpnScale=8 dumpOffset=2440 dumpWord=1
+
+page       Prog | Env More
+section    envm1
+title      ENV 1 - SYNCED TIMES AND TRIGGERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env1Legato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F80 nrpnMsb=7 dumpOffset=498 dumpWord=1
+dial env1Reset label="Reset" color=section max=2 names="Off,On" nrpn=0x1F80 nrpnMsb=15 dumpOffset=500 dumpWord=1
+dial env1Free label="Free Run" color=section max=2 names="Off,On" nrpn=0x1F80 nrpnMsb=13 dumpOffset=502 dumpWord=1
+dial env1DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env1Sync:1 nrpn=0x1F80 nrpnMsb=24 dumpOffset=488 dumpWord=1
+dial env1AttackS label="Sync Attack" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env1Sync:1 nrpn=0x2191 nrpnScale=8 dumpOffset=478 dumpWord=1
+dial env1HoldS label="Sync Hold" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env1Sync:1 nrpn=0x2196 nrpnScale=8 dumpOffset=490 dumpWord=1
+dial env1DecayS label="Sync Decay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env1Sync:1 nrpn=0x219B nrpnScale=8 dumpOffset=480 dumpWord=1
+dial env1ReleaseS label="Sync Release" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env1Sync:1 nrpn=0x21A5 nrpnScale=8 dumpOffset=484 dumpWord=1
+dial env1Trig1 label="Trigger 1" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D60 nrpnScale=8 dumpOffset=2340 dumpWord=1
+dial env1Trig2 label="Trigger 2" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D61 nrpnScale=8 dumpOffset=2342 dumpWord=1
+dial env1Trig3 label="Trigger 3" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D62 nrpnScale=8 dumpOffset=2344 dumpWord=1
+dial env1Trig4 label="Trigger 4" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D63 nrpnScale=8 dumpOffset=2346 dumpWord=1
+
+page       Prog | Env More
+section    envm2
+title      ENV 2 - SYNCED TIMES AND TRIGGERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env2Legato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F81 nrpnMsb=7 dumpOffset=526 dumpWord=1
+dial env2Reset label="Reset" color=section max=2 names="Off,On" nrpn=0x1F81 nrpnMsb=15 dumpOffset=528 dumpWord=1
+dial env2Free label="Free Run" color=section max=2 names="Off,On" nrpn=0x1F81 nrpnMsb=13 dumpOffset=530 dumpWord=1
+dial env2DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env2Sync:1 nrpn=0x1F81 nrpnMsb=24 dumpOffset=516 dumpWord=1
+dial env2AttackS label="Sync Attack" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env2Sync:1 nrpn=0x2192 nrpnScale=8 dumpOffset=506 dumpWord=1
+dial env2HoldS label="Sync Hold" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env2Sync:1 nrpn=0x2197 nrpnScale=8 dumpOffset=518 dumpWord=1
+dial env2DecayS label="Sync Decay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env2Sync:1 nrpn=0x219C nrpnScale=8 dumpOffset=508 dumpWord=1
+dial env2ReleaseS label="Sync Release" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env2Sync:1 nrpn=0x21A6 nrpnScale=8 dumpOffset=512 dumpWord=1
+dial env2Trig2 label="Trigger 2" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D65 nrpnScale=8 dumpOffset=2352 dumpWord=1
+dial env2Trig3 label="Trigger 3" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D66 nrpnScale=8 dumpOffset=2354 dumpWord=1
+dial env2Trig4 label="Trigger 4" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D67 nrpnScale=8 dumpOffset=2356 dumpWord=1
+
+page       Prog | Env More
+section    envm3
+title      ENV 3 - SYNCED TIMES AND TRIGGERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env3Legato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F82 nrpnMsb=7 dumpOffset=554 dumpWord=1
+dial env3Reset label="Reset" color=section max=2 names="Off,On" nrpn=0x1F82 nrpnMsb=15 dumpOffset=556 dumpWord=1
+dial env3Free label="Free Run" color=section max=2 names="Off,On" nrpn=0x1F82 nrpnMsb=13 dumpOffset=558 dumpWord=1
+dial env3DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env3Sync:1 nrpn=0x1F82 nrpnMsb=24 dumpOffset=544 dumpWord=1
+dial env3AttackS label="Sync Attack" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env3Sync:1 nrpn=0x2193 nrpnScale=8 dumpOffset=534 dumpWord=1
+dial env3HoldS label="Sync Hold" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env3Sync:1 nrpn=0x2198 nrpnScale=8 dumpOffset=546 dumpWord=1
+dial env3DecayS label="Sync Decay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env3Sync:1 nrpn=0x219D nrpnScale=8 dumpOffset=536 dumpWord=1
+dial env3ReleaseS label="Sync Release" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env3Sync:1 nrpn=0x21A7 nrpnScale=8 dumpOffset=540 dumpWord=1
+dial env3Trig1 label="Trigger 1" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D68 nrpnScale=8 dumpOffset=2360 dumpWord=1
+dial env3Trig2 label="Trigger 2" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D69 nrpnScale=8 dumpOffset=2362 dumpWord=1
+dial env3Trig3 label="Trigger 3" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6A nrpnScale=8 dumpOffset=2364 dumpWord=1
+dial env3Trig4 label="Trigger 4" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6B nrpnScale=8 dumpOffset=2366 dumpWord=1
+
+page       Prog | Env More
+section    envm4
+title      ENV 4 - SYNCED TIMES AND TRIGGERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env4Legato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F83 nrpnMsb=7 dumpOffset=582 dumpWord=1
+dial env4Reset label="Reset" color=section max=2 names="Off,On" nrpn=0x1F83 nrpnMsb=15 dumpOffset=584 dumpWord=1
+dial env4Free label="Free Run" color=section max=2 names="Off,On" nrpn=0x1F83 nrpnMsb=13 dumpOffset=586 dumpWord=1
+dial env4DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env4Sync:1 nrpn=0x1F83 nrpnMsb=24 dumpOffset=572 dumpWord=1
+dial env4AttackS label="Sync Attack" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env4Sync:1 nrpn=0x2194 nrpnScale=8 dumpOffset=562 dumpWord=1
+dial env4HoldS label="Sync Hold" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env4Sync:1 nrpn=0x2199 nrpnScale=8 dumpOffset=574 dumpWord=1
+dial env4DecayS label="Sync Decay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env4Sync:1 nrpn=0x219E nrpnScale=8 dumpOffset=564 dumpWord=1
+dial env4ReleaseS label="Sync Release" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env4Sync:1 nrpn=0x21A8 nrpnScale=8 dumpOffset=568 dumpWord=1
+dial env4Trig1 label="Trigger 1" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6C nrpnScale=8 dumpOffset=2370 dumpWord=1
+dial env4Trig2 label="Trigger 2" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6D nrpnScale=8 dumpOffset=2372 dumpWord=1
+dial env4Trig3 label="Trigger 3" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6E nrpnScale=8 dumpOffset=2374 dumpWord=1
+dial env4Trig4 label="Trigger 4" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D6F nrpnScale=8 dumpOffset=2376 dumpWord=1
+
+page       Prog | Env More
+section    envm5
+title      ENV 5 - SYNCED TIMES AND TRIGGERS
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial env5Legato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F8A nrpnMsb=7 dumpOffset=610 dumpWord=1
+dial env5Reset label="Reset" color=section max=2 names="Off,On" nrpn=0x1F8A nrpnMsb=15 dumpOffset=612 dumpWord=1
+dial env5Free label="Free Run" color=section max=2 names="Off,On" nrpn=0x1F8A nrpnMsb=13 dumpOffset=614 dumpWord=1
+dial env5DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env5Sync:1 nrpn=0x1F8A nrpnMsb=24 dumpOffset=600 dumpWord=1
+dial env5AttackS label="Sync Attack" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env5Sync:1 nrpn=0x2195 nrpnScale=8 dumpOffset=590 dumpWord=1
+dial env5HoldS label="Sync Hold" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env5Sync:1 nrpn=0x219A nrpnScale=8 dumpOffset=602 dumpWord=1
+dial env5DecayS label="Sync Decay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env5Sync:1 nrpn=0x219F nrpnScale=8 dumpOffset=592 dumpWord=1
+dial env5ReleaseS label="Sync Release" color=section max=28 names=@EnvSync asMenu=1 disableUnless=env5Sync:1 nrpn=0x21A9 nrpnScale=8 dumpOffset=596 dumpWord=1
+dial env5Trig1 label="Trigger 1" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D70 nrpnScale=8 dumpOffset=2380 dumpWord=1
+dial env5Trig2 label="Trigger 2" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D71 nrpnScale=8 dumpOffset=2382 dumpWord=1
+dial env5Trig3 label="Trigger 3" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D72 nrpnScale=8 dumpOffset=2384 dumpWord=1
+dial env5Trig4 label="Trigger 4" color=section max=12 names=@Trigs asMenu=1 nrpn=0x1D73 nrpnScale=8 dumpOffset=2386 dumpWord=1
+
+page       LFO | LFO 1
+section    lfo1
+title      LFO 1 - FILTERS
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo1Wave label="Wave" color=section max=11 names=@LfoWaves asMenu=1 nrpn=0x1F84 nrpnMsb=0 dumpOffset=618 dumpWord=1
+dial lfo1Rate label="Rate" color=section max=1025 display=raw scale=LfoRate disableUnless=lfo1Sync:0 nrpn=0x2085 nrpnScale=8 dumpOffset=620 dumpWord=1
+dial lfo1RateS label="Sync Rate" color=section max=27 names=@LfoSync asMenu=1 disableUnless=lfo1Sync:1 nrpn=0x2185 dumpOffset=620 dumpWord=1
+dial lfo1Level label="Level" color=section max=1025 display=raw scale=Level nrpn=0x208B nrpnScale=8 dumpOffset=632 dumpWord=1
+dial lfo1Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F84 nrpnMsb=1 dumpOffset=622 dumpWord=1
+dial lfo1Trig label="Trigger" color=section max=3 names="Poly,Single,Off" nrpn=0x1F84 nrpnMsb=3 dumpOffset=624 dumpWord=1
+
+page       LFO | LFO 1
+section    lfo1x
+title      LFO 1 TIMES
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo1Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=lfo1Sync:0 nrpn=0x1F84 nrpnMsb=17 dumpOffset=626 dumpWord=1
+dial lfo1Fade label="Fade In" color=section max=128 display=raw disableUnless=lfo1Sync:0 nrpn=0x1F84 nrpnMsb=18 dumpOffset=628 dumpWord=1
+dial lfo1DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo1Sync:1 nrpn=0x1F84 nrpnMsb=33 dumpOffset=626 dumpWord=1
+dial lfo1FadeS label="Sync Fade In" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo1Sync:1 nrpn=0x1F84 nrpnMsb=19 dumpOffset=628 dumpWord=1
+dial lfo1Phase label="Phase" color=section max=361 display=raw scale=Phase nrpn=0x1FB0 dumpOffset=630 dumpWord=1
+dial lfo1Smooth label="Smooth" color=section max=128 display=raw nrpn=0x1F84 nrpnMsb=6 dumpOffset=636 dumpWord=1
+dial lfo1Once label="One Shot" color=section max=3 names="Off,On,Step" nrpn=0x1F84 nrpnMsb=20 dumpOffset=638 dumpWord=1
+dial lfo1Steps label="Steps" color=section max=65 display=raw disableUnless=lfo1Wave:10 nrpn=0x1F84 nrpnMsb=7 dumpOffset=634 dumpWord=1
+dial lfo1Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3896 nrpnScale=8 dumpOffset=2442 dumpWord=1
+
+page       LFO | LFO 1
+section    steps1a
+title      STEPS 1 TO 24
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step1n1 label="1" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D10 nrpnScale=8 dumpOffset=640 dumpWord=1
+dial step1n2 label="2" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D11 nrpnScale=8 dumpOffset=642 dumpWord=1
+dial step1n3 label="3" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D12 nrpnScale=8 dumpOffset=644 dumpWord=1
+dial step1n4 label="4" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D13 nrpnScale=8 dumpOffset=646 dumpWord=1
+dial step1n5 label="5" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D14 nrpnScale=8 dumpOffset=648 dumpWord=1
+dial step1n6 label="6" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D15 nrpnScale=8 dumpOffset=650 dumpWord=1
+dial step1n7 label="7" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D16 nrpnScale=8 dumpOffset=652 dumpWord=1
+dial step1n8 label="8" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D17 nrpnScale=8 dumpOffset=654 dumpWord=1
+dial step1n9 label="9" color=section max=1025 display=raw scale=Bipolar nrpn=0x2500 nrpnScale=8 dumpOffset=1770 dumpWord=1
+dial step1n10 label="10" color=section max=1025 display=raw scale=Bipolar nrpn=0x2501 nrpnScale=8 dumpOffset=1772 dumpWord=1
+dial step1n11 label="11" color=section max=1025 display=raw scale=Bipolar nrpn=0x2502 nrpnScale=8 dumpOffset=1774 dumpWord=1
+dial step1n12 label="12" color=section max=1025 display=raw scale=Bipolar nrpn=0x2503 nrpnScale=8 dumpOffset=1776 dumpWord=1
+dial step1n13 label="13" color=section max=1025 display=raw scale=Bipolar nrpn=0x2504 nrpnScale=8 dumpOffset=1778 dumpWord=1
+dial step1n14 label="14" color=section max=1025 display=raw scale=Bipolar nrpn=0x2505 nrpnScale=8 dumpOffset=1780 dumpWord=1
+dial step1n15 label="15" color=section max=1025 display=raw scale=Bipolar nrpn=0x2506 nrpnScale=8 dumpOffset=1782 dumpWord=1
+dial step1n16 label="16" color=section max=1025 display=raw scale=Bipolar nrpn=0x2507 nrpnScale=8 dumpOffset=1784 dumpWord=1
+dial step1n17 label="17" color=section max=1025 display=raw scale=Bipolar nrpn=0x2508 nrpnScale=8 dumpOffset=1786 dumpWord=1
+dial step1n18 label="18" color=section max=1025 display=raw scale=Bipolar nrpn=0x2509 nrpnScale=8 dumpOffset=1788 dumpWord=1
+dial step1n19 label="19" color=section max=1025 display=raw scale=Bipolar nrpn=0x250A nrpnScale=8 dumpOffset=1790 dumpWord=1
+dial step1n20 label="20" color=section max=1025 display=raw scale=Bipolar nrpn=0x250B nrpnScale=8 dumpOffset=1792 dumpWord=1
+dial step1n21 label="21" color=section max=1025 display=raw scale=Bipolar nrpn=0x250C nrpnScale=8 dumpOffset=1794 dumpWord=1
+dial step1n22 label="22" color=section max=1025 display=raw scale=Bipolar nrpn=0x250D nrpnScale=8 dumpOffset=1796 dumpWord=1
+dial step1n23 label="23" color=section max=1025 display=raw scale=Bipolar nrpn=0x250E nrpnScale=8 dumpOffset=1798 dumpWord=1
+dial step1n24 label="24" color=section max=1025 display=raw scale=Bipolar nrpn=0x250F nrpnScale=8 dumpOffset=1800 dumpWord=1
+
+page       LFO | LFO 1
+section    steps1b
+title      STEPS 25 TO 48
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step1n25 label="25" color=section max=1025 display=raw scale=Bipolar nrpn=0x2510 nrpnScale=8 dumpOffset=1802 dumpWord=1
+dial step1n26 label="26" color=section max=1025 display=raw scale=Bipolar nrpn=0x2511 nrpnScale=8 dumpOffset=1804 dumpWord=1
+dial step1n27 label="27" color=section max=1025 display=raw scale=Bipolar nrpn=0x2512 nrpnScale=8 dumpOffset=1806 dumpWord=1
+dial step1n28 label="28" color=section max=1025 display=raw scale=Bipolar nrpn=0x2513 nrpnScale=8 dumpOffset=1808 dumpWord=1
+dial step1n29 label="29" color=section max=1025 display=raw scale=Bipolar nrpn=0x2514 nrpnScale=8 dumpOffset=1810 dumpWord=1
+dial step1n30 label="30" color=section max=1025 display=raw scale=Bipolar nrpn=0x2515 nrpnScale=8 dumpOffset=1812 dumpWord=1
+dial step1n31 label="31" color=section max=1025 display=raw scale=Bipolar nrpn=0x2516 nrpnScale=8 dumpOffset=1814 dumpWord=1
+dial step1n32 label="32" color=section max=1025 display=raw scale=Bipolar nrpn=0x2517 nrpnScale=8 dumpOffset=1816 dumpWord=1
+dial step1n33 label="33" color=section max=1025 display=raw scale=Bipolar nrpn=0x2518 nrpnScale=8 dumpOffset=1818 dumpWord=1
+dial step1n34 label="34" color=section max=1025 display=raw scale=Bipolar nrpn=0x2519 nrpnScale=8 dumpOffset=1820 dumpWord=1
+dial step1n35 label="35" color=section max=1025 display=raw scale=Bipolar nrpn=0x251A nrpnScale=8 dumpOffset=1822 dumpWord=1
+dial step1n36 label="36" color=section max=1025 display=raw scale=Bipolar nrpn=0x251B nrpnScale=8 dumpOffset=1824 dumpWord=1
+dial step1n37 label="37" color=section max=1025 display=raw scale=Bipolar nrpn=0x251C nrpnScale=8 dumpOffset=1826 dumpWord=1
+dial step1n38 label="38" color=section max=1025 display=raw scale=Bipolar nrpn=0x251D nrpnScale=8 dumpOffset=1828 dumpWord=1
+dial step1n39 label="39" color=section max=1025 display=raw scale=Bipolar nrpn=0x251E nrpnScale=8 dumpOffset=1830 dumpWord=1
+dial step1n40 label="40" color=section max=1025 display=raw scale=Bipolar nrpn=0x251F nrpnScale=8 dumpOffset=1832 dumpWord=1
+dial step1n41 label="41" color=section max=1025 display=raw scale=Bipolar nrpn=0x2520 nrpnScale=8 dumpOffset=1834 dumpWord=1
+dial step1n42 label="42" color=section max=1025 display=raw scale=Bipolar nrpn=0x2521 nrpnScale=8 dumpOffset=1836 dumpWord=1
+dial step1n43 label="43" color=section max=1025 display=raw scale=Bipolar nrpn=0x2522 nrpnScale=8 dumpOffset=1838 dumpWord=1
+dial step1n44 label="44" color=section max=1025 display=raw scale=Bipolar nrpn=0x2523 nrpnScale=8 dumpOffset=1840 dumpWord=1
+dial step1n45 label="45" color=section max=1025 display=raw scale=Bipolar nrpn=0x2524 nrpnScale=8 dumpOffset=1842 dumpWord=1
+dial step1n46 label="46" color=section max=1025 display=raw scale=Bipolar nrpn=0x2525 nrpnScale=8 dumpOffset=1844 dumpWord=1
+dial step1n47 label="47" color=section max=1025 display=raw scale=Bipolar nrpn=0x2526 nrpnScale=8 dumpOffset=1846 dumpWord=1
+dial step1n48 label="48" color=section max=1025 display=raw scale=Bipolar nrpn=0x2527 nrpnScale=8 dumpOffset=1848 dumpWord=1
+
+page       LFO | LFO 1
+section    steps1c
+title      STEPS 49 TO 64
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step1n49 label="49" color=section max=1025 display=raw scale=Bipolar nrpn=0x2528 nrpnScale=8 dumpOffset=1850 dumpWord=1
+dial step1n50 label="50" color=section max=1025 display=raw scale=Bipolar nrpn=0x2529 nrpnScale=8 dumpOffset=1852 dumpWord=1
+dial step1n51 label="51" color=section max=1025 display=raw scale=Bipolar nrpn=0x252A nrpnScale=8 dumpOffset=1854 dumpWord=1
+dial step1n52 label="52" color=section max=1025 display=raw scale=Bipolar nrpn=0x252B nrpnScale=8 dumpOffset=1856 dumpWord=1
+dial step1n53 label="53" color=section max=1025 display=raw scale=Bipolar nrpn=0x252C nrpnScale=8 dumpOffset=1858 dumpWord=1
+dial step1n54 label="54" color=section max=1025 display=raw scale=Bipolar nrpn=0x252D nrpnScale=8 dumpOffset=1860 dumpWord=1
+dial step1n55 label="55" color=section max=1025 display=raw scale=Bipolar nrpn=0x252E nrpnScale=8 dumpOffset=1862 dumpWord=1
+dial step1n56 label="56" color=section max=1025 display=raw scale=Bipolar nrpn=0x252F nrpnScale=8 dumpOffset=1864 dumpWord=1
+dial step1n57 label="57" color=section max=1025 display=raw scale=Bipolar nrpn=0x2530 nrpnScale=8 dumpOffset=1866 dumpWord=1
+dial step1n58 label="58" color=section max=1025 display=raw scale=Bipolar nrpn=0x2531 nrpnScale=8 dumpOffset=1868 dumpWord=1
+dial step1n59 label="59" color=section max=1025 display=raw scale=Bipolar nrpn=0x2532 nrpnScale=8 dumpOffset=1870 dumpWord=1
+dial step1n60 label="60" color=section max=1025 display=raw scale=Bipolar nrpn=0x2533 nrpnScale=8 dumpOffset=1872 dumpWord=1
+dial step1n61 label="61" color=section max=1025 display=raw scale=Bipolar nrpn=0x2534 nrpnScale=8 dumpOffset=1874 dumpWord=1
+dial step1n62 label="62" color=section max=1025 display=raw scale=Bipolar nrpn=0x2535 nrpnScale=8 dumpOffset=1876 dumpWord=1
+dial step1n63 label="63" color=section max=1025 display=raw scale=Bipolar nrpn=0x2536 nrpnScale=8 dumpOffset=1878 dumpWord=1
+dial step1n64 label="64" color=section max=1025 display=raw scale=Bipolar nrpn=0x2537 nrpnScale=8 dumpOffset=1880 dumpWord=1
+
+page       LFO | LFO 2
+section    lfo2
+title      LFO 2 - AMPLIFIER
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo2Wave label="Wave" color=section max=11 names=@LfoWaves asMenu=1 nrpn=0x1F85 nrpnMsb=0 dumpOffset=656 dumpWord=1
+dial lfo2Rate label="Rate" color=section max=1025 display=raw scale=LfoRate disableUnless=lfo2Sync:0 nrpn=0x2086 nrpnScale=8 dumpOffset=658 dumpWord=1
+dial lfo2RateS label="Sync Rate" color=section max=27 names=@LfoSync asMenu=1 disableUnless=lfo2Sync:1 nrpn=0x2186 dumpOffset=658 dumpWord=1
+dial lfo2Level label="Level" color=section max=1025 display=raw scale=Level nrpn=0x208C nrpnScale=8 dumpOffset=670 dumpWord=1
+dial lfo2Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F85 nrpnMsb=1 dumpOffset=660 dumpWord=1
+dial lfo2Trig label="Trigger" color=section max=3 names="Poly,Single,Off" nrpn=0x1F85 nrpnMsb=3 dumpOffset=662 dumpWord=1
+
+page       LFO | LFO 2
+section    lfo2x
+title      LFO 2 TIMES
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo2Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=lfo2Sync:0 nrpn=0x1F85 nrpnMsb=17 dumpOffset=664 dumpWord=1
+dial lfo2Fade label="Fade In" color=section max=128 display=raw disableUnless=lfo2Sync:0 nrpn=0x1F85 nrpnMsb=18 dumpOffset=666 dumpWord=1
+dial lfo2DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo2Sync:1 nrpn=0x1F85 nrpnMsb=33 dumpOffset=664 dumpWord=1
+dial lfo2FadeS label="Sync Fade In" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo2Sync:1 nrpn=0x1F85 nrpnMsb=19 dumpOffset=666 dumpWord=1
+dial lfo2Phase label="Phase" color=section max=361 display=raw scale=Phase nrpn=0x1FB1 dumpOffset=668 dumpWord=1
+dial lfo2Smooth label="Smooth" color=section max=128 display=raw nrpn=0x1F85 nrpnMsb=6 dumpOffset=674 dumpWord=1
+dial lfo2Once label="One Shot" color=section max=3 names="Off,On,Step" nrpn=0x1F85 nrpnMsb=20 dumpOffset=676 dumpWord=1
+dial lfo2Steps label="Steps" color=section max=65 display=raw disableUnless=lfo2Wave:10 nrpn=0x1F85 nrpnMsb=7 dumpOffset=672 dumpWord=1
+dial lfo2Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3897 nrpnScale=8 dumpOffset=2444 dumpWord=1
+
+page       LFO | LFO 2
+section    steps2a
+title      STEPS 1 TO 24
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step2n1 label="1" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D18 nrpnScale=8 dumpOffset=678 dumpWord=1
+dial step2n2 label="2" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D19 nrpnScale=8 dumpOffset=680 dumpWord=1
+dial step2n3 label="3" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1A nrpnScale=8 dumpOffset=682 dumpWord=1
+dial step2n4 label="4" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1B nrpnScale=8 dumpOffset=684 dumpWord=1
+dial step2n5 label="5" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1C nrpnScale=8 dumpOffset=686 dumpWord=1
+dial step2n6 label="6" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1D nrpnScale=8 dumpOffset=688 dumpWord=1
+dial step2n7 label="7" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1E nrpnScale=8 dumpOffset=690 dumpWord=1
+dial step2n8 label="8" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D1F nrpnScale=8 dumpOffset=692 dumpWord=1
+dial step2n9 label="9" color=section max=1025 display=raw scale=Bipolar nrpn=0x2540 nrpnScale=8 dumpOffset=1882 dumpWord=1
+dial step2n10 label="10" color=section max=1025 display=raw scale=Bipolar nrpn=0x2541 nrpnScale=8 dumpOffset=1884 dumpWord=1
+dial step2n11 label="11" color=section max=1025 display=raw scale=Bipolar nrpn=0x2542 nrpnScale=8 dumpOffset=1886 dumpWord=1
+dial step2n12 label="12" color=section max=1025 display=raw scale=Bipolar nrpn=0x2543 nrpnScale=8 dumpOffset=1888 dumpWord=1
+dial step2n13 label="13" color=section max=1025 display=raw scale=Bipolar nrpn=0x2544 nrpnScale=8 dumpOffset=1890 dumpWord=1
+dial step2n14 label="14" color=section max=1025 display=raw scale=Bipolar nrpn=0x2545 nrpnScale=8 dumpOffset=1892 dumpWord=1
+dial step2n15 label="15" color=section max=1025 display=raw scale=Bipolar nrpn=0x2546 nrpnScale=8 dumpOffset=1894 dumpWord=1
+dial step2n16 label="16" color=section max=1025 display=raw scale=Bipolar nrpn=0x2547 nrpnScale=8 dumpOffset=1896 dumpWord=1
+dial step2n17 label="17" color=section max=1025 display=raw scale=Bipolar nrpn=0x2548 nrpnScale=8 dumpOffset=1898 dumpWord=1
+dial step2n18 label="18" color=section max=1025 display=raw scale=Bipolar nrpn=0x2549 nrpnScale=8 dumpOffset=1900 dumpWord=1
+dial step2n19 label="19" color=section max=1025 display=raw scale=Bipolar nrpn=0x254A nrpnScale=8 dumpOffset=1902 dumpWord=1
+dial step2n20 label="20" color=section max=1025 display=raw scale=Bipolar nrpn=0x254B nrpnScale=8 dumpOffset=1904 dumpWord=1
+dial step2n21 label="21" color=section max=1025 display=raw scale=Bipolar nrpn=0x254C nrpnScale=8 dumpOffset=1906 dumpWord=1
+dial step2n22 label="22" color=section max=1025 display=raw scale=Bipolar nrpn=0x254D nrpnScale=8 dumpOffset=1908 dumpWord=1
+dial step2n23 label="23" color=section max=1025 display=raw scale=Bipolar nrpn=0x254E nrpnScale=8 dumpOffset=1910 dumpWord=1
+dial step2n24 label="24" color=section max=1025 display=raw scale=Bipolar nrpn=0x254F nrpnScale=8 dumpOffset=1912 dumpWord=1
+
+page       LFO | LFO 2
+section    steps2b
+title      STEPS 25 TO 48
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step2n25 label="25" color=section max=1025 display=raw scale=Bipolar nrpn=0x2550 nrpnScale=8 dumpOffset=1914 dumpWord=1
+dial step2n26 label="26" color=section max=1025 display=raw scale=Bipolar nrpn=0x2551 nrpnScale=8 dumpOffset=1916 dumpWord=1
+dial step2n27 label="27" color=section max=1025 display=raw scale=Bipolar nrpn=0x2552 nrpnScale=8 dumpOffset=1918 dumpWord=1
+dial step2n28 label="28" color=section max=1025 display=raw scale=Bipolar nrpn=0x2553 nrpnScale=8 dumpOffset=1920 dumpWord=1
+dial step2n29 label="29" color=section max=1025 display=raw scale=Bipolar nrpn=0x2554 nrpnScale=8 dumpOffset=1922 dumpWord=1
+dial step2n30 label="30" color=section max=1025 display=raw scale=Bipolar nrpn=0x2555 nrpnScale=8 dumpOffset=1924 dumpWord=1
+dial step2n31 label="31" color=section max=1025 display=raw scale=Bipolar nrpn=0x2556 nrpnScale=8 dumpOffset=1926 dumpWord=1
+dial step2n32 label="32" color=section max=1025 display=raw scale=Bipolar nrpn=0x2557 nrpnScale=8 dumpOffset=1928 dumpWord=1
+dial step2n33 label="33" color=section max=1025 display=raw scale=Bipolar nrpn=0x2558 nrpnScale=8 dumpOffset=1930 dumpWord=1
+dial step2n34 label="34" color=section max=1025 display=raw scale=Bipolar nrpn=0x2559 nrpnScale=8 dumpOffset=1932 dumpWord=1
+dial step2n35 label="35" color=section max=1025 display=raw scale=Bipolar nrpn=0x255A nrpnScale=8 dumpOffset=1934 dumpWord=1
+dial step2n36 label="36" color=section max=1025 display=raw scale=Bipolar nrpn=0x255B nrpnScale=8 dumpOffset=1936 dumpWord=1
+dial step2n37 label="37" color=section max=1025 display=raw scale=Bipolar nrpn=0x255C nrpnScale=8 dumpOffset=1938 dumpWord=1
+dial step2n38 label="38" color=section max=1025 display=raw scale=Bipolar nrpn=0x255D nrpnScale=8 dumpOffset=1940 dumpWord=1
+dial step2n39 label="39" color=section max=1025 display=raw scale=Bipolar nrpn=0x255E nrpnScale=8 dumpOffset=1942 dumpWord=1
+dial step2n40 label="40" color=section max=1025 display=raw scale=Bipolar nrpn=0x255F nrpnScale=8 dumpOffset=1944 dumpWord=1
+dial step2n41 label="41" color=section max=1025 display=raw scale=Bipolar nrpn=0x2560 nrpnScale=8 dumpOffset=1946 dumpWord=1
+dial step2n42 label="42" color=section max=1025 display=raw scale=Bipolar nrpn=0x2561 nrpnScale=8 dumpOffset=1948 dumpWord=1
+dial step2n43 label="43" color=section max=1025 display=raw scale=Bipolar nrpn=0x2562 nrpnScale=8 dumpOffset=1950 dumpWord=1
+dial step2n44 label="44" color=section max=1025 display=raw scale=Bipolar nrpn=0x2563 nrpnScale=8 dumpOffset=1952 dumpWord=1
+dial step2n45 label="45" color=section max=1025 display=raw scale=Bipolar nrpn=0x2564 nrpnScale=8 dumpOffset=1954 dumpWord=1
+dial step2n46 label="46" color=section max=1025 display=raw scale=Bipolar nrpn=0x2565 nrpnScale=8 dumpOffset=1956 dumpWord=1
+dial step2n47 label="47" color=section max=1025 display=raw scale=Bipolar nrpn=0x2566 nrpnScale=8 dumpOffset=1958 dumpWord=1
+dial step2n48 label="48" color=section max=1025 display=raw scale=Bipolar nrpn=0x2567 nrpnScale=8 dumpOffset=1960 dumpWord=1
+
+page       LFO | LFO 2
+section    steps2c
+title      STEPS 49 TO 64
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step2n49 label="49" color=section max=1025 display=raw scale=Bipolar nrpn=0x2568 nrpnScale=8 dumpOffset=1962 dumpWord=1
+dial step2n50 label="50" color=section max=1025 display=raw scale=Bipolar nrpn=0x2569 nrpnScale=8 dumpOffset=1964 dumpWord=1
+dial step2n51 label="51" color=section max=1025 display=raw scale=Bipolar nrpn=0x256A nrpnScale=8 dumpOffset=1966 dumpWord=1
+dial step2n52 label="52" color=section max=1025 display=raw scale=Bipolar nrpn=0x256B nrpnScale=8 dumpOffset=1968 dumpWord=1
+dial step2n53 label="53" color=section max=1025 display=raw scale=Bipolar nrpn=0x256C nrpnScale=8 dumpOffset=1970 dumpWord=1
+dial step2n54 label="54" color=section max=1025 display=raw scale=Bipolar nrpn=0x256D nrpnScale=8 dumpOffset=1972 dumpWord=1
+dial step2n55 label="55" color=section max=1025 display=raw scale=Bipolar nrpn=0x256E nrpnScale=8 dumpOffset=1974 dumpWord=1
+dial step2n56 label="56" color=section max=1025 display=raw scale=Bipolar nrpn=0x256F nrpnScale=8 dumpOffset=1976 dumpWord=1
+dial step2n57 label="57" color=section max=1025 display=raw scale=Bipolar nrpn=0x2570 nrpnScale=8 dumpOffset=1978 dumpWord=1
+dial step2n58 label="58" color=section max=1025 display=raw scale=Bipolar nrpn=0x2571 nrpnScale=8 dumpOffset=1980 dumpWord=1
+dial step2n59 label="59" color=section max=1025 display=raw scale=Bipolar nrpn=0x2572 nrpnScale=8 dumpOffset=1982 dumpWord=1
+dial step2n60 label="60" color=section max=1025 display=raw scale=Bipolar nrpn=0x2573 nrpnScale=8 dumpOffset=1984 dumpWord=1
+dial step2n61 label="61" color=section max=1025 display=raw scale=Bipolar nrpn=0x2574 nrpnScale=8 dumpOffset=1986 dumpWord=1
+dial step2n62 label="62" color=section max=1025 display=raw scale=Bipolar nrpn=0x2575 nrpnScale=8 dumpOffset=1988 dumpWord=1
+dial step2n63 label="63" color=section max=1025 display=raw scale=Bipolar nrpn=0x2576 nrpnScale=8 dumpOffset=1990 dumpWord=1
+dial step2n64 label="64" color=section max=1025 display=raw scale=Bipolar nrpn=0x2577 nrpnScale=8 dumpOffset=1992 dumpWord=1
+
+page       LFO | LFO 3
+section    lfo3
+title      LFO 3
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo3Wave label="Wave" color=section max=11 names=@LfoWaves asMenu=1 nrpn=0x1F86 nrpnMsb=0 dumpOffset=694 dumpWord=1
+dial lfo3Rate label="Rate" color=section max=1025 display=raw scale=LfoRate disableUnless=lfo3Sync:0 nrpn=0x2087 nrpnScale=8 dumpOffset=696 dumpWord=1
+dial lfo3RateS label="Sync Rate" color=section max=27 names=@LfoSync asMenu=1 disableUnless=lfo3Sync:1 nrpn=0x2187 dumpOffset=696 dumpWord=1
+dial lfo3Level label="Level" color=section max=1025 display=raw scale=Level nrpn=0x208D nrpnScale=8 dumpOffset=708 dumpWord=1
+dial lfo3Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F86 nrpnMsb=1 dumpOffset=698 dumpWord=1
+dial lfo3Trig label="Trigger" color=section max=3 names="Poly,Single,Off" nrpn=0x1F86 nrpnMsb=3 dumpOffset=700 dumpWord=1
+
+page       LFO | LFO 3
+section    lfo3x
+title      LFO 3 TIMES
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo3Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=lfo3Sync:0 nrpn=0x1F86 nrpnMsb=17 dumpOffset=702 dumpWord=1
+dial lfo3Fade label="Fade In" color=section max=128 display=raw disableUnless=lfo3Sync:0 nrpn=0x1F86 nrpnMsb=18 dumpOffset=704 dumpWord=1
+dial lfo3DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo3Sync:1 nrpn=0x1F86 nrpnMsb=33 dumpOffset=702 dumpWord=1
+dial lfo3FadeS label="Sync Fade In" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo3Sync:1 nrpn=0x1F86 nrpnMsb=19 dumpOffset=704 dumpWord=1
+dial lfo3Phase label="Phase" color=section max=361 display=raw scale=Phase nrpn=0x1FB2 dumpOffset=706 dumpWord=1
+dial lfo3Smooth label="Smooth" color=section max=128 display=raw nrpn=0x1F86 nrpnMsb=6 dumpOffset=712 dumpWord=1
+dial lfo3Once label="One Shot" color=section max=3 names="Off,On,Step" nrpn=0x1F86 nrpnMsb=20 dumpOffset=714 dumpWord=1
+dial lfo3Steps label="Steps" color=section max=65 display=raw disableUnless=lfo3Wave:10 nrpn=0x1F86 nrpnMsb=7 dumpOffset=710 dumpWord=1
+dial lfo3Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3898 nrpnScale=8 dumpOffset=2446 dumpWord=1
+
+page       LFO | LFO 3
+section    steps3a
+title      STEPS 1 TO 24
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step3n1 label="1" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D20 nrpnScale=8 dumpOffset=716 dumpWord=1
+dial step3n2 label="2" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D21 nrpnScale=8 dumpOffset=718 dumpWord=1
+dial step3n3 label="3" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D22 nrpnScale=8 dumpOffset=720 dumpWord=1
+dial step3n4 label="4" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D23 nrpnScale=8 dumpOffset=722 dumpWord=1
+dial step3n5 label="5" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D24 nrpnScale=8 dumpOffset=724 dumpWord=1
+dial step3n6 label="6" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D25 nrpnScale=8 dumpOffset=726 dumpWord=1
+dial step3n7 label="7" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D26 nrpnScale=8 dumpOffset=728 dumpWord=1
+dial step3n8 label="8" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D27 nrpnScale=8 dumpOffset=730 dumpWord=1
+dial step3n9 label="9" color=section max=1025 display=raw scale=Bipolar nrpn=0x2580 nrpnScale=8 dumpOffset=1994 dumpWord=1
+dial step3n10 label="10" color=section max=1025 display=raw scale=Bipolar nrpn=0x2581 nrpnScale=8 dumpOffset=1996 dumpWord=1
+dial step3n11 label="11" color=section max=1025 display=raw scale=Bipolar nrpn=0x2582 nrpnScale=8 dumpOffset=1998 dumpWord=1
+dial step3n12 label="12" color=section max=1025 display=raw scale=Bipolar nrpn=0x2583 nrpnScale=8 dumpOffset=2000 dumpWord=1
+dial step3n13 label="13" color=section max=1025 display=raw scale=Bipolar nrpn=0x2584 nrpnScale=8 dumpOffset=2002 dumpWord=1
+dial step3n14 label="14" color=section max=1025 display=raw scale=Bipolar nrpn=0x2585 nrpnScale=8 dumpOffset=2004 dumpWord=1
+dial step3n15 label="15" color=section max=1025 display=raw scale=Bipolar nrpn=0x2586 nrpnScale=8 dumpOffset=2006 dumpWord=1
+dial step3n16 label="16" color=section max=1025 display=raw scale=Bipolar nrpn=0x2587 nrpnScale=8 dumpOffset=2008 dumpWord=1
+dial step3n17 label="17" color=section max=1025 display=raw scale=Bipolar nrpn=0x2588 nrpnScale=8 dumpOffset=2010 dumpWord=1
+dial step3n18 label="18" color=section max=1025 display=raw scale=Bipolar nrpn=0x2589 nrpnScale=8 dumpOffset=2012 dumpWord=1
+dial step3n19 label="19" color=section max=1025 display=raw scale=Bipolar nrpn=0x258A nrpnScale=8 dumpOffset=2014 dumpWord=1
+dial step3n20 label="20" color=section max=1025 display=raw scale=Bipolar nrpn=0x258B nrpnScale=8 dumpOffset=2016 dumpWord=1
+dial step3n21 label="21" color=section max=1025 display=raw scale=Bipolar nrpn=0x258C nrpnScale=8 dumpOffset=2018 dumpWord=1
+dial step3n22 label="22" color=section max=1025 display=raw scale=Bipolar nrpn=0x258D nrpnScale=8 dumpOffset=2020 dumpWord=1
+dial step3n23 label="23" color=section max=1025 display=raw scale=Bipolar nrpn=0x258E nrpnScale=8 dumpOffset=2022 dumpWord=1
+dial step3n24 label="24" color=section max=1025 display=raw scale=Bipolar nrpn=0x258F nrpnScale=8 dumpOffset=2024 dumpWord=1
+
+page       LFO | LFO 3
+section    steps3b
+title      STEPS 25 TO 48
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step3n25 label="25" color=section max=1025 display=raw scale=Bipolar nrpn=0x2590 nrpnScale=8 dumpOffset=2026 dumpWord=1
+dial step3n26 label="26" color=section max=1025 display=raw scale=Bipolar nrpn=0x2591 nrpnScale=8 dumpOffset=2028 dumpWord=1
+dial step3n27 label="27" color=section max=1025 display=raw scale=Bipolar nrpn=0x2592 nrpnScale=8 dumpOffset=2030 dumpWord=1
+dial step3n28 label="28" color=section max=1025 display=raw scale=Bipolar nrpn=0x2593 nrpnScale=8 dumpOffset=2032 dumpWord=1
+dial step3n29 label="29" color=section max=1025 display=raw scale=Bipolar nrpn=0x2594 nrpnScale=8 dumpOffset=2034 dumpWord=1
+dial step3n30 label="30" color=section max=1025 display=raw scale=Bipolar nrpn=0x2595 nrpnScale=8 dumpOffset=2036 dumpWord=1
+dial step3n31 label="31" color=section max=1025 display=raw scale=Bipolar nrpn=0x2596 nrpnScale=8 dumpOffset=2038 dumpWord=1
+dial step3n32 label="32" color=section max=1025 display=raw scale=Bipolar nrpn=0x2597 nrpnScale=8 dumpOffset=2040 dumpWord=1
+dial step3n33 label="33" color=section max=1025 display=raw scale=Bipolar nrpn=0x2598 nrpnScale=8 dumpOffset=2042 dumpWord=1
+dial step3n34 label="34" color=section max=1025 display=raw scale=Bipolar nrpn=0x2599 nrpnScale=8 dumpOffset=2044 dumpWord=1
+dial step3n35 label="35" color=section max=1025 display=raw scale=Bipolar nrpn=0x259A nrpnScale=8 dumpOffset=2046 dumpWord=1
+dial step3n36 label="36" color=section max=1025 display=raw scale=Bipolar nrpn=0x259B nrpnScale=8 dumpOffset=2048 dumpWord=1
+dial step3n37 label="37" color=section max=1025 display=raw scale=Bipolar nrpn=0x259C nrpnScale=8 dumpOffset=2050 dumpWord=1
+dial step3n38 label="38" color=section max=1025 display=raw scale=Bipolar nrpn=0x259D nrpnScale=8 dumpOffset=2052 dumpWord=1
+dial step3n39 label="39" color=section max=1025 display=raw scale=Bipolar nrpn=0x259E nrpnScale=8 dumpOffset=2054 dumpWord=1
+dial step3n40 label="40" color=section max=1025 display=raw scale=Bipolar nrpn=0x259F nrpnScale=8 dumpOffset=2056 dumpWord=1
+dial step3n41 label="41" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A0 nrpnScale=8 dumpOffset=2058 dumpWord=1
+dial step3n42 label="42" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A1 nrpnScale=8 dumpOffset=2060 dumpWord=1
+dial step3n43 label="43" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A2 nrpnScale=8 dumpOffset=2062 dumpWord=1
+dial step3n44 label="44" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A3 nrpnScale=8 dumpOffset=2064 dumpWord=1
+dial step3n45 label="45" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A4 nrpnScale=8 dumpOffset=2066 dumpWord=1
+dial step3n46 label="46" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A5 nrpnScale=8 dumpOffset=2068 dumpWord=1
+dial step3n47 label="47" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A6 nrpnScale=8 dumpOffset=2070 dumpWord=1
+dial step3n48 label="48" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A7 nrpnScale=8 dumpOffset=2072 dumpWord=1
+
+page       LFO | LFO 3
+section    steps3c
+title      STEPS 49 TO 64
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step3n49 label="49" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A8 nrpnScale=8 dumpOffset=2074 dumpWord=1
+dial step3n50 label="50" color=section max=1025 display=raw scale=Bipolar nrpn=0x25A9 nrpnScale=8 dumpOffset=2076 dumpWord=1
+dial step3n51 label="51" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AA nrpnScale=8 dumpOffset=2078 dumpWord=1
+dial step3n52 label="52" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AB nrpnScale=8 dumpOffset=2080 dumpWord=1
+dial step3n53 label="53" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AC nrpnScale=8 dumpOffset=2082 dumpWord=1
+dial step3n54 label="54" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AD nrpnScale=8 dumpOffset=2084 dumpWord=1
+dial step3n55 label="55" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AE nrpnScale=8 dumpOffset=2086 dumpWord=1
+dial step3n56 label="56" color=section max=1025 display=raw scale=Bipolar nrpn=0x25AF nrpnScale=8 dumpOffset=2088 dumpWord=1
+dial step3n57 label="57" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B0 nrpnScale=8 dumpOffset=2090 dumpWord=1
+dial step3n58 label="58" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B1 nrpnScale=8 dumpOffset=2092 dumpWord=1
+dial step3n59 label="59" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B2 nrpnScale=8 dumpOffset=2094 dumpWord=1
+dial step3n60 label="60" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B3 nrpnScale=8 dumpOffset=2096 dumpWord=1
+dial step3n61 label="61" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B4 nrpnScale=8 dumpOffset=2098 dumpWord=1
+dial step3n62 label="62" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B5 nrpnScale=8 dumpOffset=2100 dumpWord=1
+dial step3n63 label="63" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B6 nrpnScale=8 dumpOffset=2102 dumpWord=1
+dial step3n64 label="64" color=section max=1025 display=raw scale=Bipolar nrpn=0x25B7 nrpnScale=8 dumpOffset=2104 dumpWord=1
+
+page       LFO | LFO 4
+section    lfo4
+title      LFO 4
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo4Wave label="Wave" color=section max=11 names=@LfoWaves asMenu=1 nrpn=0x1F87 nrpnMsb=0 dumpOffset=732 dumpWord=1
+dial lfo4Rate label="Rate" color=section max=1025 display=raw scale=LfoRate disableUnless=lfo4Sync:0 nrpn=0x2088 nrpnScale=8 dumpOffset=734 dumpWord=1
+dial lfo4RateS label="Sync Rate" color=section max=27 names=@LfoSync asMenu=1 disableUnless=lfo4Sync:1 nrpn=0x2188 dumpOffset=734 dumpWord=1
+dial lfo4Level label="Level" color=section max=1025 display=raw scale=Level nrpn=0x208E nrpnScale=8 dumpOffset=746 dumpWord=1
+dial lfo4Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F87 nrpnMsb=1 dumpOffset=736 dumpWord=1
+dial lfo4Trig label="Trigger" color=section max=3 names="Poly,Single,Off" nrpn=0x1F87 nrpnMsb=3 dumpOffset=738 dumpWord=1
+
+page       LFO | LFO 4
+section    lfo4x
+title      LFO 4 TIMES
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo4Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=lfo4Sync:0 nrpn=0x1F87 nrpnMsb=17 dumpOffset=740 dumpWord=1
+dial lfo4Fade label="Fade In" color=section max=128 display=raw disableUnless=lfo4Sync:0 nrpn=0x1F87 nrpnMsb=18 dumpOffset=742 dumpWord=1
+dial lfo4DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo4Sync:1 nrpn=0x1F87 nrpnMsb=33 dumpOffset=740 dumpWord=1
+dial lfo4FadeS label="Sync Fade In" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo4Sync:1 nrpn=0x1F87 nrpnMsb=19 dumpOffset=742 dumpWord=1
+dial lfo4Phase label="Phase" color=section max=361 display=raw scale=Phase nrpn=0x1FB3 dumpOffset=744 dumpWord=1
+dial lfo4Smooth label="Smooth" color=section max=128 display=raw nrpn=0x1F87 nrpnMsb=6 dumpOffset=750 dumpWord=1
+dial lfo4Once label="One Shot" color=section max=3 names="Off,On,Step" nrpn=0x1F87 nrpnMsb=20 dumpOffset=752 dumpWord=1
+dial lfo4Steps label="Steps" color=section max=65 display=raw disableUnless=lfo4Wave:10 nrpn=0x1F87 nrpnMsb=7 dumpOffset=748 dumpWord=1
+dial lfo4Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x3899 nrpnScale=8 dumpOffset=2448 dumpWord=1
+
+page       LFO | LFO 4
+section    steps4a
+title      STEPS 1 TO 24
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step4n1 label="1" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D28 nrpnScale=8 dumpOffset=754 dumpWord=1
+dial step4n2 label="2" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D29 nrpnScale=8 dumpOffset=756 dumpWord=1
+dial step4n3 label="3" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2A nrpnScale=8 dumpOffset=758 dumpWord=1
+dial step4n4 label="4" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2B nrpnScale=8 dumpOffset=760 dumpWord=1
+dial step4n5 label="5" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2C nrpnScale=8 dumpOffset=762 dumpWord=1
+dial step4n6 label="6" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2D nrpnScale=8 dumpOffset=764 dumpWord=1
+dial step4n7 label="7" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2E nrpnScale=8 dumpOffset=766 dumpWord=1
+dial step4n8 label="8" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D2F nrpnScale=8 dumpOffset=768 dumpWord=1
+dial step4n9 label="9" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C0 nrpnScale=8 dumpOffset=2106 dumpWord=1
+dial step4n10 label="10" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C1 nrpnScale=8 dumpOffset=2108 dumpWord=1
+dial step4n11 label="11" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C2 nrpnScale=8 dumpOffset=2110 dumpWord=1
+dial step4n12 label="12" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C3 nrpnScale=8 dumpOffset=2112 dumpWord=1
+dial step4n13 label="13" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C4 nrpnScale=8 dumpOffset=2114 dumpWord=1
+dial step4n14 label="14" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C5 nrpnScale=8 dumpOffset=2116 dumpWord=1
+dial step4n15 label="15" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C6 nrpnScale=8 dumpOffset=2118 dumpWord=1
+dial step4n16 label="16" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C7 nrpnScale=8 dumpOffset=2120 dumpWord=1
+dial step4n17 label="17" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C8 nrpnScale=8 dumpOffset=2122 dumpWord=1
+dial step4n18 label="18" color=section max=1025 display=raw scale=Bipolar nrpn=0x25C9 nrpnScale=8 dumpOffset=2124 dumpWord=1
+dial step4n19 label="19" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CA nrpnScale=8 dumpOffset=2126 dumpWord=1
+dial step4n20 label="20" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CB nrpnScale=8 dumpOffset=2128 dumpWord=1
+dial step4n21 label="21" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CC nrpnScale=8 dumpOffset=2130 dumpWord=1
+dial step4n22 label="22" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CD nrpnScale=8 dumpOffset=2132 dumpWord=1
+dial step4n23 label="23" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CE nrpnScale=8 dumpOffset=2134 dumpWord=1
+dial step4n24 label="24" color=section max=1025 display=raw scale=Bipolar nrpn=0x25CF nrpnScale=8 dumpOffset=2136 dumpWord=1
+
+page       LFO | LFO 4
+section    steps4b
+title      STEPS 25 TO 48
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step4n25 label="25" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D0 nrpnScale=8 dumpOffset=2138 dumpWord=1
+dial step4n26 label="26" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D1 nrpnScale=8 dumpOffset=2140 dumpWord=1
+dial step4n27 label="27" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D2 nrpnScale=8 dumpOffset=2142 dumpWord=1
+dial step4n28 label="28" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D3 nrpnScale=8 dumpOffset=2144 dumpWord=1
+dial step4n29 label="29" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D4 nrpnScale=8 dumpOffset=2146 dumpWord=1
+dial step4n30 label="30" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D5 nrpnScale=8 dumpOffset=2148 dumpWord=1
+dial step4n31 label="31" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D6 nrpnScale=8 dumpOffset=2150 dumpWord=1
+dial step4n32 label="32" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D7 nrpnScale=8 dumpOffset=2152 dumpWord=1
+dial step4n33 label="33" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D8 nrpnScale=8 dumpOffset=2154 dumpWord=1
+dial step4n34 label="34" color=section max=1025 display=raw scale=Bipolar nrpn=0x25D9 nrpnScale=8 dumpOffset=2156 dumpWord=1
+dial step4n35 label="35" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DA nrpnScale=8 dumpOffset=2158 dumpWord=1
+dial step4n36 label="36" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DB nrpnScale=8 dumpOffset=2160 dumpWord=1
+dial step4n37 label="37" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DC nrpnScale=8 dumpOffset=2162 dumpWord=1
+dial step4n38 label="38" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DD nrpnScale=8 dumpOffset=2164 dumpWord=1
+dial step4n39 label="39" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DE nrpnScale=8 dumpOffset=2166 dumpWord=1
+dial step4n40 label="40" color=section max=1025 display=raw scale=Bipolar nrpn=0x25DF nrpnScale=8 dumpOffset=2168 dumpWord=1
+dial step4n41 label="41" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E0 nrpnScale=8 dumpOffset=2170 dumpWord=1
+dial step4n42 label="42" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E1 nrpnScale=8 dumpOffset=2172 dumpWord=1
+dial step4n43 label="43" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E2 nrpnScale=8 dumpOffset=2174 dumpWord=1
+dial step4n44 label="44" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E3 nrpnScale=8 dumpOffset=2176 dumpWord=1
+dial step4n45 label="45" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E4 nrpnScale=8 dumpOffset=2178 dumpWord=1
+dial step4n46 label="46" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E5 nrpnScale=8 dumpOffset=2180 dumpWord=1
+dial step4n47 label="47" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E6 nrpnScale=8 dumpOffset=2182 dumpWord=1
+dial step4n48 label="48" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E7 nrpnScale=8 dumpOffset=2184 dumpWord=1
+
+page       LFO | LFO 4
+section    steps4c
+title      STEPS 49 TO 64
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step4n49 label="49" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E8 nrpnScale=8 dumpOffset=2186 dumpWord=1
+dial step4n50 label="50" color=section max=1025 display=raw scale=Bipolar nrpn=0x25E9 nrpnScale=8 dumpOffset=2188 dumpWord=1
+dial step4n51 label="51" color=section max=1025 display=raw scale=Bipolar nrpn=0x25EA nrpnScale=8 dumpOffset=2190 dumpWord=1
+dial step4n52 label="52" color=section max=1025 display=raw scale=Bipolar nrpn=0x25EB nrpnScale=8 dumpOffset=2192 dumpWord=1
+dial step4n53 label="53" color=section max=1025 display=raw scale=Bipolar nrpn=0x25EC nrpnScale=8 dumpOffset=2194 dumpWord=1
+dial step4n54 label="54" color=section max=1025 display=raw scale=Bipolar nrpn=0x25ED nrpnScale=8 dumpOffset=2196 dumpWord=1
+dial step4n55 label="55" color=section max=1025 display=raw scale=Bipolar nrpn=0x25EE nrpnScale=8 dumpOffset=2198 dumpWord=1
+dial step4n56 label="56" color=section max=1025 display=raw scale=Bipolar nrpn=0x25EF nrpnScale=8 dumpOffset=2200 dumpWord=1
+dial step4n57 label="57" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F0 nrpnScale=8 dumpOffset=2202 dumpWord=1
+dial step4n58 label="58" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F1 nrpnScale=8 dumpOffset=2204 dumpWord=1
+dial step4n59 label="59" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F2 nrpnScale=8 dumpOffset=2206 dumpWord=1
+dial step4n60 label="60" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F3 nrpnScale=8 dumpOffset=2208 dumpWord=1
+dial step4n61 label="61" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F4 nrpnScale=8 dumpOffset=2210 dumpWord=1
+dial step4n62 label="62" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F5 nrpnScale=8 dumpOffset=2212 dumpWord=1
+dial step4n63 label="63" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F6 nrpnScale=8 dumpOffset=2214 dumpWord=1
+dial step4n64 label="64" color=section max=1025 display=raw scale=Bipolar nrpn=0x25F7 nrpnScale=8 dumpOffset=2216 dumpWord=1
+
+page       LFO | LFO 5
+section    lfo5
+title      LFO 5
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo5Wave label="Wave" color=section max=11 names=@LfoWaves asMenu=1 nrpn=0x1F88 nrpnMsb=0 dumpOffset=770 dumpWord=1
+dial lfo5Rate label="Rate" color=section max=1025 display=raw scale=LfoRate disableUnless=lfo5Sync:0 nrpn=0x2089 nrpnScale=8 dumpOffset=772 dumpWord=1
+dial lfo5RateS label="Sync Rate" color=section max=27 names=@LfoSync asMenu=1 disableUnless=lfo5Sync:1 nrpn=0x2189 dumpOffset=772 dumpWord=1
+dial lfo5Level label="Level" color=section max=1025 display=raw scale=Level nrpn=0x208F nrpnScale=8 dumpOffset=784 dumpWord=1
+dial lfo5Sync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1F88 nrpnMsb=1 dumpOffset=774 dumpWord=1
+dial lfo5Trig label="Trigger" color=section max=3 names="Poly,Single,Off" nrpn=0x1F88 nrpnMsb=3 dumpOffset=776 dumpWord=1
+
+page       LFO | LFO 5
+section    lfo5x
+title      LFO 5 TIMES
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial lfo5Delay label="Delay" color=section max=128 display=raw scale=Delay7 disableUnless=lfo5Sync:0 nrpn=0x1F88 nrpnMsb=17 dumpOffset=778 dumpWord=1
+dial lfo5Fade label="Fade In" color=section max=128 display=raw disableUnless=lfo5Sync:0 nrpn=0x1F88 nrpnMsb=18 dumpOffset=780 dumpWord=1
+dial lfo5DelayS label="Sync Delay" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo5Sync:1 nrpn=0x1F88 nrpnMsb=33 dumpOffset=778 dumpWord=1
+dial lfo5FadeS label="Sync Fade In" color=section max=28 names=@EnvSync asMenu=1 disableUnless=lfo5Sync:1 nrpn=0x1F88 nrpnMsb=19 dumpOffset=780 dumpWord=1
+dial lfo5Phase label="Phase" color=section max=361 display=raw scale=Phase nrpn=0x1FB4 dumpOffset=782 dumpWord=1
+dial lfo5Smooth label="Smooth" color=section max=128 display=raw nrpn=0x1F88 nrpnMsb=6 dumpOffset=788 dumpWord=1
+dial lfo5Once label="One Shot" color=section max=3 names="Off,On,Step" nrpn=0x1F88 nrpnMsb=20 dumpOffset=790 dumpWord=1
+dial lfo5Steps label="Steps" color=section max=65 display=raw disableUnless=lfo5Wave:10 nrpn=0x1F88 nrpnMsb=7 dumpOffset=786 dumpWord=1
+dial lfo5Quant label="Quantise" color=section max=9 names=@Quants asMenu=1 nrpn=0x389A nrpnScale=8 dumpOffset=2450 dumpWord=1
+
+page       LFO | LFO 5
+section    steps5a
+title      STEPS 1 TO 24
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step5n1 label="1" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D30 nrpnScale=8 dumpOffset=792 dumpWord=1
+dial step5n2 label="2" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D31 nrpnScale=8 dumpOffset=794 dumpWord=1
+dial step5n3 label="3" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D32 nrpnScale=8 dumpOffset=796 dumpWord=1
+dial step5n4 label="4" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D33 nrpnScale=8 dumpOffset=798 dumpWord=1
+dial step5n5 label="5" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D34 nrpnScale=8 dumpOffset=800 dumpWord=1
+dial step5n6 label="6" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D35 nrpnScale=8 dumpOffset=802 dumpWord=1
+dial step5n7 label="7" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D36 nrpnScale=8 dumpOffset=804 dumpWord=1
+dial step5n8 label="8" color=section max=1025 display=raw scale=Bipolar nrpn=0x1D37 nrpnScale=8 dumpOffset=806 dumpWord=1
+dial step5n9 label="9" color=section max=1025 display=raw scale=Bipolar nrpn=0x2600 nrpnScale=8 dumpOffset=2218 dumpWord=1
+dial step5n10 label="10" color=section max=1025 display=raw scale=Bipolar nrpn=0x2601 nrpnScale=8 dumpOffset=2220 dumpWord=1
+dial step5n11 label="11" color=section max=1025 display=raw scale=Bipolar nrpn=0x2602 nrpnScale=8 dumpOffset=2222 dumpWord=1
+dial step5n12 label="12" color=section max=1025 display=raw scale=Bipolar nrpn=0x2603 nrpnScale=8 dumpOffset=2224 dumpWord=1
+dial step5n13 label="13" color=section max=1025 display=raw scale=Bipolar nrpn=0x2604 nrpnScale=8 dumpOffset=2226 dumpWord=1
+dial step5n14 label="14" color=section max=1025 display=raw scale=Bipolar nrpn=0x2605 nrpnScale=8 dumpOffset=2228 dumpWord=1
+dial step5n15 label="15" color=section max=1025 display=raw scale=Bipolar nrpn=0x2606 nrpnScale=8 dumpOffset=2230 dumpWord=1
+dial step5n16 label="16" color=section max=1025 display=raw scale=Bipolar nrpn=0x2607 nrpnScale=8 dumpOffset=2232 dumpWord=1
+dial step5n17 label="17" color=section max=1025 display=raw scale=Bipolar nrpn=0x2608 nrpnScale=8 dumpOffset=2234 dumpWord=1
+dial step5n18 label="18" color=section max=1025 display=raw scale=Bipolar nrpn=0x2609 nrpnScale=8 dumpOffset=2236 dumpWord=1
+dial step5n19 label="19" color=section max=1025 display=raw scale=Bipolar nrpn=0x260A nrpnScale=8 dumpOffset=2238 dumpWord=1
+dial step5n20 label="20" color=section max=1025 display=raw scale=Bipolar nrpn=0x260B nrpnScale=8 dumpOffset=2240 dumpWord=1
+dial step5n21 label="21" color=section max=1025 display=raw scale=Bipolar nrpn=0x260C nrpnScale=8 dumpOffset=2242 dumpWord=1
+dial step5n22 label="22" color=section max=1025 display=raw scale=Bipolar nrpn=0x260D nrpnScale=8 dumpOffset=2244 dumpWord=1
+dial step5n23 label="23" color=section max=1025 display=raw scale=Bipolar nrpn=0x260E nrpnScale=8 dumpOffset=2246 dumpWord=1
+dial step5n24 label="24" color=section max=1025 display=raw scale=Bipolar nrpn=0x260F nrpnScale=8 dumpOffset=2248 dumpWord=1
+
+page       LFO | LFO 5
+section    steps5b
+title      STEPS 25 TO 48
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step5n25 label="25" color=section max=1025 display=raw scale=Bipolar nrpn=0x2610 nrpnScale=8 dumpOffset=2250 dumpWord=1
+dial step5n26 label="26" color=section max=1025 display=raw scale=Bipolar nrpn=0x2611 nrpnScale=8 dumpOffset=2252 dumpWord=1
+dial step5n27 label="27" color=section max=1025 display=raw scale=Bipolar nrpn=0x2612 nrpnScale=8 dumpOffset=2254 dumpWord=1
+dial step5n28 label="28" color=section max=1025 display=raw scale=Bipolar nrpn=0x2613 nrpnScale=8 dumpOffset=2256 dumpWord=1
+dial step5n29 label="29" color=section max=1025 display=raw scale=Bipolar nrpn=0x2614 nrpnScale=8 dumpOffset=2258 dumpWord=1
+dial step5n30 label="30" color=section max=1025 display=raw scale=Bipolar nrpn=0x2615 nrpnScale=8 dumpOffset=2260 dumpWord=1
+dial step5n31 label="31" color=section max=1025 display=raw scale=Bipolar nrpn=0x2616 nrpnScale=8 dumpOffset=2262 dumpWord=1
+dial step5n32 label="32" color=section max=1025 display=raw scale=Bipolar nrpn=0x2617 nrpnScale=8 dumpOffset=2264 dumpWord=1
+dial step5n33 label="33" color=section max=1025 display=raw scale=Bipolar nrpn=0x2618 nrpnScale=8 dumpOffset=2266 dumpWord=1
+dial step5n34 label="34" color=section max=1025 display=raw scale=Bipolar nrpn=0x2619 nrpnScale=8 dumpOffset=2268 dumpWord=1
+dial step5n35 label="35" color=section max=1025 display=raw scale=Bipolar nrpn=0x261A nrpnScale=8 dumpOffset=2270 dumpWord=1
+dial step5n36 label="36" color=section max=1025 display=raw scale=Bipolar nrpn=0x261B nrpnScale=8 dumpOffset=2272 dumpWord=1
+dial step5n37 label="37" color=section max=1025 display=raw scale=Bipolar nrpn=0x261C nrpnScale=8 dumpOffset=2274 dumpWord=1
+dial step5n38 label="38" color=section max=1025 display=raw scale=Bipolar nrpn=0x261D nrpnScale=8 dumpOffset=2276 dumpWord=1
+dial step5n39 label="39" color=section max=1025 display=raw scale=Bipolar nrpn=0x261E nrpnScale=8 dumpOffset=2278 dumpWord=1
+dial step5n40 label="40" color=section max=1025 display=raw scale=Bipolar nrpn=0x261F nrpnScale=8 dumpOffset=2280 dumpWord=1
+dial step5n41 label="41" color=section max=1025 display=raw scale=Bipolar nrpn=0x2620 nrpnScale=8 dumpOffset=2282 dumpWord=1
+dial step5n42 label="42" color=section max=1025 display=raw scale=Bipolar nrpn=0x2621 nrpnScale=8 dumpOffset=2284 dumpWord=1
+dial step5n43 label="43" color=section max=1025 display=raw scale=Bipolar nrpn=0x2622 nrpnScale=8 dumpOffset=2286 dumpWord=1
+dial step5n44 label="44" color=section max=1025 display=raw scale=Bipolar nrpn=0x2623 nrpnScale=8 dumpOffset=2288 dumpWord=1
+dial step5n45 label="45" color=section max=1025 display=raw scale=Bipolar nrpn=0x2624 nrpnScale=8 dumpOffset=2290 dumpWord=1
+dial step5n46 label="46" color=section max=1025 display=raw scale=Bipolar nrpn=0x2625 nrpnScale=8 dumpOffset=2292 dumpWord=1
+dial step5n47 label="47" color=section max=1025 display=raw scale=Bipolar nrpn=0x2626 nrpnScale=8 dumpOffset=2294 dumpWord=1
+dial step5n48 label="48" color=section max=1025 display=raw scale=Bipolar nrpn=0x2627 nrpnScale=8 dumpOffset=2296 dumpWord=1
+
+page       LFO | LFO 5
+section    steps5c
+title      STEPS 49 TO 64
+dialSize   30
+spacing    50
+color      section 0.35 0.70 0.45
+dial step5n49 label="49" color=section max=1025 display=raw scale=Bipolar nrpn=0x2628 nrpnScale=8 dumpOffset=2298 dumpWord=1
+dial step5n50 label="50" color=section max=1025 display=raw scale=Bipolar nrpn=0x2629 nrpnScale=8 dumpOffset=2300 dumpWord=1
+dial step5n51 label="51" color=section max=1025 display=raw scale=Bipolar nrpn=0x262A nrpnScale=8 dumpOffset=2302 dumpWord=1
+dial step5n52 label="52" color=section max=1025 display=raw scale=Bipolar nrpn=0x262B nrpnScale=8 dumpOffset=2304 dumpWord=1
+dial step5n53 label="53" color=section max=1025 display=raw scale=Bipolar nrpn=0x262C nrpnScale=8 dumpOffset=2306 dumpWord=1
+dial step5n54 label="54" color=section max=1025 display=raw scale=Bipolar nrpn=0x262D nrpnScale=8 dumpOffset=2308 dumpWord=1
+dial step5n55 label="55" color=section max=1025 display=raw scale=Bipolar nrpn=0x262E nrpnScale=8 dumpOffset=2310 dumpWord=1
+dial step5n56 label="56" color=section max=1025 display=raw scale=Bipolar nrpn=0x262F nrpnScale=8 dumpOffset=2312 dumpWord=1
+dial step5n57 label="57" color=section max=1025 display=raw scale=Bipolar nrpn=0x2630 nrpnScale=8 dumpOffset=2314 dumpWord=1
+dial step5n58 label="58" color=section max=1025 display=raw scale=Bipolar nrpn=0x2631 nrpnScale=8 dumpOffset=2316 dumpWord=1
+dial step5n59 label="59" color=section max=1025 display=raw scale=Bipolar nrpn=0x2632 nrpnScale=8 dumpOffset=2318 dumpWord=1
+dial step5n60 label="60" color=section max=1025 display=raw scale=Bipolar nrpn=0x2633 nrpnScale=8 dumpOffset=2320 dumpWord=1
+dial step5n61 label="61" color=section max=1025 display=raw scale=Bipolar nrpn=0x2634 nrpnScale=8 dumpOffset=2322 dumpWord=1
+dial step5n62 label="62" color=section max=1025 display=raw scale=Bipolar nrpn=0x2635 nrpnScale=8 dumpOffset=2324 dumpWord=1
+dial step5n63 label="63" color=section max=1025 display=raw scale=Bipolar nrpn=0x2636 nrpnScale=8 dumpOffset=2326 dumpWord=1
+dial step5n64 label="64" color=section max=1025 display=raw scale=Bipolar nrpn=0x2637 nrpnScale=8 dumpOffset=2328 dumpWord=1
+
+page       Prog | Effects
+section    prefx
+title      PRE-FX
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial prefxType label="Type" color=section max=10 names=@FxTypes asMenu=1 nrpn=0x1DFF nrpnScale=8 dumpOffset=352 dumpWord=1
+dial prefxWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20EE nrpnScale=8 dumpOffset=366 dumpWord=1
+dial prefxP1 label="Param 1" color=section max=1025 display=raw nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2 label="Param 2" color=section max=1025 display=raw nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3 label="Param 3" color=section max=1025 display=raw nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4 label="Param 4" color=section max=1025 display=raw nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5 label="Param 5" color=section max=1025 display=raw nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+dial prefxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 disableUnless=prefxType:8 nrpn=0x1DF3 nrpnScale=8 dumpOffset=354 dumpWord=1
+
+page       Prog | Effects
+section    postfx
+title      POST-FX
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial postfxType label="Type" color=section max=10 names=@FxTypes asMenu=1 nrpn=0x1E7F nrpnScale=8 dumpOffset=400 dumpWord=1
+dial postfxWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20F1 nrpnScale=8 dumpOffset=414 dumpWord=1
+dial postfxP1 label="Param 1" color=section max=1025 display=raw nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2 label="Param 2" color=section max=1025 display=raw nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3 label="Param 3" color=section max=1025 display=raw nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4 label="Param 4" color=section max=1025 display=raw nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5 label="Param 5" color=section max=1025 display=raw nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+dial postfxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 disableUnless=postfxType:8 nrpn=0x1E73 nrpnScale=8 dumpOffset=402 dumpWord=1
+
+page       Prog | Effects
+section    delay
+title      DELAY
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial delayType label="Type" color=section max=5 names="Basic Mono,Basic Stereo,Pan Delay,LRC Delay,Reverse" asMenu=1 nrpn=0x1DF1 nrpnScale=8 dumpOffset=368 dumpWord=1
+dial delaySync label="BPM Sync" color=section max=2 names="Off,On" nrpn=0x1DF0 nrpnScale=8 dumpOffset=370 dumpWord=1
+dial delayTime label="Time" color=section max=1025 display=raw scale=DelayTime disableUnless=delaySync:0 nrpn=0x20F4 nrpnScale=8 dumpOffset=372 dumpWord=1
+dial delayTimeS label="Sync Time" color=section max=21 names=@DelaySync asMenu=1 disableUnless=delaySync:1 nrpn=0x21F4 dumpOffset=372 dumpWord=1
+dial delayFeed label="Feedback" color=section max=1025 display=raw scale=Level nrpn=0x20F5 nrpnScale=8 dumpOffset=374 dumpWord=1
+dial delayFeedTone label="Feed Tone" color=section max=1025 display=raw scale=Level nrpn=0x20F6 nrpnScale=8 dumpOffset=376 dumpWord=1
+dial delayWetTone label="Wet Tone" color=section max=1025 display=raw scale=Bipolar nrpn=0x20F7 nrpnScale=8 dumpOffset=378 dumpWord=1
+dial delayWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20F8 nrpnScale=8 dumpOffset=382 dumpWord=1
+
+page       Prog | Effects
+section    reverb
+title      REVERB
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+dial revType label="Type" color=section max=4 names="Hall,Room,Plate,Cloud" asMenu=1 nrpn=0x1E72 nrpnScale=8 dumpOffset=384 dumpWord=1
+dial revTime label="Time" color=section max=1025 display=raw scale=ReverbTime nrpn=0x20F9 nrpnScale=8 dumpOffset=388 dumpWord=1
+dial revTone label="Tone" color=section max=1025 display=raw scale=Bipolar nrpn=0x20FA nrpnScale=8 dumpOffset=390 dumpWord=1
+dial revHi label="High Damp" color=section max=1025 display=raw scale=Level nrpn=0x20FB nrpnScale=8 dumpOffset=392 dumpWord=1
+dial revLo label="Low Damp" color=section max=1025 display=raw scale=Level nrpn=0x20FC nrpnScale=8 dumpOffset=394 dumpWord=1
+dial revPre label="Pre-Delay" color=section max=1025 display=raw scale=PreDelay nrpn=0x20FD nrpnScale=8 dumpOffset=396 dumpWord=1
+dial revWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20FE nrpnScale=8 dumpOffset=398 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot1
+title      SLOT 1
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat1Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F00 dumpOffset=902 dumpWord=1
+dial mat1Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F00 dumpOffset=966 dumpWord=1
+dial mat1Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C0 nrpnScale=8 dumpOffset=838 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot2
+title      SLOT 2
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat2Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F01 dumpOffset=904 dumpWord=1
+dial mat2Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F01 dumpOffset=968 dumpWord=1
+dial mat2Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C1 nrpnScale=8 dumpOffset=840 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot3
+title      SLOT 3
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat3Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F02 dumpOffset=906 dumpWord=1
+dial mat3Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F02 dumpOffset=970 dumpWord=1
+dial mat3Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C2 nrpnScale=8 dumpOffset=842 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot4
+title      SLOT 4
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat4Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F03 dumpOffset=908 dumpWord=1
+dial mat4Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F03 dumpOffset=972 dumpWord=1
+dial mat4Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C3 nrpnScale=8 dumpOffset=844 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot5
+title      SLOT 5
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat5Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F04 dumpOffset=910 dumpWord=1
+dial mat5Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F04 dumpOffset=974 dumpWord=1
+dial mat5Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C4 nrpnScale=8 dumpOffset=846 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot6
+title      SLOT 6
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat6Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F05 dumpOffset=912 dumpWord=1
+dial mat6Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F05 dumpOffset=976 dumpWord=1
+dial mat6Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C5 nrpnScale=8 dumpOffset=848 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot7
+title      SLOT 7
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat7Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F06 dumpOffset=914 dumpWord=1
+dial mat7Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F06 dumpOffset=978 dumpWord=1
+dial mat7Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C6 nrpnScale=8 dumpOffset=850 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot8
+title      SLOT 8
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat8Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F07 dumpOffset=916 dumpWord=1
+dial mat8Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F07 dumpOffset=980 dumpWord=1
+dial mat8Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C7 nrpnScale=8 dumpOffset=852 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot9
+title      SLOT 9
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat9Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F08 dumpOffset=918 dumpWord=1
+dial mat9Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F08 dumpOffset=982 dumpWord=1
+dial mat9Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C8 nrpnScale=8 dumpOffset=854 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot10
+title      SLOT 10
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat10Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F09 dumpOffset=920 dumpWord=1
+dial mat10Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F09 dumpOffset=984 dumpWord=1
+dial mat10Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20C9 nrpnScale=8 dumpOffset=856 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot11
+title      SLOT 11
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat11Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0A dumpOffset=922 dumpWord=1
+dial mat11Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0A dumpOffset=986 dumpWord=1
+dial mat11Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CA nrpnScale=8 dumpOffset=858 dumpWord=1
+
+page       Prog | Matrix 1-12
+section    slot12
+title      SLOT 12
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat12Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0B dumpOffset=924 dumpWord=1
+dial mat12Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0B dumpOffset=988 dumpWord=1
+dial mat12Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CB nrpnScale=8 dumpOffset=860 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot13
+title      SLOT 13
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat13Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0C dumpOffset=926 dumpWord=1
+dial mat13Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0C dumpOffset=990 dumpWord=1
+dial mat13Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CC nrpnScale=8 dumpOffset=862 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot14
+title      SLOT 14
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat14Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0D dumpOffset=928 dumpWord=1
+dial mat14Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0D dumpOffset=992 dumpWord=1
+dial mat14Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CD nrpnScale=8 dumpOffset=864 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot15
+title      SLOT 15
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat15Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0E dumpOffset=930 dumpWord=1
+dial mat15Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0E dumpOffset=994 dumpWord=1
+dial mat15Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CE nrpnScale=8 dumpOffset=866 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot16
+title      SLOT 16
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat16Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F0F dumpOffset=932 dumpWord=1
+dial mat16Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F0F dumpOffset=996 dumpWord=1
+dial mat16Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20CF nrpnScale=8 dumpOffset=868 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot17
+title      SLOT 17
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat17Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F10 dumpOffset=934 dumpWord=1
+dial mat17Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F10 dumpOffset=998 dumpWord=1
+dial mat17Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D0 nrpnScale=8 dumpOffset=870 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot18
+title      SLOT 18
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat18Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F11 dumpOffset=936 dumpWord=1
+dial mat18Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F11 dumpOffset=1000 dumpWord=1
+dial mat18Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D1 nrpnScale=8 dumpOffset=872 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot19
+title      SLOT 19
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat19Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F12 dumpOffset=938 dumpWord=1
+dial mat19Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F12 dumpOffset=1002 dumpWord=1
+dial mat19Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D2 nrpnScale=8 dumpOffset=874 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot20
+title      SLOT 20
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat20Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F13 dumpOffset=940 dumpWord=1
+dial mat20Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F13 dumpOffset=1004 dumpWord=1
+dial mat20Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D3 nrpnScale=8 dumpOffset=876 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot21
+title      SLOT 21
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat21Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F14 dumpOffset=942 dumpWord=1
+dial mat21Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F14 dumpOffset=1006 dumpWord=1
+dial mat21Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D4 nrpnScale=8 dumpOffset=878 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot22
+title      SLOT 22
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat22Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F15 dumpOffset=944 dumpWord=1
+dial mat22Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F15 dumpOffset=1008 dumpWord=1
+dial mat22Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D5 nrpnScale=8 dumpOffset=880 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot23
+title      SLOT 23
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat23Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F16 dumpOffset=946 dumpWord=1
+dial mat23Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F16 dumpOffset=1010 dumpWord=1
+dial mat23Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D6 nrpnScale=8 dumpOffset=882 dumpWord=1
+
+page       Prog | Matrix 13-24
+section    slot24
+title      SLOT 24
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat24Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F17 dumpOffset=948 dumpWord=1
+dial mat24Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F17 dumpOffset=1012 dumpWord=1
+dial mat24Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D7 nrpnScale=8 dumpOffset=884 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot25
+title      SLOT 25
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat25Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F18 dumpOffset=950 dumpWord=1
+dial mat25Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F18 dumpOffset=1014 dumpWord=1
+dial mat25Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D8 nrpnScale=8 dumpOffset=886 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot26
+title      SLOT 26
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat26Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F19 dumpOffset=952 dumpWord=1
+dial mat26Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F19 dumpOffset=1016 dumpWord=1
+dial mat26Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20D9 nrpnScale=8 dumpOffset=888 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot27
+title      SLOT 27
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat27Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1A dumpOffset=954 dumpWord=1
+dial mat27Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1A dumpOffset=1018 dumpWord=1
+dial mat27Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DA nrpnScale=8 dumpOffset=890 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot28
+title      SLOT 28
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat28Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1B dumpOffset=956 dumpWord=1
+dial mat28Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1B dumpOffset=1020 dumpWord=1
+dial mat28Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DB nrpnScale=8 dumpOffset=892 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot29
+title      SLOT 29
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat29Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1C dumpOffset=958 dumpWord=1
+dial mat29Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1C dumpOffset=1022 dumpWord=1
+dial mat29Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DC nrpnScale=8 dumpOffset=894 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot30
+title      SLOT 30
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat30Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1D dumpOffset=960 dumpWord=1
+dial mat30Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1D dumpOffset=1024 dumpWord=1
+dial mat30Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DD nrpnScale=8 dumpOffset=896 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot31
+title      SLOT 31
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat31Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1E dumpOffset=962 dumpWord=1
+dial mat31Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1E dumpOffset=1026 dumpWord=1
+dial mat31Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DE nrpnScale=8 dumpOffset=898 dumpWord=1
+
+page       Prog | Matrix 25-32
+section    slot32
+title      SLOT 32
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial mat32Source label="Source" color=section max=163 names=@Sources asMenu=1 nrpnList=SourceNumbers nrpn=0x1F1F dumpOffset=964 dumpWord=1
+dial mat32Dest label="Destination" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F1F dumpOffset=1028 dumpWord=1
+dial mat32Depth label="Depth" color=section max=1025 display=raw scale=Depth nrpn=0x20DF nrpnScale=8 dumpOffset=900 dumpWord=1
+
+page       Prog | Voice
+section    voice
+title      VOICE
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial poly label="Polyphony" color=section max=7 names=@Poly asMenu=1 nrpn=0x1F93 dumpOffset=30 dumpWord=1
+dial density label="Density" color=section max=8 offset=1 display=raw nrpn=0x1FBC dumpOffset=32 dumpWord=1
+dial voicedetune label="Detune" color=section max=128 display=raw nrpn=0x1FB9 dumpOffset=34 dumpWord=1
+dial voiceanalogfeel label="Analog Feel" color=section max=128 display=raw nrpn=0x1FC6 dumpOffset=36 dumpWord=1
+dial voicestereowidth label="Stereo Width" color=section max=128 display=raw nrpn=0x1FC4 dumpOffset=42 dumpWord=1
+dial stereoMode label="Stereo Mode" color=section max=3 names="Rotate,Alter,Random" nrpn=0x1FC8 dumpOffset=40 dumpWord=1
+dial bendRange label="Pitch Bend" color=section max=25 display=raw nrpn=0x1FC1 dumpOffset=44 dumpWord=1
+dial randPhase label="Random Phase" color=section max=2 names="Off,On" nrpn=0x1F9E dumpOffset=38 dumpWord=1
+dial warm label="Warm Mode" color=section max=2 names="Off,On" dumpMask=1 nrpn=0x1FCF dumpOffset=470
+dial snap label="Snap" color=section max=2 names="Off,On" dumpMask=1 dumpShift=1 nrpn=0x1FB5 dumpOffset=470
+
+page       Prog | Voice
+section    glide
+title      GLIDE AND VIBRATO
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial glide label="Glide" color=section max=3 names="Off,Glide,Glissando" nrpn=0x1F92 dumpOffset=52 dumpWord=1
+dial glideTime label="Time" color=section max=128 display=raw nrpn=0x1F95 dumpOffset=54 dumpWord=1
+dial glideCurve label="Curve" color=section max=129 display=raw scale=Curve nrpn=0x1F94 dumpOffset=56 dumpWord=1
+dial glideLegato label="Legato" color=section max=2 names="Off,On" nrpn=0x1F9F dumpOffset=58 dumpWord=1
+dial vibAmount label="Vibrato" color=section max=13 display=raw nrpn=0x1FC3 nrpnScale=10 dumpOffset=46 dumpWord=1
+dial vibRate label="Vib. Rate" color=section max=128 display=raw disableUnless=vibSync:0 nrpn=0x1FC2 dumpOffset=48 dumpWord=1
+dial vibRateS label="Sync Vib. Rate" color=section max=16 names=@VibSync asMenu=1 disableUnless=vibSync:1 nrpn=0x1FBF dumpOffset=48 dumpWord=1
+dial vibSync label="Vibrato Sync" color=section max=2 names="Off,On" nrpn=0x1FC9 dumpOffset=50 dumpWord=1
+
+page       Prog | Voice
+section    vmod
+title      VOICE MODULATION
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial vmod1 label="Voice 1" color=section max=257 display=raw scale=VMod nrpn=0x3881 nrpnScale=8 dumpOffset=2400 dumpWord=1
+dial vmod2 label="Voice 2" color=section max=257 display=raw scale=VMod nrpn=0x3882 nrpnScale=8 dumpOffset=2402 dumpWord=1
+dial vmod3 label="Voice 3" color=section max=257 display=raw scale=VMod nrpn=0x3883 nrpnScale=8 dumpOffset=2404 dumpWord=1
+dial vmod4 label="Voice 4" color=section max=257 display=raw scale=VMod nrpn=0x3884 nrpnScale=8 dumpOffset=2406 dumpWord=1
+dial vmod5 label="Voice 5" color=section max=257 display=raw scale=VMod nrpn=0x3885 nrpnScale=8 dumpOffset=2408 dumpWord=1
+dial vmod6 label="Voice 6" color=section max=257 display=raw scale=VMod nrpn=0x3886 nrpnScale=8 dumpOffset=2410 dumpWord=1
+dial vmod7 label="Voice 7" color=section max=257 display=raw scale=VMod nrpn=0x3887 nrpnScale=8 dumpOffset=2412 dumpWord=1
+dial vmod8 label="Voice 8" color=section max=257 display=raw scale=VMod nrpn=0x3888 nrpnScale=8 dumpOffset=2414 dumpWord=1
+
+page       Prog | Arp
+section    arp
+title      ARPEGGIATOR
+dialSize   40
+spacing    50
+color      section 0.85 0.65 0.25
+dial arpOn label="Arp" color=section max=2 names="Off,On" nrpn=0x1C83 nrpnMsb=0 dumpOffset=832 dumpWord=1
+dial arpLatch label="Latch" color=section max=2 names="Off,On" readOnly=1 dumpOffset=834 dumpWord=1
+dial arpMode label="Mode" color=section max=8 names=@ArpModes asMenu=1 nrpn=0x1C83 nrpnMsb=6 dumpOffset=820 dumpWord=1
+dial arpDiv label="Division" color=section max=12 names=@ArpDivs asMenu=1 nrpn=0x1C83 nrpnMsb=1 dumpOffset=810 dumpWord=1
+dial arpSwing label="Swing" color=section max=26 offset=50 display=raw nrpn=0x1C83 nrpnMsb=2 dumpOffset=812 dumpWord=1
+dial arpGate label="Gate" color=section max=96 offset=5 display=raw nrpn=0x1C83 nrpnMsb=3 dumpOffset=814 dumpWord=1
+dial arpOct label="Octaves" color=section max=6 offset=1 display=raw nrpn=0x1C83 nrpnMsb=5 dumpOffset=818 dumpWord=1
+dial arpOctMode label="Octave Mode" color=section max=5 names="Up,Down,Up/Down,Alt,Alt 2" nrpn=0x1C83 nrpnMsb=4 dumpOffset=816 dumpWord=1
+dial arpLen label="Length" color=section max=33 display=raw nrpn=0x1C83 nrpnMsb=7 dumpOffset=822 dumpWord=1
+dial arpTap label="Tap Trig" color=section max=2 names="Off,On" readOnly=1 dumpOffset=824 dumpWord=1
+dial arpPhrase label="Phrase" color=section max=64 offset=1 display=raw nrpn=0x1C83 nrpnMsb=9 dumpOffset=826 dumpWord=1
+dial arpRatchet label="Ratchet" color=section max=128 display=raw nrpn=0x1C83 nrpnMsb=10 dumpOffset=828 dumpWord=1
+dial arpChance label="Chance" color=section max=101 display=raw nrpn=0x1C83 nrpnMsb=11 dumpOffset=830 dumpWord=1
+dial tempo label="Tempo" color=section max=2101 offset=300 display=raw scale=Tempo nrpn=0x1FB8 dumpOffset=28 dumpWord=1
+
+page       Prog | Library
+section    library
+title      LIBRARY
+dialSize   40
+spacing    50
+color      section 0.30 0.55 0.85
+dial category label="Category" color=section max=19 names=@Categories readOnly=1 dumpOffset=8
+library wrap="F0 00 20 2B 00 6F" open="18 00" opened="19 00" ask="04 00 bank place" chunk="16 00 at count" ack="17 00 at count" close="1A 00" placeBytes="2 3 6" length=2790 banks=8 perBank=128 nameAt=9 nameLen=16 categoryAt=8 categoryDial=category gapMs=5

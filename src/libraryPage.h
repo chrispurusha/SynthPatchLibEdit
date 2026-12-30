@@ -41,9 +41,13 @@ bool library_page_key(int key, int action);
 bool library_page_char(unsigned int codepoint);
 
 // notes §2: both with the layout held
-bool library_page_hear(const uint8_t * data, uint32_t length);   // MIDI thread; true: a sound it had asked for
-void library_page_flush(void);                                   // UI thread, each frame; the next request when it is due
-void library_page_forget(void);                                  // before a layout load: the old instrument is asked nothing more
+bool library_page_hear(const uint8_t * data, uint32_t length);  // MIDI thread; true: a sound it had asked for
+bool library_page_can_step(void);                               // notes §6: sounds held here that this instrument can be sent
+void library_page_step(int delta);                              // the layout held
+bool library_page_loaded(char * label, size_t length);          // false: what is shown is not known to be one of the list's
+void library_page_flush(void);                                  // UI thread, each frame; the next request when it is due
+bool library_page_reading(void);                                // the layout held
+void library_page_forget(void);                                 // before a layout load: the old instrument is asked nothing more
 
 #ifdef __cplusplus
 }

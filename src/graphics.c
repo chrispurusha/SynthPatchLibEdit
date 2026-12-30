@@ -733,6 +733,8 @@ void do_graphics_loop(void) {
         // hasPendingDumpSend's own comment in panelConfig.h.
         synth_flush_pending_dump_sends();
         synth_flush_pending_part_sends();
+        synth_flush_sound_read();
+        synth_flush_nrpn_edits();
         synth_flush_pending_sound_send();
         // Sends a Korg-style Parameter Change that was deferred because a
         // name-sweep request was in flight at the time — see

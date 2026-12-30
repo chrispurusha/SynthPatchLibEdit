@@ -20,3 +20,16 @@ Only the place asked for is taken. A sound whose sum is `sumAny` proves nothing,
 
 The gap matters. A Blofeld answers in 0.13 s, but passes over a request that comes too soon after a sound: of 40 sounds, at 20 and 40 ms 7 came
 in 11 s, at 60 ms 22, at 100 ms all of them at the first asking. Its layout has 120.
+
+## 4. Sounds in wrapped chunks
+The ASM Hydrasynth, from Edisyn's published notes on it. Its messages hold bytes of 8 bits: head, Base64 of an inverted CRC-32 (low byte first) and
+the bytes, F7 (`payloadWrap.c`). A link is opened and answered, a sound asked for, and each chunk of 128 bytes must be acknowledged before the next
+is sent; the link is closed at the end, on Stop and after a silence. `sound_reader_hear()` acknowledges at once, on the MIDI thread; a chunk starts the
+1.5 s again. A chunk that is lost costs the whole sound, asked for again.
+
+Only open, the request, the acknowledgement and close are ever sent. The instrument's own message that stores a sound has no place in a layout's
+`library` line.
+
+A sound says its own bank and place, and the two again as one number. All are 0 in the sounds held, so that the same sound in two places is the same
+bytes, and filled in for the place it has when a file is written. A file holds the chunks as the instrument sends them. Names end at a 0; what follows
+it is left from an older, longer name.

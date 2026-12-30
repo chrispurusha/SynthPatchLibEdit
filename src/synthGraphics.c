@@ -590,17 +590,22 @@ static bool       gPatchNavLaidOut = false; // false until synth_render() has pl
 static double     gPatchNavEndX    = 0.0;   // right edge of that row: "Sync from synth" and the current program
 static int32_t    gPressedPatchNav = -1;    // cosmetic only — see synth_set_pressed_patch_nav()
 
+// notes §3; where only a selected program can be shown, either button starts at the first when none is known
+static bool prev_next_offered(void) {
+    return (gDevice.currentProgram >= 0) || library_page_can_step() || (synth_panel_config()->libraryDump && (synth_panel_config()->bankCount > 0));
+}
+
 int32_t synth_hit_test_patch_nav(tCoord coord) {
     if (!gPatchNavLaidOut) {
         return -1;
     }
 
     // notes §3
-    if ((gDevice.currentProgram >= 0) && within_rectangle(coord, draw_button_bounds(gPrevPatchRect))) {
+    if (prev_next_offered() && within_rectangle(coord, draw_button_bounds(gPrevPatchRect))) {
         return 0;
     }
 
-    if ((gDevice.currentProgram >= 0) && within_rectangle(coord, draw_button_bounds(gNextPatchRect))) {
+    if (prev_next_offered() && within_rectangle(coord, draw_button_bounds(gNextPatchRect))) {
         return 1;
     }
 
@@ -1350,20 +1355,27 @@ static double draw_current_program(double x, double y, double height) {
     char                     label[64];
     const tPanelConfig *     cfg          = synth_panel_config();
 
-    if (!gDevice.connected || (!cfg->moogStyleDump && (cfg->bankCount == 0))) {
+    if (!gDevice.connected) {
         return x;
     }
 
-    if (gDevice.currentProgram < 0) {
-        if (!gDevice.programChangeTransmitOff) {
+    if ((cfg->bankCount == 0) && library_page_loaded(label, sizeof(label))) {
+        // the label is the list's
+    } else if (!cfg->moogStyleDump && (cfg->bankCount == 0)) {
+        return x;
+    } else if (gDevice.currentProgram < 0) {
+        if (cfg->libraryDump) {
+            snprintf(label, sizeof(label), "Prev, Next or the Library page selects a patch to show");
+        } else if (!gDevice.programChangeTransmitOff) {
             return x;
+        } else {
+            snprintf(label, sizeof(label), "Program Change Transmit is off on the synth"); // notes §59
         }
-        snprintf(label, sizeof(label), "Program Change Transmit is off on the synth"); // notes §59
     } else if (cfg->bankCount > 0) {
         uint32_t bank = (uint32_t)gDevice.currentProgram / 128;
 
         snprintf(label, sizeof(label), "%s%03d%s", (bank < cfg->bankCount) ? cfg->banks[bank].name : "?",
-                 (int)(gDevice.currentProgram % 128), kQualifier[gDevice.programCertainty]);
+                 (int)((uint32_t)gDevice.currentProgram % 128 + cfg->firstProgram), kQualifier[gDevice.programCertainty]);
     } else {
         snprintf(label, sizeof(label), "Preset %d%s", (int)gDevice.currentProgram + 1, kQualifier[gDevice.programCertainty]);
     }
@@ -1446,7 +1458,7 @@ void synth_render(tRectangle area) {
 
         // notes §28
         bool           navEnabled      = gDevice.connected;
-        bool           prevNextEnabled = navEnabled && (gDevice.currentProgram >= 0);
+        bool           prevNextEnabled = navEnabled && prev_next_offered();
         // notes §29
         const double   navBtnHeight    = 12.0;
         double         prevWidth       = get_text_width("< Prev", navBtnHeight, eNoCache);
