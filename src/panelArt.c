@@ -106,6 +106,8 @@ typedef struct {
 static tHeldPoint      gHeldPoint                   = {0};
 static double          gScale                       = 1.0; // of the page last drawn
 
+static void trim_labels(tPanelArtPage * page);
+
 static bool art_folder(const char * configFile, char * out, size_t outSize) {
     const char * dot    = strrchr(configFile, '.');
     int          length = (dot != NULL) ? (int)(dot - configFile) : (int)strlen(configFile);
@@ -352,6 +354,10 @@ void panel_art_load(const char * configFile) {
     }
     fclose(file);
 
+    for (uint32_t i = 0; i < gArtPageCount; i++) {
+        trim_labels(&gArtPages[i]);
+    }
+
     if (dropped > 0) {
         LOG_ERROR("Panel: %u lines of '%s' not used\n", (unsigned)dropped, path);
     }
@@ -403,6 +409,22 @@ const tPanelArtPage * panel_art_find(const char * page, int32_t variant, tPanelA
     return NULL;
 }
 
+// A label that runs into the control on its right stops short of it.
+static void trim_labels(tPanelArtPage * page) {
+    for (uint32_t i = 0; i < page->itemCount; i++) {
+        tRectangle * a = &page->items[i].rect;
+
+        for (uint32_t j = 0; (page->items[i].type == eArtText) && (j < page->itemCount); j++) {
+            const tRectangle * b      = &page->items[j].rect;
+            double             middle = a->coord.y + (a->size.h / 2.0);
+
+            if ((page->items[j].dial != NULL) && (middle > b->coord.y) && (middle < b->coord.y + b->size.h) && (b->coord.x > a->coord.x + (a->size.w / 2.0)) && (b->coord.x - 2.0 < a->coord.x + a->size.w)) {
+                a->size.w = b->coord.x - 2.0 - a->coord.x;
+            }
+        }
+    }
+}
+
 static bool item_holds(const tArtItem * item) {
     for (uint32_t w = 0; w < item->whenCount; w++) {
         const tArtWhen * when  = &item->when[w];
@@ -451,14 +473,56 @@ static tCoord place(tRectangle rect, double x, double y) {
 
 static const tRgb kCurve = {0.10, 0.25, 0.75};
 static const tRgb kPoint = {0.80, 0.10, 0.10};
+static const tRgb kDim   = {0.60, 0.60, 0.60};
 
-static void draw_graph_back(tRectangle rect, bool middle) {
-    set_rgb_colour((tRgb){0.90, 0.90, 0.90});
+static const tRgb kFill  = {0.80, 0.86, 0.95};
+
+#define CURVE_WIDTH    1.8
+
+static void draw_outline(tRectangle rect, tRgb colour) {
+    tCoord a = rect.coord;
+    tCoord c = {rect.coord.x + rect.size.w, rect.coord.y + rect.size.h};
+
+    set_rgb_colour(colour);
+    render_line(mainArea, a, (tCoord){c.x, a.y}, 1.0);
+    render_line(mainArea, (tCoord){c.x, a.y}, c, 1.0);
+    render_line(mainArea, c, (tCoord){a.x, c.y}, 1.0);
+    render_line(mainArea, (tCoord){a.x, c.y}, a, 1.0);
+}
+
+static void draw_graph_back(tRectangle rect) {
+    set_rgb_colour((tRgb){0.95, 0.95, 0.96});
     render_rectangle(mainArea, rect);
+}
+
+// Over the fill and under the curve.
+static void draw_graph_grid(tRectangle rect, bool middle) {
+    set_rgb_colour((tRgb){0.86, 0.86, 0.88});
+
+    for (uint32_t i = 1; i < 4; i++) {
+        render_line(mainArea, place(rect, (double)i / 4.0, 0.0), place(rect, (double)i / 4.0, 1.0), 0.5);
+        render_line(mainArea, place(rect, 0.0, (double)i / 4.0), place(rect, 1.0, (double)i / 4.0), 0.5);
+    }
 
     if (middle) {
-        set_rgb_colour((tRgb){0.70, 0.70, 0.70});
+        set_rgb_colour((tRgb){0.65, 0.65, 0.68});
         render_line(mainArea, place(rect, 0.0, 0.5), place(rect, 1.0, 0.5), 1.0);
+    }
+    draw_outline(rect, (tRgb){0.70, 0.70, 0.72});
+}
+
+// From the curve to the line `base` up the graph, in slices.
+static void fill_under(tRectangle rect, tCoord from, tCoord to, double base) {
+    double level  = rect.coord.y + (rect.size.h * (1.0 - base));
+    double width  = to.x - from.x;
+    int    slices = (int)fmax(ceil(width), 1.0);
+
+    set_rgb_colour(kFill);
+
+    for (int i = 0; (width > 0.0) && (i < slices); i++) {
+        double y = from.y + ((to.y - from.y) * (((double)i + 0.5) / (double)slices));
+
+        render_rectangle(mainArea, (tRectangle){{from.x + (width * (double)i / (double)slices), fmin(y, level)}, {width / (double)slices, fabs(level - y)}});
     }
 }
 
@@ -519,17 +583,25 @@ static void draw_envelope(const tArtItem * item, tRectangle rect) {
     bool     signs  = (points > 0) && (item->point[1] != NULL) && (item->point[1]->storageOffset < 0);
     double   half   = fmax(rect.size.h * 0.03, 2.0);
 
-    draw_graph_back(rect, signs);
+    draw_graph_back(rect);
 
-    for (uint32_t i = 0; i < points; i++) {
-        const tPanelDial * level = item->point[(i * 2) + 1];
-        tCoord             at    = place(rect, envelope_x(item, i), (level != NULL) ? dial_share(level) : (signs ? 0.5 : 0.0));
+    for (uint32_t pass = 0; pass < 2; pass++) {
+        for (uint32_t i = 0; i < points; i++) {
+            const tPanelDial * level = item->point[(i * 2) + 1];
+            tCoord             at    = place(rect, envelope_x(item, i), (level != NULL) ? dial_share(level) : (signs ? 0.5 : 0.0));
 
-        if (i > 0) {
-            set_rgb_colour(kCurve);
-            render_line(mainArea, last, at, 1.5);
+            if ((i > 0) && (pass == 0)) {
+                fill_under(rect, last, at, signs ? 0.5 : 0.0);
+            } else if (i > 0) {
+                set_rgb_colour(kCurve);
+                render_line(mainArea, last, at, CURVE_WIDTH);
+            }
+            last = at;
         }
-        last = at;
+
+        if (pass == 0) {
+            draw_graph_grid(rect, signs);
+        }
     }
 
     for (uint32_t i = 0; i < points; i++) {
@@ -592,17 +664,25 @@ static void draw_lfo(const tArtItem * item, tRectangle rect) {
     const char *       name  = ((wave != NULL) && (wave->names != NULL) && (index < wave->nameCount)) ? wave->names[index] : "Triangle";
     tCoord             last  = {0.0, 0.0};
 
-    draw_graph_back(rect, true);
-    set_rgb_colour(kCurve);
+    draw_graph_back(rect);
 
-    for (uint32_t i = 0; i <= 200; i++) {
-        double x  = (double)i / 200.0;
-        tCoord at = place(rect, x, 0.5 + (0.45 * lfo_wave(name, (x * 2.0) + (dial_swing(item->point[1]) / 2.0) + 1.0, dial_swing(item->point[2]))));
+    for (uint32_t pass = 0; pass < 2; pass++) {
+        for (uint32_t i = 0; i <= 200; i++) {
+            double x  = (double)i / 200.0;
+            tCoord at = place(rect, x, 0.5 + (0.45 * lfo_wave(name, (x * 2.0) + (dial_swing(item->point[1]) / 2.0) + 1.0, dial_swing(item->point[2]))));
 
-        if (i > 0) {
-            render_line(mainArea, last, at, 1.5);
+            if ((i > 0) && (pass == 0)) {
+                fill_under(rect, last, at, 0.5);
+            } else if (i > 0) {
+                set_rgb_colour(kCurve);
+                render_line(mainArea, last, at, CURVE_WIDTH);
+            }
+            last = at;
         }
-        last = at;
+
+        if (pass == 0) {
+            draw_graph_grid(rect, true);
+        }
     }
 }
 
@@ -616,13 +696,14 @@ static void draw_track(const tArtItem * item, tRectangle rect) {
     level[3] = (keys[3] - keys[2]) * dial_swing(item->point[5]) * 2.5;
     level[4] = level[3] + ((keys[4] - keys[3]) * dial_swing(item->point[6]) * 2.5);
 
-    draw_graph_back(rect, true);
+    draw_graph_back(rect);
+    draw_graph_grid(rect, true);
     render_clip_begin(rect);
     set_rgb_colour(kCurve);
 
     for (uint32_t i = 0; i < 4; i++) {
         render_line(mainArea, (tCoord){rect.coord.x + (rect.size.w * keys[i]), rect.coord.y + (rect.size.h * (0.5 - (level[i] / 2.0)))},
-                    (tCoord){rect.coord.x + (rect.size.w * keys[i + 1]), rect.coord.y + (rect.size.h * (0.5 - (level[i + 1] / 2.0)))}, 1.5);
+                    (tCoord){rect.coord.x + (rect.size.w * keys[i + 1]), rect.coord.y + (rect.size.h * (0.5 - (level[i + 1] / 2.0)))}, CURVE_WIDTH);
     }
 
     render_clip_end();
@@ -631,9 +712,10 @@ static void draw_track(const tArtItem * item, tRectangle rect) {
 static void draw_slope(const tArtItem * item, tRectangle rect) {
     double swing = dial_swing(item->point[0]);
 
-    draw_graph_back(rect, false);
+    draw_graph_back(rect);
+    draw_graph_grid(rect, true);
     set_rgb_colour(kCurve);
-    render_line(mainArea, place(rect, 0.0, 0.5 - (swing / 2.0)), place(rect, 1.0, 0.5 + (swing / 2.0)), 1.5);
+    render_line(mainArea, place(rect, 0.0, 0.5 - (swing / 2.0)), place(rect, 1.0, 0.5 + (swing / 2.0)), CURVE_WIDTH);
 }
 
 // How much of its low, high and band outputs and of its input each filter type adds up, by type
@@ -660,13 +742,12 @@ static double filter_gain(uint32_t kind, uint32_t mode, double x, double cutoff,
 
 // Routing (single, serial, parallel, four-pole), then each filter's type, cutoff and resonance, then their Multi modes.
 static void draw_response(const tArtItem * item, tRectangle rect) {
-    static const tRgb kFill   = {0.72, 0.80, 0.92};
-    const uint32_t    steps   = 200;
-    uint32_t          routing = point_value(item, 0);
-    double            wide    = rect.size.w / (double)steps;
-    tCoord            last    = {0.0, 0.0};
+    const uint32_t steps   = 200;
+    uint32_t       routing = point_value(item, 0);
+    double         wide    = rect.size.w / (double)steps;
+    tCoord         last    = {0.0, 0.0};
 
-    draw_graph_back(rect, false);
+    draw_graph_back(rect);
 
     for (uint32_t pass = 0; pass < 2; pass++) {
         for (uint32_t i = 0; i <= steps; i++) {
@@ -682,7 +763,7 @@ static void draw_response(const tArtItem * item, tRectangle rect) {
                 render_rectangle(mainArea, (tRectangle){at, {wide, rect.coord.y + rect.size.h - at.y}});
             } else if ((pass == 1) && (i > 0)) {
                 set_rgb_colour(kCurve);
-                render_line(mainArea, last, at, 1.5);
+                render_line(mainArea, last, at, CURVE_WIDTH);
             }
             last = at;
         }
@@ -698,6 +779,8 @@ static void draw_response(const tArtItem * item, tRectangle rect) {
             render_line(mainArea, place(rect, 0.0, (double)i * 12.0 / 78.0), place(rect, 1.0, (double)i * 12.0 / 78.0), 0.5);
         }
     }
+
+    draw_outline(rect, (tRgb){0.70, 0.70, 0.72});
 }
 
 // All 128 notes, C-1 on.
@@ -790,7 +873,7 @@ static void fader_click_handler(tCoord coord, eClickPhase phase, void * userData
 }
 
 // One part to a value, side by side or stacked: its name in a box, or a dot for a name written beside it.
-static void draw_choice(const tPanelDial * dial, bool dots, tRectangle rect, uint32_t value, double scale) {
+static void draw_choice(const tPanelDial * dial, bool dots, tRectangle rect, uint32_t value, double scale, bool disabled) {
     uint32_t count = choice_count(dial);
 
     for (uint32_t i = 0; i < count; i++) {
@@ -814,14 +897,14 @@ static void draw_choice(const tPanelDial * dial, bool dots, tRectangle rect, uin
             render_circle_part(mainArea, middle, radius * 0.8, 24, 0, 24);
 
             if (lit) {
-                set_rgb_colour(dial->colour);
+                set_rgb_colour(disabled ? kDim : dial->colour);
                 render_circle_part(mainArea, middle, radius * 0.5, 24, 0, 24);
             }
         } else {
             set_rgb_colour(lit ? (tRgb){0.35, 0.35, 0.35}
                                                           : (tRgb){0.85, 0.85, 0.85});
             render_rectangle(mainArea, (tRectangle){at.coord, {size.w - scale, size.h - (down ? scale : 0.0)}});
-            draw_text(at, fmin(size.h, 11.0 * scale), 0.5, lit ? (tRgb)RGB_WHITE : (tRgb)RGB_BLACK, (i < dial->nameCount) ? dial->names[i] : "?");
+            draw_text(at, fmin(size.h, 11.0 * scale), 0.5, lit ? (tRgb)RGB_WHITE : (disabled ? kDim : (tRgb)RGB_BLACK), (i < dial->nameCount) ? dial->names[i] : "-");
         }
     }
 }
@@ -845,7 +928,7 @@ static void draw_drawbar(const tArtItem * item, tRectangle rect, uint32_t value,
     render_panel_shaded(mainArea, (tRectangle){{rect.coord.x + (rect.size.w * 0.12), rect.coord.y + down}, {rect.size.w * 0.76, grip}}, item->colour);
 }
 
-static void draw_switch(const tPanelDial * dial, tRectangle rect, bool on, double scale) {
+static void draw_switch(tRgb colour, tRectangle rect, bool on, double scale) {
     double     side = fmin(fmin(rect.size.w, rect.size.h), 13.0 * scale);
     tRectangle box  = {{rect.coord.x + ((rect.size.w - side) / 2.0), rect.coord.y + ((rect.size.h - side) / 2.0)}, {side, side}};
 
@@ -853,7 +936,7 @@ static void draw_switch(const tPanelDial * dial, tRectangle rect, bool on, doubl
     render_rectangle_with_border(mainArea, box);
 
     if (on) {
-        set_rgb_colour(dial->colour);
+        set_rgb_colour(colour);
         render_rectangle(mainArea, (tRectangle){{box.coord.x + (side * 0.22), box.coord.y + (side * 0.22)}, {side * 0.56, side * 0.56}});
     }
 }
@@ -889,10 +972,7 @@ static void draw_plain(const tArtItem * item, tRectangle rect) {
                                                                                           : (tCoord){a.x, c.y}, 1.0);
                 break;
             }
-            render_line(mainArea, a, (tCoord){c.x, a.y}, 1.0);
-            render_line(mainArea, (tCoord){c.x, a.y}, c, 1.0);
-            render_line(mainArea, c, (tCoord){a.x, c.y}, 1.0);
-            render_line(mainArea, (tCoord){a.x, c.y}, a, 1.0);
+            draw_outline(rect, item->colour);
             break;
         }
 
@@ -925,9 +1005,34 @@ static void draw_plain(const tArtItem * item, tRectangle rect) {
     }
 }
 
+// Its text in a box: a list's with an arrow, a number's with a bar as long as its place in the range.
+static void draw_value(tPanelConfig * config, const tPanelDial * dial, tRectangle rect, uint32_t value, double scale, bool disabled) {
+    char   text[64];
+    bool   list  = (dial->nameCount > 2) && (rect.size.w > (40.0 * scale));
+    double arrow = list ? (5.0 * scale) : 0.0;
+    double share = dial_share(dial);
+
+    set_rgb_colour(disabled ? (tRgb){0.93, 0.93, 0.93}
+                                         : (tRgb){0.85, 0.85, 0.85});
+    render_rectangle(mainArea, rect);
+
+    if ((dial->nameCount == 0) && !disabled) {
+        double from = (dial->storageOffset < 0) ? 0.5 : 0.0;
+
+        set_rgb_colour((tRgb){0.45, 0.58, 0.80});
+        render_rectangle(mainArea, (tRectangle){{rect.coord.x + (rect.size.w * fmin(from, share)), rect.coord.y + rect.size.h - (1.5 * scale)}, {rect.size.w * fabs(share - from), 1.5 * scale}});
+    }
+
+    if (list) {
+        set_rgb_colour(disabled ? kDim : (tRgb){0.40, 0.40, 0.40});
+        render_triangle(mainArea, (tTriangle){{rect.coord.x + rect.size.w - (arrow * 1.5), rect.coord.y + ((rect.size.h - (arrow * 0.6)) / 2.0)}, {arrow, 0.0}, {arrow / 2.0, arrow * 0.6}});
+    }
+    panel_dial_value_text(config, dial, value, text, sizeof(text));
+    draw_text((tRectangle){{rect.coord.x + (2.0 * scale), rect.coord.y}, {rect.size.w - (4.0 * scale) - (arrow * 1.5), rect.size.h}}, fmin(rect.size.h, 11.0 * scale), 0.5, disabled ? kDim : (tRgb)RGB_BLACK, text);
+}
+
 static void draw_item(tPanelConfig * config, const tArtItem * item, tRectangle rect, double scale) {
-    static const tRgb kDim     = {0.6, 0.6, 0.6};
-    tPanelDial *      dial     = item->dial;
+    tPanelDial * dial     = item->dial;
 
     if (item->type == eArtText) {
         draw_text(rect, fmin(rect.size.h, 11.0 * scale), item->align, item->colour, item->text);
@@ -938,17 +1043,17 @@ static void draw_item(tPanelConfig * config, const tArtItem * item, tRectangle r
         draw_plain(item, rect);
         return;
     }
-    uint32_t          value    = get_panel_dial_value(dial);
-    bool              disabled = panel_dial_is_disabled(dial, config);
-    bool              choice   = (item->type == eArtSegments) || (item->type == eArtRadio);
+    uint32_t     value    = get_panel_dial_value(dial);
+    bool         disabled = panel_dial_is_disabled(dial, config);
+    bool         choice   = (item->type == eArtSegments) || (item->type == eArtRadio);
 
     switch (item->type) {
         case eArtKnob:
-            render_dial(mainArea, rect, value, synth_dial_max(dial), 0, dial->colour);
+            render_dial(mainArea, rect, value, synth_dial_max(dial), 0, disabled ? kDim : dial->colour);
             break;
 
         case eArtSwitch:
-            draw_switch(dial, rect, value != 0, scale);
+            draw_switch(disabled ? kDim : dial->colour, rect, value != 0, scale);
             break;
 
         case eArtSlider:
@@ -961,19 +1066,12 @@ static void draw_item(tPanelConfig * config, const tArtItem * item, tRectangle r
 
         case eArtSegments:
         case eArtRadio:
-            draw_choice(dial, item->type == eArtRadio, rect, value, scale);
+            draw_choice(dial, item->type == eArtRadio, rect, value, scale, disabled);
             break;
 
         default:
-        {
-            char text[64];
-
-            set_rgb_colour((tRgb){0.85, 0.85, 0.85});
-            render_rectangle(mainArea, rect);
-            panel_dial_value_text(config, dial, value, text, sizeof(text));
-            draw_text((tRectangle){{rect.coord.x + (2.0 * scale), rect.coord.y}, {rect.size.w - (4.0 * scale), rect.size.h}}, fmin(rect.size.h, 11.0 * scale), 0.5, disabled ? kDim : (tRgb)RGB_BLACK, text);
+            draw_value(config, dial, rect, value, scale, disabled);
             break;
-        }
     }
     dial->rect = rect;
 
