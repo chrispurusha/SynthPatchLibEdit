@@ -1158,12 +1158,12 @@ scale S_n400_400_n40d0_p40d0 "" points="0:-40,800:40" signed=1 places=1
 scale S_n999_999_n0d999_p0d99 "" points="0:-0.999,1998:0.999" signed=1 places=3
 scale S_n99_99_n0d99_p0d99 "" points="0:-0.99,198:0.99" signed=1 places=2
 scale S_0_75_0d0_15d0 "" points="0:0,75:15" places=1
-scale S_5_210_0d10_10d00 "" points="0:0.1,205:10" places=2
-scale S_n105_105_n10d00_p10d0 "" points="0:-10,210:10" signed=1 places=2
+scale S_5_210_0d10_10d00 "Hz" points="0:0.1,95:2,155:5,205:10" places=2
+scale S_n105_105_n10d00_p10d0 "Hz" points="0:-10,25:-5,55:-2,105:0,155:2,185:5,210:10" signed=1 places=2
 scale S_n36_36_n18d0_p18d0 "" points="0:-18,72:18" signed=1 places=1
 scale XSingle_DoubleDr_6 "" points="0:0,5:5" places=0 text="0:Single,5:Double Drum"
 scale XOff_127_128 "" points="0:0,127:127" places=0 text="0:Off"
-scale S_n115_115_n12d00_p12d0 "" points="0:-12,230:12" signed=1 places=2
+scale S_n115_115_n12d00_p12d0 "st" points="0:-12,55:-1,65:-0.5,115:0,165:0.5,175:1,230:12" signed=1 places=2
 scale S_n10_20_n1d0_p2d0 "" points="0:-1,30:2" signed=1 places=1
 scale X0_127_128m "ms" points="0:0,127:127" places=0
 scale X0_99_100m "ms" points="0:0,99:99" places=0
@@ -1176,7 +1176,7 @@ scale S_4000_30000_40d00_300d "" points="0:40,26000:300" places=2
 scale X64T_Event_12 "" points="0:0,11:11" places=0 text="0:64T,11:Event"
 scale X0_5000_5001m "ms" points="0:0,5000:5000" places=0
 scale XCustom_maj7noct_65 "" points="0:0,64:64" places=0 text="0:Custom,64:maj7 -> oct"
-scale X100_10d0k_166H "Hz" points="0:100,165:10000" places=0
+scale X100_10d0k_166H "Hz" points="0:100,40:500,65:1000,85:2000,165:10000" places=0
 scale XPRG_p24_50 "" points="0:-25,49:24" signed=1 places=0 text="0:PRG"
 scale XPRG_127_129m "" points="0:-1,128:127" places=0 text="0:PRG"
 scale X0_Off_6002m "" points="0:0,6001:6001" places=0 text="0:0,6001:Off"
@@ -1186,7 +1186,7 @@ scale X0_120_16 "Hz" points="0:0,1:2,9:18,10:20,15:120" places=0
 scale X1_4_4 "" points="0:1,3:4" places=0
 scale S_n30_30_n15d0_p15d0 "" points="0:-15,60:15" signed=1 places=1
 scale Ratio ":1" points="0:1,90:10,130:50" places=1 text="131:Inf:1"
-scale S_9_240_0d45_500d0 "" points="0:0.45,231:500" places=1
+scale S_9_240_0d45_500d0 "ms" points="0:0.45,11:1,101:10,191:100,231:500" places=1
 scale X20_20d0k_330H "Hz" points="0:20,48:980,49:1000,228:9950,229:10000,329:20000" places=0
 scale S_5_100_0d5_10d0 "" points="0:0.5,95:10" places=1
 scale XnInf_p24_64 "" points="0:-39,63:24" signed=1 places=0 text="0:-Inf"
@@ -1197,10 +1197,10 @@ scale X2d00k_16d0k_221H "Hz" points="0:2000,159:9950,160:10000,220:16000" places
 scale S_n800_0_n80d0_0d0 "" points="0:-80,800:0" signed=1 places=1
 scale S_n180_180_n18d0_p18d0 "" points="0:-18,360:18" signed=1 places=1
 scale S_n240_180_n24d0_p18d0 "" points="0:-24,420:18" signed=1 places=1
-scale S_12_240_0d60_500d0 "" points="0:0.6,228:500" places=1
+scale S_12_240_0d60_500d0 "ms" points="0:0.6,8:1,98:10,188:100,228:500" places=1
 scale S_0_95_0d5_10d0 "" points="0:0.5,95:10" places=1
 scale S_n300_0_n30d0_0d0 "" points="0:-30,300:0" signed=1 places=1
-scale S_13_290_0d65_1000d0 "" points="0:0.65,277:1000" places=1
+scale S_13_290_0d65_1000d0 "ms" points="0:0.65,7:1,97:10,187:100,277:1000" places=1
 scale X0_100_101m "ms" points="0:0,100:100" places=0
 scale X20_12d0k_600H "Hz" points="0:20,599:12000" places=0
 scale S_0_100_n72d0_n22d0 "" points="0:-72,100:-22" signed=1 places=1
@@ -1211,33 +1211,33 @@ scale X500_20d0k_196H "Hz" points="0:500,195:20000" places=0
 scale X20_1d00k_50H "Hz" points="0:20,49:1000" places=0
 scale S_n72_72_n36d0_p36d0 "" points="0:-36,144:36" signed=1 places=1
 scale X0_70_71H "Hz" points="0:0,70:70" places=0
-scale S_0_140_0d0_50 "" points="0:0,140:50" places=0
+scale S_0_140_0d0_50 "ms" points="0:0,100:10,140:50" places=1
 scale X100_500_5 "" points="0:100,4:500" places=0
 scale X2000_6000_5 "" points="0:2000,4:6000" places=0
 scale XnInf_p12_73 "" points="0:-60,72:12" signed=1 places=0 text="0:-Inf"
 scale X0_100_101H "Hz" points="0:0,100:100" places=0
-scale Xn180_p180_37 "Hz" points="0:-180,8:-20,9:-18,17:-2,18:0,19:2,27:18,28:20,36:180" signed=1 places=0
-scale S_1_230_0d02_20d00 "" points="0:0.02,229:20" places=2
-scale S_n115_115_n20d00_p20d0 "" points="0:-20,230:20" signed=1 places=2
+scale Xn180_p180_37 "deg" points="0:-180,36:180" signed=1 places=0
+scale S_1_230_0d02_20d00 "Hz" points="0:0.02,99:2,159:5,209:10,229:20" places=2
+scale S_n115_115_n20d00_p20d0 "Hz" points="0:-20,10:-10,35:-5,65:-2,115:0,165:2,195:5,220:10,230:20" signed=1 places=2
 scale Bpm300 "" points="0:39.99,26001:300" places=2 text="0:MIDI"
 scale XnWet_pWet_201 "" points="0:-100,200:100" signed=1 places=0 text="0:-Wet,200:Wet"
-scale S_1_200_0d05_50d00 "" points="0:0.05,199:50" places=2
-scale S_n100_100_n50d00_p50d0 "" points="0:-50,200:50" signed=1 places=2
+scale S_1_200_0d05_50d00 "Hz" points="0:0.05,99:5,149:10,169:20,199:50" places=2
+scale S_n100_100_n50d00_p50d0 "Hz" points="0:-50,15:-20,25:-10,50:-5,100:0,150:5,175:10,185:20,200:50" signed=1 places=2
 scale S_20_160_10d0_80d0 "" points="0:10,140:80" places=1
 scale XBottom_Top_101 "" points="0:0,100:100" places=0 text="0:Bottom,100:Top"
 scale X1d0k_48d0k_471H "Hz" points="0:1000,470:48000" places=0
 scale Xn48d0k_p48d0k_481H "Hz" points="0:-48000,480:48000" signed=1 places=0
 scale XSine_Wurly_60 "" points="0:0,59:59" places=0 text="0:Sine,59:Wurly"
 scale Xn50_p50_11 "" points="0:-50,10:50" signed=1 places=0
-scale S_0_60_0d5_10d0 "" points="0:0.5,60:10" places=1
+scale S_0_60_0d5_10d0 "" points="0:0.5,25:3,60:10" places=1
 scale X50_5d00k_496H "Hz" points="0:50,495:5000" places=0
 scale XThru_8d00k_105H "" points="0:0,104:104" places=0 text="0:Thru,104:8.00k"
 scale X53_Thru_102 "" points="0:0,101:101" places=0 text="0:53,101:Thru"
 scale S_n48_48_n24d0_p24d0 "" points="0:-24,96:24" signed=1 places=1
 scale S_n96_0_n48d0_0d0 "" points="0:-48,96:0" signed=1 places=1
-scale S_1_250_0d02_30d00 "" points="0:0.02,249:30" places=2
-scale S_n125_125_n30d00_p30d0 "" points="0:-30,250:30" signed=1 places=2
-scale S_1_63_0d02_13d00 "" points="0:0.02,62:13" places=2
+scale S_1_250_0d02_30d00 "Hz" points="0:0.02,99:2,159:5,209:10,249:30" places=2
+scale S_n125_125_n30d00_p30d0 "Hz" points="0:-30,20:-10,45:-5,75:-2,125:0,175:2,205:5,230:10,250:30" signed=1 places=2
+scale S_1_63_0d02_13d00 "Hz" points="0:0.02,39:0.8,51:2,62:13" places=2
 scale X1L123456R_4_4 "" points="0:0,3:3" places=0 text="0:1   L 1 2 3,3:4  "
 scale X1_100_100 "" points="0:1,99:100" places=0
 scale X0_2000_201m "ms" points="0:0,200:2000" places=0
@@ -1274,13 +1274,13 @@ scale X132_12_9 "" points="0:0,8:8" places=0 text="0:1/32,8:1/2"
 scale X132_12_9m "" points="0:0,8:8" places=0 text="0:1/32,8:1/2"
 scale X200_20d0k_321H "Hz" points="0:200,39:980,40:1000,219:9950,220:10000,320:20000" places=0
 scale S_n24_12_n12d0_p6d0 "" points="0:-12,36:6" signed=1 places=1
-scale S_1_160_0d02_5d00 "" points="0:0.02,159:5" places=2
+scale S_1_160_0d02_5d00 "Hz" points="0:0.02,99:2,159:5" places=2
 scale S_1_100_0d1_10d0 "" points="0:0.1,99:10" places=1
 scale X0_200_201m "ms" points="0:0,200:200" places=0
 scale S_1_30_0d1_3d0 "" points="0:0.1,29:3" places=1
-scale S_0_1415_0d0_1350d0 "" points="0:0,1415:1350" places=1
+scale S_0_1415_0d0_1350d0 "ms" points="0:0,50:5,75:10,1415:1350" places=1
 scale Xn100_p100_201m "ms" points="0:-100,200:100" places=0
-scale S_0_15_0d5_10d0 "" points="0:0.5,15:10" places=1
+scale S_0_15_0d5_10d0 "" points="0:0.5,1:0.6,3:1,9:4,15:10" places=1
 scale X1_9_9 "" points="0:1,8:9" places=0
 scale X1_8_8 "" points="0:1,7:8" places=0
 scale X00Sec_60Sec_23m "" points="0:0,22:22" places=0 text="0:00Sec,22:60Sec"
