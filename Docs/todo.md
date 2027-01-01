@@ -20,7 +20,8 @@ CT (priority order)
 
 - Blofeld Library page: send sounds back to the instrument, asking first (reading is done, libraryPage.md); build the page on Windows and Linux
 - CHECK ON HARDWARE Blofeld: Library page's Load, and Prev/Next through the downloaded sounds (tried against a pretend Blofeld only, 2026-12-30)
-- Hydrasynth: macros, ribbon, scales and voice colours on the panel; names for the effects' five parameters, which change with the effect; the vibrato's tenths
+- Hydrasynth: the macros' names, where a patch has its own; the vibrato's tenths; editing the scales and the voice colour, which have no NRPN of their own
+- CHECK ON HARDWARE Hydrasynth (2027-01-01): the Macros and Scale and Ribbon pages, and the effects' own dials - read right from every stored patch, edits never sent to one
 - Hydrasynth: send patches back to a stored place, asking first, with a copy of what is there taken before
 - CHECK ON HARDWARE Hydrasynth: turn its own knobs with the page open - the dials follow in a simulation only; the arp's Tap Trig and Latch have no NRPN that works
 - Nord Wave (CT 2027-01-01): a layout, and all that Nord Sound Manager does, over USB - list, back up, restore, move, rename and delete programs, and the samples too: send, delete, relink, show the memory left. Reading first; anything that writes asks first and takes a copy of what was there

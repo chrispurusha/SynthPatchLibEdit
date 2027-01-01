@@ -33,7 +33,7 @@ Every control of a patch on screen, moving with the synth, and the patches in it
 | Access Virus TI | New and not yet checked on the instrument: 255 dials on the same pages as TiAlike, on its own USB port, read from the edit buffer; every edit is one parameter change to the edit buffer, never to a bank |
 | Moog Minitaur | 37 controls from Moog's published controller chart, read from one state request and each checked on the instrument; Legato Glide unconfirmed |
 | Waldorf Blofeld | Every control of a sound, each checked on the instrument; a library of its 1,024 stored sounds to read, search, rename, reorder and save, which writes nothing to the instrument; a wavetable editor that opens SysEx, WAV and AIFF, not yet tried on the instrument |
-| ASM Hydrasynth | The controls of a patch, sent as NRPNs (set Param TX and Param RX to NRPN on the instrument) - macros, ribbon and scales not yet; a library of its 1,024 stored patches to read, search, rename, reorder and save, which writes nothing to the instrument. It shows the stored patch that is selected: the instrument cannot send its edit buffer |
+| ASM Hydrasynth | The controls of a patch, sent as NRPNs (set Param TX and Param RX to NRPN on the instrument): macros, ribbon, and each effect's own controls by name and unit; the scales and the voice colour are shown only, having no NRPN; a library of its 1,024 stored patches to read, search, rename, reorder and save, which writes nothing to the instrument. It shows the stored patch that is selected: the instrument cannot send its edit buffer |
 
 The Supernova II, Nord Lead 3, Pulse 2 and Virus TI layouts are generated from the matching plug-ins in [AllAlike](https://github.com/chrispurusha/AllAlike), so their parameter maps are shared.
 

@@ -166,6 +166,28 @@ scale Curve "" points="0:-64,128:64" signed=1
 scale Phase "deg" points="0:0,360:360"
 scale Tempo "bpm" points="0:30,2100:240" places=1
 scale VMod "" points="0:-128,256:128" signed=1
+scale FxRate "Hz" points="0:0.02,320:0.42,472:0.8,664:2,888:4.8,976:7,1024:10"
+scale FxCut "Hz" points="0:160,80:260,120:360,128:400,312:1600,744:7000,864:10000,1024:20000"
+scale FxRes "" points="0:1,1023:12" places=1
+scale FxSigned "" points="0:-63,126:63" signed=1
+scale FxAngle "deg" points="0:-180,360:180" signed=1
+scale FxOut "dB" points="0:-6,42:36" signed=1
+scale FxGain "dB" points="0:-36,1020:24" places=1 signed=1
+scale FxMid "dB" points="0:-36,600:24" places=1 signed=1
+scale FxLow "Hz" points="0:32,984:2000"
+scale FxHigh "Hz" points="0:512,968:16000"
+scale FxRatio ": 1" points="0:1,969:20" places=1
+scale FxThresh "dB" points="0:-64,1024:0" places=1 signed=1
+scale FxAttack "ms" points="0:1,399:400"
+scale FxRelease "ms" points="0:5,555:560"
+scale Octave "oct" points="0:-4,8:4" signed=1
+list Keys "C,C#,D,D#,E,F,F#,G,G#,A,A#,B"
+list Scales "Custom Edit,Chromatic,S Major,S BeBop Major,S BeBop,S Mixolydian,S Harmonic Major,S Lydian,S Lydian Augmented,S Acoustic,S Pentatonic Major,S Locrian Major,S Prometheus,S Whole Tone"
+list Scales "S Melodic Minor,S Half Diminished,S Aeolian,S Dorian,S Harmonic Minor,S Algerian,S Gypsy,S Hungarian,S Ukranian,S Diminished Whole Tone,S Locrian,S Neapolitan Major,S Neapolitan Minor,S Phrygian"
+list Scales "S Flamenco,S Persian,S Phrygian Dominant,S Enigmatic,S Tritone,S In,S Insen,S Augmented,S Blues,S Pentatonic Minor,S Hirajoshi,M 1/4 Tone,M 19 Tone,M 31 Tone"
+list Scales "M Al-Farabi SynChrom,M Arabic 12-Tone,M Archytas Chromatic,M Archytas Enharmonic,M Belafon Singapore,M Belafon West Africa,M Bohlen 11-Tone,M Chinese 300 B.C.,M Chinese DiziFlute,M Crysanthos Byzantine,M Dekany 1 3 5 11-3,M Dekany 1 3 5 7 11,M Diaphonic 12-Tone,M Eikosany 1 3-11"
+list Scales "M Greeg Aeolic,M H. Partch 43-Note,M Harmonic A 1-60,M Hexany 1 3 5 9,M Hexany 1 3 7 11,M Hexany 13 11 13,M Indian Raga,M Japanese Koto,M Just Major C,M Just Minor C,M Mean Tone C,M Pelog / Slendro,M Sk8board 17-65 Tun,M W. Carlos Harmonic"
+list Steps "-,+0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11"
 
 page       Prog | Osc
 section    osc1
@@ -1215,12 +1237,124 @@ spacing    50
 color      section 0.70 0.45 0.80
 dial prefxType label="Type" color=section max=10 names=@FxTypes asMenu=1 nrpn=0x1DFF nrpnScale=8 dumpOffset=352 dumpWord=1
 dial prefxWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20EE nrpnScale=8 dumpOffset=366 dumpWord=1
-dial prefxP1 label="Param 1" color=section max=1025 display=raw nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
-dial prefxP2 label="Param 2" color=section max=1025 display=raw nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
-dial prefxP3 label="Param 3" color=section max=1025 display=raw nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
-dial prefxP4 label="Param 4" color=section max=1025 display=raw nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
-dial prefxP5 label="Param 5" color=section max=1025 display=raw nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
-dial prefxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 disableUnless=prefxType:8 nrpn=0x1DF3 nrpnScale=8 dumpOffset=354 dumpWord=1
+
+page       Prog | Effects
+section    prefxt1
+title      PRE-FX - CHORUS
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 1
+dial prefxP1t1 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t1 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t1 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t1 label="Feedback" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t1 label="Width" color=section max=2 names="Mono,Stereo" nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt2
+title      PRE-FX - FLANGER
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 2
+dial prefxP1t2 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t2 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t2 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t2 label="Feedback" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t2 label="Width" color=section max=2 names="Mono,Stereo" nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt3
+title      PRE-FX - ROTARY
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 3
+dial prefxP1t3 label="Low Speed" color=section max=1025 display=raw scale=FxRate nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t3 label="High Speed" color=section max=1025 display=raw scale=FxRate nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t3 label="Low Depth" color=section max=128 display=raw nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t3 label="High Depth" color=section max=128 display=raw nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t3 label="Low / High" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt4
+title      PRE-FX - PHASER
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 4
+dial prefxP1t4 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t4 label="Feedback" color=section max=1025 display=raw scale=Bipolar nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t4 label="Depth" color=section max=128 display=raw nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t4 label="Phase" color=section max=128 display=raw nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t4 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt5
+title      PRE-FX - LO-FI
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 5
+dial prefxP1t5 label="Cutoff" color=section max=1025 display=raw scale=FxCut nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t5 label="Resonance" color=section max=1024 display=raw scale=FxRes nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t5 label="Filter" color=section max=6 names="Thru,PWBass,Radio,Tele,Clean,Low" asMenu=1 nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t5 label="Output" color=section max=43 offset=58 display=raw scale=FxOut nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t5 label="Sampling" color=section max=16 offset=1 names="44100 Hz,22050 Hz,14700 Hz,11025 Hz,8820 Hz,7350 Hz,6300 Hz,5513 Hz,4900 Hz,4410 Hz,4009 Hz,3675 Hz,3392 Hz,3150 Hz,2940 Hz,2756 Hz" asMenu=1 nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt6
+title      PRE-FX - TREMOLO
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 6
+dial prefxP1t6 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t6 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t6 label="Shape" color=section max=2 names="Sine,Square" nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t6 label="Phase" color=section max=361 display=raw scale=FxAngle nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t6 label="Pitch Mod" color=section max=128 display=raw nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt7
+title      PRE-FX - EQ
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 7
+dial prefxP1t7 label="Low Gain" color=section max=1021 display=raw scale=FxGain nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t7 label="High Gain" color=section max=1021 display=raw scale=FxGain nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t7 label="Mid Gain" color=section max=601 display=raw scale=FxMid nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t7 label="Low Cross" color=section max=985 offset=16 display=raw scale=FxLow nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t7 label="High Cross" color=section max=969 offset=32 display=raw scale=FxHigh nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+
+page       Prog | Effects
+section    prefxt8
+title      PRE-FX - COMPRESSOR
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 8
+dial prefxP1t8 label="Ratio" color=section max=970 offset=51 display=raw scale=FxRatio nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t8 label="Threshold" color=section max=1025 display=raw scale=FxThresh nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t8 label="Attack" color=section max=400 offset=1 display=raw scale=FxAttack nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t8 label="Release" color=section max=556 offset=5 display=raw scale=FxRelease nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t8 label="Output" color=section max=513 display=raw nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
+dial prefxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 nrpn=0x1DF3 nrpnScale=8 dumpOffset=354 dumpWord=1
+
+page       Prog | Effects
+section    prefxt9
+title      PRE-FX - DISTORTION
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     352 9
+dial prefxP1t9 label="Drive" color=section max=1025 display=raw scale=Level nrpn=0x20EF nrpnScale=8 dumpOffset=356 dumpWord=1
+dial prefxP2t9 label="Tone" color=section max=1025 display=raw scale=Bipolar nrpn=0x20F0 nrpnScale=8 dumpOffset=358 dumpWord=1
+dial prefxP3t9 label="Asym" color=section max=129 display=raw nrpn=0x1DB0 nrpnScale=8 dumpOffset=360 dumpWord=1
+dial prefxP4t9 label="Curve" color=section max=129 display=raw nrpn=0x1DC0 nrpnScale=8 dumpOffset=362 dumpWord=1
+dial prefxP5t9 label="Output" color=section max=601 display=raw scale=FxMid nrpn=0x1DD0 nrpnScale=8 dumpOffset=364 dumpWord=1
 
 page       Prog | Effects
 section    postfx
@@ -1230,12 +1364,124 @@ spacing    50
 color      section 0.70 0.45 0.80
 dial postfxType label="Type" color=section max=10 names=@FxTypes asMenu=1 nrpn=0x1E7F nrpnScale=8 dumpOffset=400 dumpWord=1
 dial postfxWet label="Dry / Wet" color=section max=1025 display=raw scale=Percent nrpn=0x20F1 nrpnScale=8 dumpOffset=414 dumpWord=1
-dial postfxP1 label="Param 1" color=section max=1025 display=raw nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
-dial postfxP2 label="Param 2" color=section max=1025 display=raw nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
-dial postfxP3 label="Param 3" color=section max=1025 display=raw nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
-dial postfxP4 label="Param 4" color=section max=1025 display=raw nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
-dial postfxP5 label="Param 5" color=section max=1025 display=raw nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
-dial postfxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 disableUnless=postfxType:8 nrpn=0x1E73 nrpnScale=8 dumpOffset=402 dumpWord=1
+
+page       Prog | Effects
+section    postfxt1
+title      POST-FX - CHORUS
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 1
+dial postfxP1t1 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t1 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t1 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t1 label="Feedback" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t1 label="Width" color=section max=2 names="Mono,Stereo" nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt2
+title      POST-FX - FLANGER
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 2
+dial postfxP1t2 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t2 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t2 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t2 label="Feedback" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t2 label="Width" color=section max=2 names="Mono,Stereo" nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt3
+title      POST-FX - ROTARY
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 3
+dial postfxP1t3 label="Low Speed" color=section max=1025 display=raw scale=FxRate nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t3 label="High Speed" color=section max=1025 display=raw scale=FxRate nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t3 label="Low Depth" color=section max=128 display=raw nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t3 label="High Depth" color=section max=128 display=raw nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t3 label="Low / High" color=section max=127 offset=1 display=raw scale=FxSigned nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt4
+title      POST-FX - PHASER
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 4
+dial postfxP1t4 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t4 label="Feedback" color=section max=1025 display=raw scale=Bipolar nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t4 label="Depth" color=section max=128 display=raw nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t4 label="Phase" color=section max=128 display=raw nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t4 label="Offset" color=section max=361 display=raw scale=FxAngle nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt5
+title      POST-FX - LO-FI
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 5
+dial postfxP1t5 label="Cutoff" color=section max=1025 display=raw scale=FxCut nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t5 label="Resonance" color=section max=1024 display=raw scale=FxRes nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t5 label="Filter" color=section max=6 names="Thru,PWBass,Radio,Tele,Clean,Low" asMenu=1 nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t5 label="Output" color=section max=43 offset=58 display=raw scale=FxOut nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t5 label="Sampling" color=section max=16 offset=1 names="44100 Hz,22050 Hz,14700 Hz,11025 Hz,8820 Hz,7350 Hz,6300 Hz,5513 Hz,4900 Hz,4410 Hz,4009 Hz,3675 Hz,3392 Hz,3150 Hz,2940 Hz,2756 Hz" asMenu=1 nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt6
+title      POST-FX - TREMOLO
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 6
+dial postfxP1t6 label="Rate" color=section max=1025 display=raw scale=FxRate nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t6 label="Depth" color=section max=1025 display=raw scale=Level nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t6 label="Shape" color=section max=2 names="Sine,Square" nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t6 label="Phase" color=section max=361 display=raw scale=FxAngle nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t6 label="Pitch Mod" color=section max=128 display=raw nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt7
+title      POST-FX - EQ
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 7
+dial postfxP1t7 label="Low Gain" color=section max=1021 display=raw scale=FxGain nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t7 label="High Gain" color=section max=1021 display=raw scale=FxGain nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t7 label="Mid Gain" color=section max=601 display=raw scale=FxMid nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t7 label="Low Cross" color=section max=985 offset=16 display=raw scale=FxLow nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t7 label="High Cross" color=section max=969 offset=32 display=raw scale=FxHigh nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+
+page       Prog | Effects
+section    postfxt8
+title      POST-FX - COMPRESSOR
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 8
+dial postfxP1t8 label="Ratio" color=section max=970 offset=51 display=raw scale=FxRatio nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t8 label="Threshold" color=section max=1025 display=raw scale=FxThresh nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t8 label="Attack" color=section max=400 offset=1 display=raw scale=FxAttack nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t8 label="Release" color=section max=556 offset=5 display=raw scale=FxRelease nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t8 label="Output" color=section max=513 display=raw nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
+dial postfxSide label="Sidechain" color=section max=5 names=@Side asMenu=1 nrpn=0x1E73 nrpnScale=8 dumpOffset=402 dumpWord=1
+
+page       Prog | Effects
+section    postfxt9
+title      POST-FX - DISTORTION
+dialSize   40
+spacing    50
+color      section 0.70 0.45 0.80
+showIf     400 9
+dial postfxP1t9 label="Drive" color=section max=1025 display=raw scale=Level nrpn=0x20F2 nrpnScale=8 dumpOffset=404 dumpWord=1
+dial postfxP2t9 label="Tone" color=section max=1025 display=raw scale=Bipolar nrpn=0x20F3 nrpnScale=8 dumpOffset=406 dumpWord=1
+dial postfxP3t9 label="Asym" color=section max=129 display=raw nrpn=0x1E30 nrpnScale=8 dumpOffset=408 dumpWord=1
+dial postfxP4t9 label="Curve" color=section max=129 display=raw nrpn=0x1E40 nrpnScale=8 dumpOffset=410 dumpWord=1
+dial postfxP5t9 label="Output" color=section max=601 display=raw scale=FxMid nrpn=0x1E50 nrpnScale=8 dumpOffset=412 dumpWord=1
 
 page       Prog | Effects
 section    delay
@@ -1654,6 +1900,73 @@ dial arpRatchet label="Ratchet" color=section max=128 display=raw nrpn=0x1C83 nr
 dial arpChance label="Chance" color=section max=101 display=raw nrpn=0x1C83 nrpnMsb=11 dumpOffset=830 dumpWord=1
 dial tempo label="Tempo" color=section max=2101 offset=300 display=raw scale=Tempo nrpn=0x1FB8 dumpOffset=28 dumpWord=1
 
+page       Prog | Scale and Ribbon
+section    scale
+title      KEYBOARD SCALE
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial scaleLock label="Key" color=section max=12 offset=1 names=@Keys asMenu=1 readOnly=1 dumpOffset=60 dumpWord=1
+dial scale label="Scale" color=section max=70 names=@Scales asMenu=1 readOnly=1 dumpOffset=62 dumpWord=1
+
+page       Prog | Scale and Ribbon
+section    scalex
+title      KEYBOARD SCALE - CUSTOM NOTES
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial scaleNote2 label="Note 2" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=66 dumpWord=1
+dial scaleNote3 label="Note 3" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=68 dumpWord=1
+dial scaleNote4 label="Note 4" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=70 dumpWord=1
+dial scaleNote5 label="Note 5" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=72 dumpWord=1
+dial scaleNote6 label="Note 6" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=74 dumpWord=1
+dial scaleNote7 label="Note 7" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=76 dumpWord=1
+dial scaleNote8 label="Note 8" color=section max=13 names=@Steps asMenu=1 disableUnless=scale:0 readOnly=1 dumpOffset=78 dumpWord=1
+
+page       Prog | Scale and Ribbon
+section    ribbon
+title      RIBBON
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial ribMode label="Mode" color=section max=3 names="Bend,Theremin,Mod Only" asMenu=1 nrpn=0x1FBB nrpnMsb=0 dumpOffset=436 dumpWord=1
+dial ribHold label="Mod Hold" color=section max=2 names="Off,On" readOnly=1 dumpOffset=442 dumpWord=1
+
+page       Prog | Scale and Ribbon
+section    ribbonx
+title      RIBBON AS A THEREMIN
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial ribSpan label="Key Span" color=section max=3 names="2 Oct,4 Oct,6 Oct" asMenu=1 disableUnless=ribMode:1 nrpn=0x1FBB nrpnMsb=1 dumpOffset=438 dumpWord=1
+dial ribOct label="Octave" color=section max=9 display=raw scale=Octave disableUnless=ribMode:1 nrpn=0x1FBB nrpnMsb=2 dumpOffset=440 dumpWord=1
+dial ribQuant label="Quantise" color=section max=2 names="Off,On" disableUnless=ribMode:1 nrpn=0x1FBB nrpnMsb=3 dumpOffset=444 dumpWord=1
+dial ribGlide label="Glide" color=section max=128 display=raw disableUnless=ribMode:1 nrpn=0x1FBB nrpnMsb=17 dumpOffset=446 dumpWord=1
+dial ribWheel label="Wheel Volume" color=section max=2 names="Off,On" disableUnless=ribMode:1 nrpn=0x1FBB nrpnMsb=16 dumpOffset=448 dumpWord=1
+
+page       Prog | Scale and Ribbon
+section    ribbonxx
+title      RIBBON SCALE
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial ribLock label="Key" color=section max=12 offset=1 names=@Keys asMenu=1 disableUnless=ribMode:1 readOnly=1 dumpOffset=450 dumpWord=1
+dial ribScale label="Scale" color=section max=70 names=@Scales asMenu=1 disableUnless=ribMode:1 readOnly=1 dumpOffset=452 dumpWord=1
+
+page       Prog | Scale and Ribbon
+section    ribbonxxx
+title      RIBBON SCALE - CUSTOM NOTES
+dialSize   40
+spacing    50
+color      section 0.80 0.40 0.35
+dial ribNote2 label="Note 2" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=454 dumpWord=1
+dial ribNote3 label="Note 3" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=456 dumpWord=1
+dial ribNote4 label="Note 4" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=458 dumpWord=1
+dial ribNote5 label="Note 5" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=460 dumpWord=1
+dial ribNote6 label="Note 6" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=462 dumpWord=1
+dial ribNote7 label="Note 7" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=464 dumpWord=1
+dial ribNote8 label="Note 8" color=section max=13 names=@Steps asMenu=1 disableUnless=ribScale:0 readOnly=1 dumpOffset=466 dumpWord=1
+
 page       Prog | Library
 section    library
 title      LIBRARY
@@ -1661,10 +1974,378 @@ dialSize   40
 spacing    50
 color      section 0.30 0.55 0.85
 dial category label="Category" color=section max=19 names=@Categories readOnly=1 dumpOffset=8
+dial colour label="Voice Colour" color=section max=32 offset=1 display=raw readOnly=1 dumpOffset=26 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro1
+title      MACRO 1
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro1 label="Macro 1" color=section max=1025 display=raw scale=Level nrpn=0x1FD8 nrpnScale=8 dumpOffset=1606 dumpWord=1
+dial macro1to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F30 dumpOffset=1222 dumpWord=1
+dial macro1to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F31 dumpOffset=1224 dumpWord=1
+dial macro1to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F32 dumpOffset=1226 dumpWord=1
+dial macro1to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F33 dumpOffset=1228 dumpWord=1
+dial macro1to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F34 dumpOffset=1230 dumpWord=1
+dial macro1to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F35 dumpOffset=1232 dumpWord=1
+dial macro1to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F36 dumpOffset=1234 dumpWord=1
+dial macro1to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F37 dumpOffset=1236 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro1kx
+title      MACRO 1 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro1by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro1to1:1-329 nrpn=0x1B30 nrpnScale=8 dumpOffset=1094 dumpWord=1
+dial macro1by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro1to2:1-329 nrpn=0x1B31 nrpnScale=8 dumpOffset=1096 dumpWord=1
+dial macro1by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro1to3:1-329 nrpn=0x1B32 nrpnScale=8 dumpOffset=1098 dumpWord=1
+dial macro1by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro1to4:1-329 nrpn=0x1B33 nrpnScale=8 dumpOffset=1100 dumpWord=1
+dial macro1by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro1to5:1-329 nrpn=0x1B34 nrpnScale=8 dumpOffset=1102 dumpWord=1
+dial macro1by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro1to6:1-329 nrpn=0x1B35 nrpnScale=8 dumpOffset=1104 dumpWord=1
+dial macro1by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro1to7:1-329 nrpn=0x1B36 nrpnScale=8 dumpOffset=1106 dumpWord=1
+dial macro1by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro1to8:1-329 nrpn=0x1B37 nrpnScale=8 dumpOffset=1108 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro1bx
+title      MACRO 1 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro1btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro1to1:1-329 nrpn=0x1EB0 nrpnScale=8 dumpOffset=1350 dumpWord=1
+dial macro1btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro1to2:1-329 nrpn=0x1EB1 nrpnScale=8 dumpOffset=1352 dumpWord=1
+dial macro1btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro1to3:1-329 nrpn=0x1EB2 nrpnScale=8 dumpOffset=1354 dumpWord=1
+dial macro1btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro1to4:1-329 nrpn=0x1EB3 nrpnScale=8 dumpOffset=1356 dumpWord=1
+dial macro1btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro1to5:1-329 nrpn=0x1EB4 nrpnScale=8 dumpOffset=1358 dumpWord=1
+dial macro1btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro1to6:1-329 nrpn=0x1EB5 nrpnScale=8 dumpOffset=1360 dumpWord=1
+dial macro1btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro1to7:1-329 nrpn=0x1EB6 nrpnScale=8 dumpOffset=1362 dumpWord=1
+dial macro1btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro1to8:1-329 nrpn=0x1EB7 nrpnScale=8 dumpOffset=1364 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro2
+title      MACRO 2
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro2 label="Macro 2" color=section max=1025 display=raw scale=Level nrpn=0x1FD9 nrpnScale=8 dumpOffset=1608 dumpWord=1
+dial macro2to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F38 dumpOffset=1238 dumpWord=1
+dial macro2to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F39 dumpOffset=1240 dumpWord=1
+dial macro2to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3A dumpOffset=1242 dumpWord=1
+dial macro2to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3B dumpOffset=1244 dumpWord=1
+dial macro2to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3C dumpOffset=1246 dumpWord=1
+dial macro2to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3D dumpOffset=1248 dumpWord=1
+dial macro2to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3E dumpOffset=1250 dumpWord=1
+dial macro2to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F3F dumpOffset=1252 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro2kx
+title      MACRO 2 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro2by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro2to1:1-329 nrpn=0x1B38 nrpnScale=8 dumpOffset=1110 dumpWord=1
+dial macro2by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro2to2:1-329 nrpn=0x1B39 nrpnScale=8 dumpOffset=1112 dumpWord=1
+dial macro2by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro2to3:1-329 nrpn=0x1B3A nrpnScale=8 dumpOffset=1114 dumpWord=1
+dial macro2by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro2to4:1-329 nrpn=0x1B3B nrpnScale=8 dumpOffset=1116 dumpWord=1
+dial macro2by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro2to5:1-329 nrpn=0x1B3C nrpnScale=8 dumpOffset=1118 dumpWord=1
+dial macro2by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro2to6:1-329 nrpn=0x1B3D nrpnScale=8 dumpOffset=1120 dumpWord=1
+dial macro2by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro2to7:1-329 nrpn=0x1B3E nrpnScale=8 dumpOffset=1122 dumpWord=1
+dial macro2by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro2to8:1-329 nrpn=0x1B3F nrpnScale=8 dumpOffset=1124 dumpWord=1
+
+page       Macros | Macros 1-2
+section    macro2bx
+title      MACRO 2 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro2btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro2to1:1-329 nrpn=0x1EB8 nrpnScale=8 dumpOffset=1366 dumpWord=1
+dial macro2btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro2to2:1-329 nrpn=0x1EB9 nrpnScale=8 dumpOffset=1368 dumpWord=1
+dial macro2btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro2to3:1-329 nrpn=0x1EBA nrpnScale=8 dumpOffset=1370 dumpWord=1
+dial macro2btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro2to4:1-329 nrpn=0x1EBB nrpnScale=8 dumpOffset=1372 dumpWord=1
+dial macro2btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro2to5:1-329 nrpn=0x1EBC nrpnScale=8 dumpOffset=1374 dumpWord=1
+dial macro2btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro2to6:1-329 nrpn=0x1EBD nrpnScale=8 dumpOffset=1376 dumpWord=1
+dial macro2btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro2to7:1-329 nrpn=0x1EBE nrpnScale=8 dumpOffset=1378 dumpWord=1
+dial macro2btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro2to8:1-329 nrpn=0x1EBF nrpnScale=8 dumpOffset=1380 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro3
+title      MACRO 3
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro3 label="Macro 3" color=section max=1025 display=raw scale=Level nrpn=0x1FDA nrpnScale=8 dumpOffset=1610 dumpWord=1
+dial macro3to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F40 dumpOffset=1254 dumpWord=1
+dial macro3to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F41 dumpOffset=1256 dumpWord=1
+dial macro3to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F42 dumpOffset=1258 dumpWord=1
+dial macro3to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F43 dumpOffset=1260 dumpWord=1
+dial macro3to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F44 dumpOffset=1262 dumpWord=1
+dial macro3to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F45 dumpOffset=1264 dumpWord=1
+dial macro3to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F46 dumpOffset=1266 dumpWord=1
+dial macro3to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F47 dumpOffset=1268 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro3kx
+title      MACRO 3 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro3by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro3to1:1-329 nrpn=0x1B40 nrpnScale=8 dumpOffset=1126 dumpWord=1
+dial macro3by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro3to2:1-329 nrpn=0x1B41 nrpnScale=8 dumpOffset=1128 dumpWord=1
+dial macro3by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro3to3:1-329 nrpn=0x1B42 nrpnScale=8 dumpOffset=1130 dumpWord=1
+dial macro3by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro3to4:1-329 nrpn=0x1B43 nrpnScale=8 dumpOffset=1132 dumpWord=1
+dial macro3by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro3to5:1-329 nrpn=0x1B44 nrpnScale=8 dumpOffset=1134 dumpWord=1
+dial macro3by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro3to6:1-329 nrpn=0x1B45 nrpnScale=8 dumpOffset=1136 dumpWord=1
+dial macro3by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro3to7:1-329 nrpn=0x1B46 nrpnScale=8 dumpOffset=1138 dumpWord=1
+dial macro3by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro3to8:1-329 nrpn=0x1B47 nrpnScale=8 dumpOffset=1140 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro3bx
+title      MACRO 3 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro3btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro3to1:1-329 nrpn=0x1EC0 nrpnScale=8 dumpOffset=1382 dumpWord=1
+dial macro3btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro3to2:1-329 nrpn=0x1EC1 nrpnScale=8 dumpOffset=1384 dumpWord=1
+dial macro3btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro3to3:1-329 nrpn=0x1EC2 nrpnScale=8 dumpOffset=1386 dumpWord=1
+dial macro3btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro3to4:1-329 nrpn=0x1EC3 nrpnScale=8 dumpOffset=1388 dumpWord=1
+dial macro3btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro3to5:1-329 nrpn=0x1EC4 nrpnScale=8 dumpOffset=1390 dumpWord=1
+dial macro3btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro3to6:1-329 nrpn=0x1EC5 nrpnScale=8 dumpOffset=1392 dumpWord=1
+dial macro3btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro3to7:1-329 nrpn=0x1EC6 nrpnScale=8 dumpOffset=1394 dumpWord=1
+dial macro3btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro3to8:1-329 nrpn=0x1EC7 nrpnScale=8 dumpOffset=1396 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro4
+title      MACRO 4
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro4 label="Macro 4" color=section max=1025 display=raw scale=Level nrpn=0x1FDB nrpnScale=8 dumpOffset=1612 dumpWord=1
+dial macro4to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F48 dumpOffset=1270 dumpWord=1
+dial macro4to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F49 dumpOffset=1272 dumpWord=1
+dial macro4to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4A dumpOffset=1274 dumpWord=1
+dial macro4to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4B dumpOffset=1276 dumpWord=1
+dial macro4to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4C dumpOffset=1278 dumpWord=1
+dial macro4to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4D dumpOffset=1280 dumpWord=1
+dial macro4to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4E dumpOffset=1282 dumpWord=1
+dial macro4to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F4F dumpOffset=1284 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro4kx
+title      MACRO 4 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro4by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro4to1:1-329 nrpn=0x1B48 nrpnScale=8 dumpOffset=1142 dumpWord=1
+dial macro4by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro4to2:1-329 nrpn=0x1B49 nrpnScale=8 dumpOffset=1144 dumpWord=1
+dial macro4by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro4to3:1-329 nrpn=0x1B4A nrpnScale=8 dumpOffset=1146 dumpWord=1
+dial macro4by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro4to4:1-329 nrpn=0x1B4B nrpnScale=8 dumpOffset=1148 dumpWord=1
+dial macro4by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro4to5:1-329 nrpn=0x1B4C nrpnScale=8 dumpOffset=1150 dumpWord=1
+dial macro4by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro4to6:1-329 nrpn=0x1B4D nrpnScale=8 dumpOffset=1152 dumpWord=1
+dial macro4by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro4to7:1-329 nrpn=0x1B4E nrpnScale=8 dumpOffset=1154 dumpWord=1
+dial macro4by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro4to8:1-329 nrpn=0x1B4F nrpnScale=8 dumpOffset=1156 dumpWord=1
+
+page       Macros | Macros 3-4
+section    macro4bx
+title      MACRO 4 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro4btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro4to1:1-329 nrpn=0x1EC8 nrpnScale=8 dumpOffset=1398 dumpWord=1
+dial macro4btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro4to2:1-329 nrpn=0x1EC9 nrpnScale=8 dumpOffset=1400 dumpWord=1
+dial macro4btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro4to3:1-329 nrpn=0x1ECA nrpnScale=8 dumpOffset=1402 dumpWord=1
+dial macro4btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro4to4:1-329 nrpn=0x1ECB nrpnScale=8 dumpOffset=1404 dumpWord=1
+dial macro4btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro4to5:1-329 nrpn=0x1ECC nrpnScale=8 dumpOffset=1406 dumpWord=1
+dial macro4btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro4to6:1-329 nrpn=0x1ECD nrpnScale=8 dumpOffset=1408 dumpWord=1
+dial macro4btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro4to7:1-329 nrpn=0x1ECE nrpnScale=8 dumpOffset=1410 dumpWord=1
+dial macro4btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro4to8:1-329 nrpn=0x1ECF nrpnScale=8 dumpOffset=1412 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro5
+title      MACRO 5
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro5 label="Macro 5" color=section max=1025 display=raw scale=Level nrpn=0x1FDC nrpnScale=8 dumpOffset=1614 dumpWord=1
+dial macro5to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F50 dumpOffset=1286 dumpWord=1
+dial macro5to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F51 dumpOffset=1288 dumpWord=1
+dial macro5to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F52 dumpOffset=1290 dumpWord=1
+dial macro5to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F53 dumpOffset=1292 dumpWord=1
+dial macro5to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F54 dumpOffset=1294 dumpWord=1
+dial macro5to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F55 dumpOffset=1296 dumpWord=1
+dial macro5to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F56 dumpOffset=1298 dumpWord=1
+dial macro5to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F57 dumpOffset=1300 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro5kx
+title      MACRO 5 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro5by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro5to1:1-329 nrpn=0x1B50 nrpnScale=8 dumpOffset=1158 dumpWord=1
+dial macro5by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro5to2:1-329 nrpn=0x1B51 nrpnScale=8 dumpOffset=1160 dumpWord=1
+dial macro5by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro5to3:1-329 nrpn=0x1B52 nrpnScale=8 dumpOffset=1162 dumpWord=1
+dial macro5by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro5to4:1-329 nrpn=0x1B53 nrpnScale=8 dumpOffset=1164 dumpWord=1
+dial macro5by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro5to5:1-329 nrpn=0x1B54 nrpnScale=8 dumpOffset=1166 dumpWord=1
+dial macro5by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro5to6:1-329 nrpn=0x1B55 nrpnScale=8 dumpOffset=1168 dumpWord=1
+dial macro5by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro5to7:1-329 nrpn=0x1B56 nrpnScale=8 dumpOffset=1170 dumpWord=1
+dial macro5by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro5to8:1-329 nrpn=0x1B57 nrpnScale=8 dumpOffset=1172 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro5bx
+title      MACRO 5 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro5btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro5to1:1-329 nrpn=0x1ED0 nrpnScale=8 dumpOffset=1414 dumpWord=1
+dial macro5btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro5to2:1-329 nrpn=0x1ED1 nrpnScale=8 dumpOffset=1416 dumpWord=1
+dial macro5btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro5to3:1-329 nrpn=0x1ED2 nrpnScale=8 dumpOffset=1418 dumpWord=1
+dial macro5btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro5to4:1-329 nrpn=0x1ED3 nrpnScale=8 dumpOffset=1420 dumpWord=1
+dial macro5btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro5to5:1-329 nrpn=0x1ED4 nrpnScale=8 dumpOffset=1422 dumpWord=1
+dial macro5btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro5to6:1-329 nrpn=0x1ED5 nrpnScale=8 dumpOffset=1424 dumpWord=1
+dial macro5btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro5to7:1-329 nrpn=0x1ED6 nrpnScale=8 dumpOffset=1426 dumpWord=1
+dial macro5btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro5to8:1-329 nrpn=0x1ED7 nrpnScale=8 dumpOffset=1428 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro6
+title      MACRO 6
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro6 label="Macro 6" color=section max=1025 display=raw scale=Level nrpn=0x1FDD nrpnScale=8 dumpOffset=1616 dumpWord=1
+dial macro6to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F58 dumpOffset=1302 dumpWord=1
+dial macro6to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F59 dumpOffset=1304 dumpWord=1
+dial macro6to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F60 dumpOffset=1306 dumpWord=1
+dial macro6to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F61 dumpOffset=1308 dumpWord=1
+dial macro6to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F62 dumpOffset=1310 dumpWord=1
+dial macro6to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F63 dumpOffset=1312 dumpWord=1
+dial macro6to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F64 dumpOffset=1314 dumpWord=1
+dial macro6to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F65 dumpOffset=1316 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro6kx
+title      MACRO 6 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro6by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro6to1:1-329 nrpn=0x1B58 nrpnScale=8 dumpOffset=1174 dumpWord=1
+dial macro6by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro6to2:1-329 nrpn=0x1B59 nrpnScale=8 dumpOffset=1176 dumpWord=1
+dial macro6by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro6to3:1-329 nrpn=0x1B5A nrpnScale=8 dumpOffset=1178 dumpWord=1
+dial macro6by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro6to4:1-329 nrpn=0x1B5B nrpnScale=8 dumpOffset=1180 dumpWord=1
+dial macro6by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro6to5:1-329 nrpn=0x1B5C nrpnScale=8 dumpOffset=1182 dumpWord=1
+dial macro6by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro6to6:1-329 nrpn=0x1B5D nrpnScale=8 dumpOffset=1184 dumpWord=1
+dial macro6by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro6to7:1-329 nrpn=0x1B5E nrpnScale=8 dumpOffset=1186 dumpWord=1
+dial macro6by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro6to8:1-329 nrpn=0x1B5F nrpnScale=8 dumpOffset=1188 dumpWord=1
+
+page       Macros | Macros 5-6
+section    macro6bx
+title      MACRO 6 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro6btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro6to1:1-329 nrpn=0x1ED8 nrpnScale=8 dumpOffset=1430 dumpWord=1
+dial macro6btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro6to2:1-329 nrpn=0x1ED9 nrpnScale=8 dumpOffset=1432 dumpWord=1
+dial macro6btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro6to3:1-329 nrpn=0x1EDA nrpnScale=8 dumpOffset=1434 dumpWord=1
+dial macro6btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro6to4:1-329 nrpn=0x1EDB nrpnScale=8 dumpOffset=1436 dumpWord=1
+dial macro6btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro6to5:1-329 nrpn=0x1EDC nrpnScale=8 dumpOffset=1438 dumpWord=1
+dial macro6btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro6to6:1-329 nrpn=0x1EDD nrpnScale=8 dumpOffset=1440 dumpWord=1
+dial macro6btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro6to7:1-329 nrpn=0x1EDE nrpnScale=8 dumpOffset=1442 dumpWord=1
+dial macro6btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro6to8:1-329 nrpn=0x1EDF nrpnScale=8 dumpOffset=1444 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro7
+title      MACRO 7
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro7 label="Macro 7" color=section max=1025 display=raw scale=Level nrpn=0x1FDE nrpnScale=8 dumpOffset=1618 dumpWord=1
+dial macro7to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F60 dumpOffset=1318 dumpWord=1
+dial macro7to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F61 dumpOffset=1320 dumpWord=1
+dial macro7to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F62 dumpOffset=1322 dumpWord=1
+dial macro7to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F63 dumpOffset=1324 dumpWord=1
+dial macro7to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F64 dumpOffset=1326 dumpWord=1
+dial macro7to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F65 dumpOffset=1328 dumpWord=1
+dial macro7to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F66 dumpOffset=1330 dumpWord=1
+dial macro7to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F67 dumpOffset=1332 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro7kx
+title      MACRO 7 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro7by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro7to1:1-329 nrpn=0x1B60 nrpnScale=8 dumpOffset=1190 dumpWord=1
+dial macro7by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro7to2:1-329 nrpn=0x1B61 nrpnScale=8 dumpOffset=1192 dumpWord=1
+dial macro7by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro7to3:1-329 nrpn=0x1B62 nrpnScale=8 dumpOffset=1194 dumpWord=1
+dial macro7by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro7to4:1-329 nrpn=0x1B63 nrpnScale=8 dumpOffset=1196 dumpWord=1
+dial macro7by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro7to5:1-329 nrpn=0x1B64 nrpnScale=8 dumpOffset=1198 dumpWord=1
+dial macro7by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro7to6:1-329 nrpn=0x1B65 nrpnScale=8 dumpOffset=1200 dumpWord=1
+dial macro7by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro7to7:1-329 nrpn=0x1B66 nrpnScale=8 dumpOffset=1202 dumpWord=1
+dial macro7by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro7to8:1-329 nrpn=0x1B67 nrpnScale=8 dumpOffset=1204 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro7bx
+title      MACRO 7 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro7btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro7to1:1-329 nrpn=0x1EE0 nrpnScale=8 dumpOffset=1446 dumpWord=1
+dial macro7btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro7to2:1-329 nrpn=0x1EE1 nrpnScale=8 dumpOffset=1448 dumpWord=1
+dial macro7btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro7to3:1-329 nrpn=0x1EE2 nrpnScale=8 dumpOffset=1450 dumpWord=1
+dial macro7btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro7to4:1-329 nrpn=0x1EE3 nrpnScale=8 dumpOffset=1452 dumpWord=1
+dial macro7btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro7to5:1-329 nrpn=0x1EE4 nrpnScale=8 dumpOffset=1454 dumpWord=1
+dial macro7btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro7to6:1-329 nrpn=0x1EE5 nrpnScale=8 dumpOffset=1456 dumpWord=1
+dial macro7btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro7to7:1-329 nrpn=0x1EE6 nrpnScale=8 dumpOffset=1458 dumpWord=1
+dial macro7btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro7to8:1-329 nrpn=0x1EE7 nrpnScale=8 dumpOffset=1460 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro8
+title      MACRO 8
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro8 label="Macro 8" color=section max=1025 display=raw scale=Level nrpn=0x1FDF nrpnScale=8 dumpOffset=1620 dumpWord=1
+dial macro8to1 label="To 1" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F68 dumpOffset=1334 dumpWord=1
+dial macro8to2 label="To 2" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F69 dumpOffset=1336 dumpWord=1
+dial macro8to3 label="To 3" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6A dumpOffset=1338 dumpWord=1
+dial macro8to4 label="To 4" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6B dumpOffset=1340 dumpWord=1
+dial macro8to5 label="To 5" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6C dumpOffset=1342 dumpWord=1
+dial macro8to6 label="To 6" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6D dumpOffset=1344 dumpWord=1
+dial macro8to7 label="To 7" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6E dumpOffset=1346 dumpWord=1
+dial macro8to8 label="To 8" color=section max=330 names=@Dests asMenu=1 nrpnList=DestNumbers nrpn=0x1F6F dumpOffset=1348 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro8kx
+title      MACRO 8 - HOW FAR BY ITS KNOB
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro8by1 label="Depth 1" color=section max=1025 display=raw scale=Depth disableUnless=macro8to1:1-329 nrpn=0x1B68 nrpnScale=8 dumpOffset=1206 dumpWord=1
+dial macro8by2 label="Depth 2" color=section max=1025 display=raw scale=Depth disableUnless=macro8to2:1-329 nrpn=0x1B69 nrpnScale=8 dumpOffset=1208 dumpWord=1
+dial macro8by3 label="Depth 3" color=section max=1025 display=raw scale=Depth disableUnless=macro8to3:1-329 nrpn=0x1B6A nrpnScale=8 dumpOffset=1210 dumpWord=1
+dial macro8by4 label="Depth 4" color=section max=1025 display=raw scale=Depth disableUnless=macro8to4:1-329 nrpn=0x1B6B nrpnScale=8 dumpOffset=1212 dumpWord=1
+dial macro8by5 label="Depth 5" color=section max=1025 display=raw scale=Depth disableUnless=macro8to5:1-329 nrpn=0x1B6C nrpnScale=8 dumpOffset=1214 dumpWord=1
+dial macro8by6 label="Depth 6" color=section max=1025 display=raw scale=Depth disableUnless=macro8to6:1-329 nrpn=0x1B6D nrpnScale=8 dumpOffset=1216 dumpWord=1
+dial macro8by7 label="Depth 7" color=section max=1025 display=raw scale=Depth disableUnless=macro8to7:1-329 nrpn=0x1B6E nrpnScale=8 dumpOffset=1218 dumpWord=1
+dial macro8by8 label="Depth 8" color=section max=1025 display=raw scale=Depth disableUnless=macro8to8:1-329 nrpn=0x1B6F nrpnScale=8 dumpOffset=1220 dumpWord=1
+
+page       Macros | Macros 7-8
+section    macro8bx
+title      MACRO 8 - HOW FAR BY ITS BUTTON
+dialSize   40
+spacing    50
+color      section 0.35 0.70 0.45
+dial macro8btn1 label="Button 1" color=section max=1025 display=raw scale=Depth disableUnless=macro8to1:1-329 nrpn=0x1EE8 nrpnScale=8 dumpOffset=1462 dumpWord=1
+dial macro8btn2 label="Button 2" color=section max=1025 display=raw scale=Depth disableUnless=macro8to2:1-329 nrpn=0x1EE9 nrpnScale=8 dumpOffset=1464 dumpWord=1
+dial macro8btn3 label="Button 3" color=section max=1025 display=raw scale=Depth disableUnless=macro8to3:1-329 nrpn=0x1EEA nrpnScale=8 dumpOffset=1466 dumpWord=1
+dial macro8btn4 label="Button 4" color=section max=1025 display=raw scale=Depth disableUnless=macro8to4:1-329 nrpn=0x1EEB nrpnScale=8 dumpOffset=1468 dumpWord=1
+dial macro8btn5 label="Button 5" color=section max=1025 display=raw scale=Depth disableUnless=macro8to5:1-329 nrpn=0x1EEC nrpnScale=8 dumpOffset=1470 dumpWord=1
+dial macro8btn6 label="Button 6" color=section max=1025 display=raw scale=Depth disableUnless=macro8to6:1-329 nrpn=0x1EED nrpnScale=8 dumpOffset=1472 dumpWord=1
+dial macro8btn7 label="Button 7" color=section max=1025 display=raw scale=Depth disableUnless=macro8to7:1-329 nrpn=0x1EEE nrpnScale=8 dumpOffset=1474 dumpWord=1
+dial macro8btn8 label="Button 8" color=section max=1025 display=raw scale=Depth disableUnless=macro8to8:1-329 nrpn=0x1EEF nrpnScale=8 dumpOffset=1476 dumpWord=1
 library wrap="F0 00 20 2B 00 6F" open="18 00" opened="19 00" ask="04 00 bank place" chunk="16 00 at count" ack="17 00 at count" close="1A 00" placeBytes="2 3 6" length=2790 banks=8 perBank=128 nameAt=9 nameLen=16 categoryAt=8 categoryDial=category gapMs=5
 
 # ---- Words for the tooltips: help "<section>" "<label>" "<words>" (Docs/code-notes/panelConfig.h.md, 91) ----
-# Kept here by hand: a layout that is generated again needs them put back.
 
 help "OSC #" "Mode" "Single plays one wave. WaveScan moves through a list of up to eight, blending from one to the next."
 help "OSC #" "Keytrack" "How far its pitch follows the keyboard. 100% plays in tune; zero plays one pitch."
@@ -1714,9 +2395,7 @@ help "LFO #*" "Steps" "How many of the steps are used before it starts again, wi
 help "LFO #*" "Quantise" "Cuts its movement into this many levels, so that it moves in steps."
 help "LFO #*" "Smooth" "Rounds off its corners and jumps."
 help "LFO # STEPS*" "*" "The level of this step, for the Step wave. Zero in the middle moves nothing."
-help "PRE-FX|POST-FX" "Type" "Which effect is used here. Its own settings are Param 1 to 5."
-help "PRE-FX|POST-FX" "Param #" "A setting of the chosen effect. What it does depends on the type."
-help "PRE-FX|POST-FX" "Sidechain" "What makes the compressor duck the sound: the beat, a tap, or an input."
+help "PRE-FX|POST-FX" "Type" "Which effect is used here. Its own settings are in the box beside it."
 help "DELAY" "Type" "Where the repeats go: one in the middle, both sides, back and forth, left-right-centre, or backwards."
 help "DELAY" "Sync Time" "The time between repeats in beats of the tempo, while BPM Sync is on."
 help "DELAY" "Feed Tone" "The tone of what is fed back, so that each repeat grows duller or thinner than the last."
@@ -1740,6 +2419,39 @@ help "ARPEGGIATOR" "Octave Mode" "How the run moves through its octaves: up, dow
 help "ARPEGGIATOR" "Length" "How many steps are played before the run starts again."
 help "ARPEGGIATOR" "Tap Trig" "On moves the arpeggiator on by a tap instead of by the tempo."
 help "ARPEGGIATOR" "Phrase" "Which of the built-in rhythms is played, when Mode is Phrase."
-help "ARPEGGIATOR" "Ratchet" "How often a step is broken into quick repeats."
-help "ARPEGGIATOR" "Chance" "How likely each step is to be played."
+help "ARPEGGIATOR" "Ratchet" "How many quick repeats a step may be broken into: 2, 4 or 8 as it goes up."
+help "ARPEGGIATOR" "Chance" "How likely a step is to be broken up by Ratchet."
 help "ARPEGGIATOR" "Tempo" "The tempo in beats a minute, for when no clock comes in from outside."
+help "* - COMPRESSOR" "Sidechain" "What makes the compressor duck the sound: the beat, a tap, or an input."
+help "* - CHORUS|* - FLANGER|* - PHASER" "Offset" "How far apart the two sides move. At zero they move together."
+help "* - CHORUS|* - FLANGER|* - PHASER" "Feedback" "How much of the effect goes round again, for a sharper sound. Below zero it is hollow."
+help "* - CHORUS|* - FLANGER" "Width" "Mono keeps the effect in the middle; Stereo spreads it."
+help "* - PHASER" "Phase" "Where in the spectrum the notches sit."
+help "* - ROTARY" "Low Speed|High Speed" "How fast the low or the high speaker turns."
+help "* - ROTARY" "Low Depth|High Depth" "How strongly the low or the high speaker is heard to turn."
+help "* - ROTARY" "Low / High" "The balance between the low and the high speaker."
+help "* - LO-FI" "Filter" "What is left of the sound: all of it, or the narrow range of a small speaker, a radio or a telephone."
+help "* - LO-FI" "Sampling" "The rate the sound is sampled at. Lower is duller and dirtier."
+help "* - TREMOLO" "Shape" "Sine swells gently; Square switches on and off."
+help "* - TREMOLO" "Phase" "How far apart the two sides move, which pans the sound."
+help "* - TREMOLO" "Pitch Mod" "How much the pitch wavers with the loudness."
+help "* - EQ" "Low Cross|High Cross" "Where one band ends and the next begins."
+help "* - COMPRESSOR" "Ratio" "How firmly loud sounds are held down."
+help "* - COMPRESSOR" "Threshold" "The level above which the sound is held down."
+help "* - DISTORTION" "Asym" "Distorts one half of the wave more than the other, for a warmer tone."
+help "* - DISTORTION" "Curve" "How hard the wave is bent: soft and round, or sharp."
+help "MACRO #" "Macro #" "Turns everything this macro is set to turn, all at once."
+help "MACRO #" "To #" "One control this macro turns. None leaves the place unused."
+help "MACRO # - HOW FAR BY ITS KNOB" "Depth #" "How far the knob moves this control, and which way."
+help "MACRO # - HOW FAR BY ITS BUTTON" "Button #" "How far the button moves this control while it is on."
+help "KEYBOARD SCALE|RIBBON SCALE" "Key" "The note the scale starts from."
+help "KEYBOARD SCALE|RIBBON SCALE" "Scale" "The notes that can be played. Custom Edit uses the seven notes set here."
+help "KEYBOARD SCALE*|RIBBON SCALE*" "Note #" "A note of the custom scale, in semitones above its key. Not used at -."
+help "RIBBON" "Mode" "What the ribbon does: bends the pitch, plays notes like a theremin, or is only a source for the matrix."
+help "RIBBON" "Mod Hold" "On keeps the last value when the finger is lifted."
+help "RIBBON AS A THEREMIN" "Key Span" "How many octaves the ribbon covers from end to end."
+help "RIBBON AS A THEREMIN" "Octave" "Moves the notes of the ribbon up or down by octaves."
+help "RIBBON AS A THEREMIN" "Quantise" "On plays the notes of the ribbon's scale; Off slides freely."
+help "RIBBON AS A THEREMIN" "Glide" "How slowly the pitch follows the finger."
+help "RIBBON AS A THEREMIN" "Wheel Volume" "On gives the mod wheel the loudness, for swells with the other hand."
+help "LIBRARY" "Voice Colour" "The colour of the lights that goes with this patch."
