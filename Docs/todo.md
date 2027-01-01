@@ -23,6 +23,7 @@ CT (priority order)
 - Hydrasynth: macros, ribbon, scales and voice colours on the panel; names for the effects' five parameters, which change with the effect; the vibrato's tenths
 - Hydrasynth: send patches back to a stored place, asking first, with a copy of what is there taken before
 - CHECK ON HARDWARE Hydrasynth: turn its own knobs with the page open - the dials follow in a simulation only; the arp's Tap Trig and Latch have no NRPN that works
+- Nord Wave (CT 2027-01-01): a layout, and all that Nord Sound Manager does, over USB - list, back up, restore, move, rename and delete programs, and the samples too: send, delete, relink, show the memory left. Reading first; anything that writes asks first and takes a copy of what was there
 
 Converge on the AllAlike panels (CT 2026-11-23; after the current priority) - the rules are AllAlike/Docs/panel-layout.md
 
