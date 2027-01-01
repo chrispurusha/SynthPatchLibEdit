@@ -27,6 +27,7 @@
 #include "defs.h"
 #include "synthlibDefs.h"
 #include "types.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "geometry.h"
 #include "synthlibHost.h"
@@ -177,6 +178,13 @@ void panel_text_render(tArea area, tPanelSection * section, tCoord origin, doubl
     render_rectangle_with_border(area, box);
     section->text.box = box;
 
+    if (tooltip_wanted(box)) {
+        char tip[PANEL_LABEL_LEN + 96];
+
+        snprintf(tip, sizeof(tip), "%s\nYour own words, kept in the instrument with the rest. Click to write here.", section->text.label);
+        tooltip_at(box, tip);
+    }
+
     if (!known) {
         return;
     }
@@ -196,6 +204,8 @@ void panel_text_render(tArea area, tPanelSection * section, tCoord origin, doubl
         render_line(area, (tCoord){cx, cy - 1.0}, (tCoord){cx, cy + TEXT_H + 2.0}, 1.0);
         draw_edit_button(&gEdit.done, box.coord.x + box.size.w + 16.0, box.coord.y + 4.0, "Done", (tRgb)RGB_GREEN_ON);
         draw_edit_button(&gEdit.cancel, gEdit.done.coord.x + gEdit.done.size.w + 16.0, box.coord.y + 4.0, "Cancel", (tRgb)RGB_BACKGROUND_GREY);
+        tooltip_at(draw_button_bounds(gEdit.done), "Done\nKeeps what you have written and sends it to the instrument.");
+        tooltip_at(draw_button_bounds(gEdit.cancel), "Cancel\nLeaves the text as it was.");
     }
     set_rgb_colour((tRgb)RGB_BLACK);
 

@@ -300,3 +300,19 @@ dial BendUp label="Bend +" color=control max=37 display=raw scale=BendUp cc=105 
 dial BendDown label="Bend -" color=control max=37 display=raw scale=BendUp cc=106 dumpPart=0 dumpOffset=86 dumpMask=0x7F
 dial Osc1Fade label="Fade 1" color=control max=128 display=raw cc=103 dumpPart=0 dumpOffset=79 dumpMask=0x7F
 dial Osc2Fade label="Fade 2" color=control max=128 display=raw cc=104 dumpPart=0 dumpOffset=80 dumpMask=0x7F
+
+# ---- Words for the tooltips: help "<section>" "<label>" "<words>" (Docs/code-notes/panelConfig.h.md, 91) ----
+# Kept here by hand: a layout that is generated again needs them put back.
+
+help "OSC 3" "Route" "Where oscillator 3 goes: into the mix, or unheard, to shake oscillator 2's level, the filter's cutoff or the drive at audio speed."
+help "AMP" "Curve" "How the drive bends the sound: rounded like a valve, hard like a fuzz pedal, or folded and strange. None only makes it louder."
+help "ARPEGGIATOR" "Tempo" "The speed in beats a minute, while it does not follow the MIDI clock."
+help "ARPEGGIATOR" "Arp" "Plays the keys you hold one after another."
+help "TIMING" "Step" "How long each note lasts against its step. Under 100% leaves gaps; over it, notes overlap."
+help "TIMING" "Delay" "Moves every other step early or late, in hundredths of a step."
+help "TIMING" "Accent" "What the accents in the pattern are sent from, so that accented steps can move the sound."
+help "PERFORMANCE" "Bend +" "How far the pitch wheel bends up, in semitones."
+help "PERFORMANCE" "Bend -" "How far the pitch wheel bends down, in semitones."
+help "PERFORMANCE" "Fade #" "When notes of a chord share the envelope: how long this oscillator's note takes to fade once its own key is let go. It needs some Release on the amp."
+help "PANEL" "Envelopes" "Gives the six knobs to the filter envelope; again for the volume envelope. After Shift: the settings of the whole instrument."
+help "PANEL" "Oscillators" "Gives the six knobs to an oscillator; again for the next one. After Shift: a menu of utilities."

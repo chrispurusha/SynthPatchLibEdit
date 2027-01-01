@@ -31,9 +31,11 @@
 #include "misc.h"
 #include "prefs.h"
 #include "synthlibPersistence.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 
-#define PREF_LOOK    "knobStyle"    // 0 Classic, 1 Shaded, as in the other SynthLib apps
+#define PREF_LOOK    "knobStyle"    // a tDialLook, as in the other SynthLib apps
+#define PREF_TIPS    "tooltips"
 
 // Must run before any other prefs_get_*/prefs_set_*/prefs_has_key call — see this function's own
 // declaration comment (misc.h) for why it's called separately from, and well before,
@@ -80,12 +82,17 @@ void set_saved_device_config(const char * filename) {
 // the settings file is loaded before any of these get_* calls.
 void load_saved_settings(void) {
     synthlib_load_window_and_dial_mode(TARGET_FRAME_BUFF_WIDTH, TARGET_FRAME_BUFF_HEIGHT);
-    set_dial_style((prefs_get_int(PREF_LOOK, (long)eDialStyleShaded) == (long)eDialStyleClassic) ? eDialStyleClassic : eDialStyleShaded);   // notes §4
+    set_dial_look(dial_look_from_saved(prefs_get_int(PREF_LOOK, (long)eDialLookShaded)));   // notes §4
+    tooltip_turn(prefs_get_int(PREF_TIPS, 1) != 0);                                         // notes §5
 }
 
-void save_shaded_look(bool shaded) {
-    set_dial_style(shaded ? eDialStyleShaded : eDialStyleClassic);
-    prefs_set_int(PREF_LOOK, (long)dial_style());
+void save_tooltips(void) {
+    prefs_set_int(PREF_TIPS, tooltip_on() ? 1 : 0);
+}
+
+void save_look(tDialLook look) {
+    set_dial_look(look);
+    prefs_set_int(PREF_LOOK, (long)look);
 }
 
 // Key BASE for get_last_backup_folder()/set_last_backup_folder() below —

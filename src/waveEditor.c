@@ -34,6 +34,7 @@ extern "C" {
 #include "sysIncludes.h"
 #include "synthlibDefs.h"
 #include "types.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "alertDialog.h"
 #include "buttonPress.h"
@@ -401,6 +402,13 @@ static double button_row(tArea area, double x, double y, int from, int to) {
 
         draw_button(area, rect, label, ((gHold == eHoldButton) && (gHeld == i)) ? synthlib_button_held_colour(face) : face);
         gButtons[i] = draw_button_bounds(rect);
+
+        if (tooltip_wanted(gButtons[i])) {
+            char tip[160];
+
+            snprintf(tip, sizeof(tip), "%s\n%s", label, kDo[i].hint);
+            tooltip_at(gButtons[i], tip);
+        }
         x          += rect.size.w + BUTTON_GAP;
     }
 
@@ -521,6 +529,7 @@ void wave_editor_render(tArea area, const tPanelWaves * waves, tRectangle place)
                                      200.0, 20.0
                                  }
     };
+    tooltip_at(gNameRect, "Name\nThe name the wavetable has in the instrument and in its file. Click to type a new one.");
     button_row(area, x + 220.0, y + 3.0, eDoOpen, eDoSend);
     y            += 30.0;
     button_row(area, x, y, eDoSine, eDoAll);
@@ -543,6 +552,7 @@ void wave_editor_render(tArea area, const tPanelWaves * waves, tRectangle place)
     draw_box(area, gWaveRect, true);
     set_rgb_colour((tRgb){1.0, 0.75, 0.2});
     draw_wave(area, gTable.wave[gTo], gWaveRect, 2.0);
+    tooltip_at(gWaveRect, "The wave\nOne cycle of the wave being edited. Draw on it to change its shape.");
     draw_stack(area, (tRectangle){{x + left + 12.0, y}, {place.size.w - left - 12.0, tall}});
 
     double under = y + (tall * 0.68) + 4.0;
@@ -555,6 +565,7 @@ void wave_editor_render(tArea area, const tPanelWaves * waves, tRectangle place)
                                  }
     };
     draw_harmonics(area, gHarmonicRect);
+    tooltip_at(gHarmonicRect, "Harmonics\nHow strong each overtone of the wave is, the lowest on the left. More on the right is brighter.");
     y            += tall + 8.0;
 
     gThumbRect    = (tRectangle){{
@@ -564,6 +575,7 @@ void wave_editor_render(tArea area, const tPanelWaves * waves, tRectangle place)
                                  }
     };
     draw_thumbs(area);
+    tooltip_at(gThumbRect, "The 64 waves\nThe sound runs through these as the wave position moves. Click one to edit it.");
     y            += thumb + 2.0;
     text_at(area, x, y, 11.0, (tRgb)RGB_GREY_7,
             sending() ? gStatus : (gHover >= 0) ? kDo[gHover].hint : (gStatus[0] != '\0') ? gStatus : "Click a wave to edit it. Drag across waves, or Shift-click, to select several. Click the name to change it.");

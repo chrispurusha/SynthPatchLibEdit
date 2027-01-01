@@ -50,3 +50,6 @@ Speed knob is the layout's dial; in the plug-in the host has the tempo.
 ## 10. Minitaur
 Drawn here, in `src/frontPanelMinitaur.c`, not taken from AllAlike, so it is there without that checkout too. Every sound control of
 the layout but the Mod Wheel, the envelopes' Delay, Hold and Release switch included.
+
+## 11. Tooltips
+`synthlib_front_panel_under()` says which part the pointer is over. Words: panelHelp.md §4. A control the editor cannot work says so.

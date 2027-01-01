@@ -45,6 +45,8 @@ The Supernova II, Nord Lead 3, Pulse 2 and Virus TI layouts are generated from t
 
 The **Backup** and **Restore** menus keep patches as files, on the synths that allow it. Layouts > **Choose Layouts Folder...** reads layouts of your own instead of the ones in the program.
 
+Rest the pointer on a control to read what it does. Controls > **Tooltips**, or the **?** key, turns this on and off. A layout can carry its own words: `help` lines, in [panelConfig.h.md](Docs/code-notes/panelConfig.h.md) section 91.
+
 ### Kronos: Samples and Files
 
 Device > Samples and Files... shows the Kronos's own drive. Send and fetch files and folders, and turn a folder of WAV files or an SFZ into a multisample the Kronos loads (Disk > Load, the `.KSC` file)

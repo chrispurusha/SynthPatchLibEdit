@@ -23,6 +23,8 @@
 
 #include <stdbool.h>
 
+#include "utilsGraphics.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -37,8 +39,11 @@ void init_settings(void);
 // notes §3
 void load_saved_settings(void);
 
-// Controls > Classic Look / Shaded Look: applied at once and saved
-void save_shaded_look(bool shaded);
+// Controls > the two looks: applied at once and saved
+void save_look(tDialLook look);
+
+// Controls > Tooltips and the ? key: as they are now - notes §5
+void save_tooltips(void);
 
 // notes §4
 const char * synth_temp_dir(void);

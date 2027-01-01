@@ -151,3 +151,7 @@ A dial's names and scale uses are on the heap, so load_panel_config() frees the 
 struct: hand it a zeroed config or one it filled. Nothing may still point into the old one - synth_reload_panel_config()
 closes the value menu, forgets a press or drag, drops edits waiting to be sent (they were the old synth's) and holds the
 MIDI threads off (midiComms.c notes §38).
+
+## 18. `help`
+The rows are on the heap like the names (§17), 64 at a time, and freed with them. The patterns are kept as written and matched by SynthLib's
+`synthlib_help_find()`.

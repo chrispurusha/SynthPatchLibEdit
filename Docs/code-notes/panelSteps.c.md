@@ -21,7 +21,7 @@ pointer moves fast, so each drag fills every step between the last one painted a
 in a straight line between them). Every change goes through `synth_set_panel_dial_value()`, exactly as turning
 the step's own dial would, and only when the value actually changes.
 
-## 4. The cells in the Shaded look
+## 4. The cells
 
 Each cell is SynthLib's lamp (`render_led_shaded()`), lit in the section's colour or dark, without its glow: the
-cells are too close together for one. The bars stay flat in both looks.
+cells are too close together for one. The bars are flat.

@@ -200,3 +200,25 @@ spacing    50
 color out 0.55 0.70 0.55
 dial volume label="Volume" color=out max=16384 display=raw cc=7 ccLsb=39 soundWord=75
 dial volVelocity label="Velocity" color=out max=128 display=raw cc=90 soundWord=39 soundScale=129
+
+# ---- Words for the tooltips: help "<section>" "<label>" "<words>" (Docs/code-notes/panelConfig.h.md, 91) ----
+# Kept here by hand: a layout that is generated again needs them put back.
+
+help "OSCILLATORS" "VCO1 Wave|VCO2 Wave" "Saw is bright and full; square is hollow and woody."
+help "OSCILLATORS" "VCO2 Freq" "Tunes oscillator 2 against oscillator 1, by up to an octave either way."
+help "OSCILLATORS" "VCO2 Beat" "Tunes oscillator 2 very finely, for a slow or fast beating against oscillator 1."
+help "OSCILLATORS" "Hard Sync" "Restarts oscillator 2 with each cycle of oscillator 1. Tuning oscillator 2 then changes the tone, hard and bright."
+help "OSCILLATORS" "Note Sync" "Starts both oscillators at the same point for each note, so every attack is alike. Off lets them run free."
+help "MIXER" "External" "How much of the sound plugged into the audio input is mixed in."
+help "AMP EG" "Rel Switch" "Off ends both envelopes as soon as the key is let go. On lets them die away by their Release."
+help "AMP EG" "Trigger" "Whether an overlapping note restarts the envelopes: not at all, from where they stand, or from zero."
+help "LFO" "VCO Amt" "How far this LFO bends the oscillators' pitch. A little is vibrato; a lot is a siren."
+help "LFO" "VCO2 Only" "On bends only oscillator 2. With Hard Sync on, that sweeps the tone instead of the pitch."
+help "LFO" "VCF Amt" "How far this LFO opens and closes the filter, for wah and wobble."
+help "LFO" "MIDI Sync" "Whether it runs at its own Rate or in step with the MIDI clock coming in."
+help "LFO" "Clock Div" "The length of one cycle while it follows the MIDI clock."
+help "LFO" "Shape" "The path it takes: even, a jump, a ramp, random steps, or the filter's own envelope."
+help "GLIDE" "Glide" "Turns the slide between notes on or off."
+help "GLIDE" "Type" "How the slide runs: at an even speed, in the same time whatever the distance, or fast at first and slow at the end."
+help "PLAY" "Mod Wheel" "How far the mod wheel is turned up: how much of the LFO reaches the pitch and the filter."
+help "OUTPUT" "Velocity" "How much louder harder playing is. At zero every note is equally loud."

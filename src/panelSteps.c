@@ -31,6 +31,7 @@ extern "C" {
 #include "synthlibDefs.h"
 #include "synthlibGlobals.h"
 #include "utilsGraphics.h"
+#include "panelHelp.h"
 #include "panelSteps.h"
 #include "synthComms.h"
 #include "synthGraphics.h"
@@ -202,11 +203,10 @@ double panel_steps_render(tArea area, tPanelSection * section, tCoord origin) {
             tRgb         colour = set ? scaled(on, dim) : scaled((tRgb)RGB_GREY_3, dim);
             tRectangle   cell   = {{x + CELL_GAP, g.gridTop + (row * g.cellH) + CELL_GAP}, {g.colW - (2.0 * CELL_GAP), g.cellH - (2.0 * CELL_GAP)}};
 
-            if (dial_style() == eDialStyleShaded) {   // notes §4
-                render_led_shaded(area, cell, colour, false);
-            } else {
-                set_rgb_colour(colour);
-                render_rectangle(area, cell);
+            render_led_shaded(area, cell, colour, false);   // notes §4
+
+            if (dial) {
+                panel_help_tip(cell, synth_panel_config(), section, dial, get_panel_dial_value(dial));
             }
         }
 
@@ -219,6 +219,10 @@ double panel_steps_render(tArea area, tPanelSection * section, tCoord origin) {
             render_rectangle(area, (tRectangle){{x + CELL_GAP, top}, {g.colW - (2.0 * CELL_GAP), BAR_HEIGHT}});
             set_rgb_colour(scaled(on, dim));
             render_rectangle(area, (tRectangle){{x + CELL_GAP, top + (BAR_HEIGHT * (1.0 - share))}, {g.colW - (2.0 * CELL_GAP), BAR_HEIGHT * share}});
+
+            if (dial) {
+                panel_help_tip((tRectangle){{x, top}, {g.colW, BAR_HEIGHT}}, synth_panel_config(), section, dial, get_panel_dial_value(dial));
+            }
         }
 
         // every fourth step numbered under the bars

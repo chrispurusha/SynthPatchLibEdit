@@ -29,7 +29,9 @@
 #include "synthlibDefs.h"
 #include "types.h"
 #include "globalVars.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
+#include "misc.h"
 #include "menus.h"
 #include "synthComms.h"
 #include "synthGraphics.h"
@@ -322,6 +324,9 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
     }
     bool         pressed  = (button == mouseButtonLeftDown);
 
+    tooltip_pressed(pressed);
+    synthlib_request_redraw();   // one that was showing goes
+
     bool         repeated = synthlib_button_repeated();
     const void * held     = pressed ? NULL : synthlib_button_release();
 
@@ -473,6 +478,10 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
 }
 
 void handle_cursor_pos(tCoord coord) {
+    if (tooltip_on() && !gDraggedDial) {
+        synthlib_request_redraw();   // notes §28
+    }
+
     if (file_server_window_pointer(coord) || store_window_pointer(coord)) {
         return;
     }
@@ -627,6 +636,10 @@ void handle_char(unsigned int codepoint) {
     }
 
     if (!gProgNameEdit.active) {
+        if (!gContextMenu.active && tooltip_key(codepoint)) {   // notes §28
+            save_tooltips();
+            synthlib_request_redraw();
+        }
         return;
     }
     uint32_t maxLen    = synth_effective_name_maxlen();

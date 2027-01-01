@@ -33,6 +33,7 @@ extern "C" {
 #include "types.h"
 #include "globalVars.h"
 #include "utilsGraphics.h"
+#include "panelHelp.h"
 #include "clickRegion.h"
 #include "mouseHandle.h"
 #include "synthComms.h"
@@ -1074,6 +1075,7 @@ static void draw_item(tPanelConfig * config, const tArtItem * item, tRectangle r
             break;
     }
     dial->rect = rect;
+    panel_help_tip(rect, config, NULL, dial, value);
 
     if (!disabled && !dial->readOnly) {
         if ((item->type == eArtSlider) || (item->type == eArtDrawbar)) {

@@ -25,6 +25,8 @@ caches carry over (SynthLib prefs.h notes §2). The old folder is left for an ol
 
 ## 4. The look
 
-Controls > Classic Look / Shaded Look, saved as `knobStyle` (0 Classic, 1 Shaded), the key the other SynthLib apps
-use. Shaded unless Classic was chosen. SynthLib's own default is Classic, so an app that never calls
-`set_dial_style()` stays flat - which is what this one did until 2026-12-21.
+Controls > Shaded Look / Shaded Look + Skirts, saved as `knobStyle` (1, 2; an old 0, Classic, opens as Shaded), the key the other SynthLib apps
+use. No skirt is the default (2027-01-01).
+
+## 5. Tooltips
+`tooltips`, 1 or 0, 1 when it has never been set. Written by Controls > Tooltips and by the `?` key.

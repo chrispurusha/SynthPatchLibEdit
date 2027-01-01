@@ -31,6 +31,8 @@
 #include "buttonPress.h"
 #include "geometry.h"
 #include "inputState.h"
+#include "panelHelp.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "midiComms.h"
 #include "mouseHandle.h"
@@ -499,6 +501,49 @@ void front_panel_scroll(double by) {
     }
 }
 
+// notes §11
+static void show_tip(void) {
+    tSynthLibFrontUnder under;
+    char                text[256];
+
+    if (!tooltip_on() || !synthlib_front_panel_under(&gPanel, &kSource, NULL, gMouse, &under)) {
+        return;
+    }
+    tRectangle          area = {{under.area.coord.x * gScale, under.area.coord.y * gScale}, {under.area.size.w * gScale, under.area.size.h * gScale}};
+
+    if ((under.paramId < MAX_PARAMS) && (gBound[under.paramId].dial != NULL)) {
+        const tBound * b = &gBound[under.paramId];
+
+        panel_help_tip(area, synth_panel_config(), b->section, live_dial(b), shown_value(b));
+        return;
+    }
+    const char *        own  = synthlib_front_panel_tip(&gPanel, under.part);
+    const char *        name = (own != NULL) ? own : (under.part->text != NULL) ? under.part->text : (under.part->second != NULL) ? under.part->second : "";
+    char                legend[64];
+
+    snprintf(legend, sizeof(legend), "%.*s", (int)strcspn(name, "\n"), name);
+
+    for (char * p = legend; *p != '\0'; p++) {   // one in two lines
+        *p = (*p == '|') ? ' ' : *p;
+    }
+
+    if (legend[0] == '\0') {
+        return;
+    }
+    const char *        help = under.works ? panel_help_own(synth_panel_config(), "PANEL", legend) : "Only on the instrument itself: it does nothing here.";
+
+    if ((help == NULL) && (own != NULL)) {
+        tooltip_at(area, own);
+        return;
+    }
+    help = (help != NULL) ? help : panel_help_button(synth_panel_config(), legend);
+
+    if (help != NULL) {
+        snprintf(text, sizeof(text), "%s\n%s", legend, help);
+        tooltip_at(area, text);
+    }
+}
+
 void front_panel_render(tRectangle area) {
     if (gDef == NULL) {
         return;
@@ -515,6 +560,7 @@ void front_panel_render(tRectangle area) {
     gGlobalGuiScale = scale * gScale;
     synthlib_front_panel_draw(&gPanel, &kSource, NULL);
     gGlobalGuiScale = scale;
+    show_tip();
     synthlib_request_redraw();   // its lamps blink and its buttons move
 }
 

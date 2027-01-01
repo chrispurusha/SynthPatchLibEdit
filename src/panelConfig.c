@@ -1326,6 +1326,34 @@ static void parse_part_edit_line(tPanelConfig * config, char tokens[][PANEL_TOKE
     }
 }
 
+// panelConfig.h notes §91: help <places, or - for any> <labels> <words, "" for none>
+static void parse_help_line(tPanelConfig * config, char tokens[][PANEL_TOKEN_LEN], uint32_t tokenCount, uint32_t lineNo) {
+    bool            any   = (strcmp(tokens[1], "-") == 0);
+    tSynthLibHelp * grown = NULL;
+
+    if ((tokenCount != 4) || (tokens[1][0] == '\0') || (tokens[2][0] == '\0')) {
+        LOG_ERROR("panelConfig line %u: expected 'help <places or -> <labels> <words>', each in quotes if it has spaces\n", lineNo);
+        return;
+    }
+
+    if (config->helpCount >= PANEL_MAX_HELP) {
+        LOG_ERROR("panelConfig line %u: too many help lines (max %u)\n", lineNo, (unsigned)PANEL_MAX_HELP);
+        return;
+    }
+
+    if ((config->helpCount % 64) == 0) {
+        grown        = realloc(config->help, (config->helpCount + 64) * sizeof(*grown));
+
+        if (grown == NULL) {
+            return;
+        }
+        config->help = grown;
+    }
+    config->help[config->helpCount++] = (tSynthLibHelp){
+        any ? NULL : strdup(tokens[1]), strdup(tokens[2]), (tokens[3][0] != '\0') ? strdup(tokens[3]) : NULL
+    };
+}
+
 static void process_line(tPanelConfig * config, tPanelSection ** currentSection, double * pendingGap, const char * line, uint32_t lineNo) {
     char         tokens[PANEL_MAX_TOKENS][PANEL_TOKEN_LEN];
     uint32_t     tokenCount = tokenize(line, tokens, PANEL_MAX_TOKENS);
@@ -1549,6 +1577,8 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
         config->gridRowHeight = layout_real(tokens[1]);
     } else if (strcmp(keyword, "frontPanel") == 0) {
         strncpy(config->frontPanel, tokens[1], sizeof(config->frontPanel) - 1);
+    } else if (strcmp(keyword, "help") == 0) {
+        parse_help_line(config, tokens, tokenCount, lineNo);
     } else if (strcmp(keyword, "scrollDial") == 0) {
         strncpy(config->scrollDialId, tokens[1], sizeof(config->scrollDialId) - 1);
     } else if (strcmp(keyword, "identityQuery") == 0) {
@@ -1950,6 +1980,14 @@ static void process_line(tPanelConfig * config, tPanelSection ** currentSection,
 
 // notes §17
 static void free_panel_config(tPanelConfig * config) {
+    for (uint32_t h = 0; h < config->helpCount; h++) {
+        free((void *)config->help[h].section);
+        free((void *)config->help[h].label);
+        free((void *)config->help[h].help);
+    }
+
+    free(config->help);
+
     for (uint32_t s = 0; s < config->sectionCount; s++) {
         for (uint32_t d = 0; d < config->sections[s].dialCount; d++) {
             if (!config->sections[s].dials[d].sampleBank) {

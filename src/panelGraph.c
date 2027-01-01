@@ -28,6 +28,8 @@ extern "C" {
 #include "synthlibDefs.h"
 #include "synthlibGlobals.h"
 #include "utilsGraphics.h"
+#include "panelHelp.h"
+#include "tooltip.h"
 #include "panelGraph.h"
 #include "synthComms.h"
 #include "synthGraphics.h"
@@ -104,6 +106,7 @@ double panel_graph_render(tArea area, tPanelSection * section, tCoord origin) {
         }
     };
     graph_draw(area, section->graph.rect, points, count, &style, (gDragSection == section) ? gDragPoint : -1);
+    tooltip_at(section->graph.rect, "The shape over time\nFrom the start of a note on the left to its end on the right, and how high it stands at each point. Drag a point to change it.");
     return section->graph.height;
 }
 

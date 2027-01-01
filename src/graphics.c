@@ -64,6 +64,7 @@ extern "C" {
 #include "synthlibScale.h"
 #include "synthlibPersistence.h"
 #include "inputState.h"
+#include "tooltip.h"
 
 #include <stdio.h>
 #include <unistd.h>
@@ -218,6 +219,35 @@ void init_graphics(void) {
     register_midi_wake_cb(wake_glfw); // TODO - this doesn't belong in here
 }
 
+// ── Tooltips - notes §21 ──────────────────────────────────────────────────────
+
+static bool   gHoverSet = false;   // the backdoor's pointer, in place of the mouse
+static tCoord gHoverAt;
+static bool   gWasOver  = false;
+static double gDrawnAt  = 0.0;
+
+static bool pointer_over(GLFWwindow * win) {
+    return gHoverSet || (glfwGetWindowAttrib(win, GLFW_HOVERED) != 0);
+}
+
+static void begin_tooltips(GLFWwindow * win) {
+    tCoord at = gHoverAt;
+
+    if (!gHoverSet) {
+        get_global_gui_scaled_mouse_coord(&at);
+    }
+    gDrawnAt = glfwGetTime();
+    gWasOver = pointer_over(win);
+    tooltip_begin(gWasOver, at, gDrawnAt);
+}
+
+// A frame when one is due to show, and one when the pointer has left the window
+static bool tooltip_wants_frame(GLFWwindow * win) {
+    double due = tooltip_due();
+
+    return ((due >= 0.0) && (glfwGetTime() - gDrawnAt >= due)) || (tooltip_on() && (pointer_over(win) != gWasOver));
+}
+
 // ── Render frame ──────────────────────────────────────────────────────────────
 
 static void render_frame(GLFWwindow * win) {
@@ -226,6 +256,7 @@ static void render_frame(GLFWwindow * win) {
     render_backend_clear((tRgb){0.15, 0.15, 0.15});
 
     clear_click_regions();
+    begin_tooltips(win);
 
     double     logW = (double)get_render_width() / gGlobalGuiScale;
     double     logH = (double)get_render_height() / gGlobalGuiScale;
@@ -242,6 +273,11 @@ static void render_frame(GLFWwindow * win) {
     // floats does so above it. Everything that pops UP goes through the coordinator, back to front
     // by layer instead of by the order of these calls — see synthlibPopups.h.
     render_menu_bar(gAppMenuBar, app_menu_bar_rect());
+
+    if (synthlib_popups_modal_active() || gContextMenu.active) {
+        tooltip_cover();
+    }
+    tooltip_draw(logW, logH, 0.0);
     synthlib_popups_render();
 
     // Submits the frame's one vertex array and puts it on screen. This was a render_backend_flush()
@@ -562,6 +598,15 @@ static void backdoor_dispatch(const char * cmd, const char * arg, GLFWwindow * w
         handle_mouse_button((n == 4) ? to : at, mouseButtonLeftUp, 0);
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "HOVER") == 0) {
+        // notes §21
+        gHoverSet = (sscanf(arg, "%lf %lf", &gHoverAt.x, &gHoverAt.y) == 2);
+
+        if (gHoverSet) {
+            handle_cursor_pos(gHoverAt);
+        }
+        synthlib_request_redraw();
+        backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "TYPE") == 0) {
         for (const char * c = arg; *c != '\0'; c++) {
             handle_char((unsigned char)*c);
@@ -781,6 +826,8 @@ void do_graphics_loop(void) {
         backdoor_poll(win);
 
         bool reDraw = synthlib_consume_redraw();
+
+        reDraw = tooltip_wants_frame(win) || reDraw;
 
         if (reDraw) {
             render_frame(win);

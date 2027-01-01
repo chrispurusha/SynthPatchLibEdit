@@ -261,3 +261,11 @@ mouse handlers, so no real pointer moves. The first moves stay put, as those aft
 `GET <dial>` answers with one dial's value. `TYPE <text>` types it.
 
 `SYNTHPATCHLIBEDIT_BACKDOOR_DIR`, ending in a slash, puts the command and result files in a folder of their own, so two copies can be driven at once.
+
+## 21. Tooltips
+Each frame starts with `tooltip_begin()` and every control offers its words with `tooltip_at()` as it is drawn. The tip itself is drawn after the
+panel and the menu bar and before any popup; an open menu or a modal popup covers them all. The application sleeps until something happens, so the loop
+looks at `tooltip_due()` and draws one more frame when a tip has become due, and one when the pointer comes into or leaves the window. Nothing else is
+drawn for them.
+
+`HOVER x y` rests a pretended pointer at logical canvas coordinates, for a `SCREENSHOT` of a tip 0.65 s later; `HOVER` alone gives it back to the mouse.

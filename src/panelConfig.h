@@ -31,6 +31,7 @@ extern "C" {
 #include <stddef.h>
 #include <stdint.h>
 
+#include "controlHelp.h"
 #include "geometry.h"
 #include "waveTable.h"
 #include "soundLibrary.h"
@@ -74,6 +75,7 @@ extern "C" {
 #define PANEL_MAX_SOUND_HEAD       48              // notes §68
 #define PANEL_MAX_SOUND_WORDS      256
 #define PANEL_MAX_COLUMN_LABELS    32
+#define PANEL_MAX_HELP             2048            // notes §91
 #define PANEL_MAX_SCALES           320             // notes §66
 #define PANEL_MAX_SCALE_POINTS     48
 #define PANEL_MAX_SCALE_WORDS      6
@@ -526,86 +528,88 @@ typedef struct {
     // scroll nudges when nothing is being dragged; empty = no shortcut
 
     // notes §25
-    bool          supportsIdentity;
-    uint32_t      midiChannel;                // 1-indexed; only meaningful when !supportsIdentity
-    bool          channelFixed;               // notes §64: "channelDetect no"
+    bool            supportsIdentity;
+    uint32_t        midiChannel;              // 1-indexed; only meaningful when !supportsIdentity
+    bool            channelFixed;             // notes §64: "channelDetect no"
     // notes §26
-    char          midiPortName[64];
-    bool          midiPortOnly;            // midiComms.c notes §40: "midiPortOnly yes" - nothing is heard from another port
+    char            midiPortName[64];
+    bool            midiPortOnly;          // midiComms.c notes §40: "midiPortOnly yes" - nothing is heard from another port
 
     // notes §27
-    uint8_t       stateRequestSysEx[32];
-    uint32_t      stateRequestSysExLen;
+    uint8_t         stateRequestSysEx[32];
+    uint32_t        stateRequestSysExLen;
 
     // notes §28
-    bool          moogStyleDump;
-    uint8_t       productId;
-    bool          bitstreamDump;           // notes §62
-    int32_t       dumpReplyCommand;
-    uint32_t      dumpPayloadAt;
-    uint32_t      dumpBodyLength;
+    bool            moogStyleDump;
+    uint8_t         productId;
+    bool            bitstreamDump;         // notes §62
+    int32_t         dumpReplyCommand;
+    uint32_t        dumpPayloadAt;
+    uint32_t        dumpBodyLength;
 
     // notes §29
-    bool          supportsKorgProgramDump;
+    bool            supportsKorgProgramDump;
 
-    tFileServer   fileServer;         // notes §83
+    tFileServer     fileServer;       // notes §83
 
     // notes §30
-    int32_t       panelNameOffset;
-    uint32_t      panelNameBitOffset;
-    uint32_t      panelNameLen;
-    int32_t       presetNameOffset;
-    uint32_t      presetNameBitOffset;
-    uint32_t      presetNameLen;
+    int32_t         panelNameOffset;
+    uint32_t        panelNameBitOffset;
+    uint32_t        panelNameLen;
+    int32_t         presetNameOffset;
+    uint32_t        presetNameBitOffset;
+    uint32_t        presetNameLen;
 
     // notes §31
-    uint32_t      nameLineWidth;
+    uint32_t        nameLineWidth;
 
     // notes §32
-    uint32_t      presetBankCount;
+    uint32_t        presetBankCount;
     // notes §55
-    tBankSelect   banks[PANEL_MAX_BANKS];
-    uint32_t      bankCount;
-    uint8_t       bankMapRequest[16];      // the request after the SysEx header, without F7
-    uint32_t      bankMapRequestLen;
-    int32_t       bankMapReplyFunc;        // -1 = no bank map to read
-    int32_t       bankMapReplySub;
-    int32_t       pcTransmitOffset;        // -1 = not known; else byte in the bank-map reply ...
-    uint32_t      pcTransmitShift;         // ... >> shift & mask, 0 = the device sends no Program Change
-    uint32_t      pcTransmitMask;
-    tDumpBlock    dumpBlocks[PANEL_MAX_DUMP_BLOCKS];
-    uint32_t      dumpBlockCount;
-    int32_t       startupSlot;             // notes §55: the program a device powers up on (bank * 128 + program), -1 = none
+    tBankSelect     banks[PANEL_MAX_BANKS];
+    uint32_t        bankCount;
+    uint8_t         bankMapRequest[16];    // the request after the SysEx header, without F7
+    uint32_t        bankMapRequestLen;
+    int32_t         bankMapReplyFunc;      // -1 = no bank map to read
+    int32_t         bankMapReplySub;
+    int32_t         pcTransmitOffset;      // -1 = not known; else byte in the bank-map reply ...
+    uint32_t        pcTransmitShift;       // ... >> shift & mask, 0 = the device sends no Program Change
+    uint32_t        pcTransmitMask;
+    tDumpBlock      dumpBlocks[PANEL_MAX_DUMP_BLOCKS];
+    uint32_t        dumpBlockCount;
+    int32_t         startupSlot;           // notes §55: the program a device powers up on (bank * 128 + program), -1 = none
 
     // notes §33
-    double        gridColWidth;
-    double        gridRowHeight;
-    tPanelSection sections[PANEL_MAX_SECTIONS];
-    uint32_t      sectionCount;
-    tPanelList    lists[PANEL_MAX_LISTS];
-    uint32_t      listCount;
-    tListFrom     listFroms[PANEL_MAX_LIST_FROMS];
-    uint32_t      listFromCount;
-    tStoreObject  storeObjects[PANEL_MAX_STORE_OBJECTS];
-    uint32_t      storeObjectCount;
-    tPanelScale   scales[PANEL_MAX_SCALES];
-    uint32_t      scaleCount;
-    tColumnLabel  columnLabels[PANEL_MAX_COLUMN_LABELS];
-    uint32_t      columnLabelCount;
+    double          gridColWidth;
+    double          gridRowHeight;
+    tPanelSection   sections[PANEL_MAX_SECTIONS];
+    uint32_t        sectionCount;
+    tPanelList      lists[PANEL_MAX_LISTS];
+    uint32_t        listCount;
+    tListFrom       listFroms[PANEL_MAX_LIST_FROMS];
+    uint32_t        listFromCount;
+    tStoreObject    storeObjects[PANEL_MAX_STORE_OBJECTS];
+    uint32_t        storeObjectCount;
+    tPanelScale     scales[PANEL_MAX_SCALES];
+    uint32_t        scaleCount;
+    tColumnLabel    columnLabels[PANEL_MAX_COLUMN_LABELS];
+    uint32_t        columnLabelCount;
     // notes §47
-    tModeTab      modeTabs[PANEL_MAX_MODE_TABS];
-    uint32_t      modeTabCount;
-    tPageVariant  pageVariants[PANEL_MAX_PAGE_VARIANTS];
-    uint32_t      pageVariantCount;
-    tTabLabel     tabLabels[PANEL_MAX_TAB_LABELS];
-    uint32_t      tabLabelCount;
+    tModeTab        modeTabs[PANEL_MAX_MODE_TABS];
+    uint32_t        modeTabCount;
+    tPageVariant    pageVariants[PANEL_MAX_PAGE_VARIANTS];
+    uint32_t        pageVariantCount;
+    tTabLabel       tabLabels[PANEL_MAX_TAB_LABELS];
+    uint32_t        tabLabelCount;
 
     // notes §65: "dumpFormat parts" - a program in one or more messages, an edit sending them all back
-    bool          partsDump;
-    uint32_t      firstProgram;            // notes §89: what the instrument calls a bank's first program, 0 or 1
-    bool          libraryDump;             // notes §89: "dumpFormat library" - what is shown is read as the "library" line says
-    tSendList     sendLists[PANEL_MAX_SEND_LISTS];
-    uint32_t      sendListCount;
+    bool            partsDump;
+    uint32_t        firstProgram;          // notes §89: what the instrument calls a bank's first program, 0 or 1
+    bool            libraryDump;           // notes §89: "dumpFormat library" - what is shown is read as the "library" line says
+    tSendList       sendLists[PANEL_MAX_SEND_LISTS];
+    uint32_t        sendListCount;
+    tSynthLibHelp * help;                  // notes §91: the layout's own words for its controls, on the heap
+    uint32_t        helpCount;
     struct {
         int16_t  reply[16];
         uint32_t replyLen;

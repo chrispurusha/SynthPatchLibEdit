@@ -41,6 +41,8 @@ extern "C" {
 #include "synthlibDefs.h"
 #include "types.h"
 #include "globalVars.h"
+#include "panelHelp.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "buttonPress.h"
 #include "floatingPanel.h"
@@ -458,6 +460,7 @@ static void draw_art_switch(double right, double y, double height) {
 
     draw_button(mainArea, rect, label, gArtOn ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_7);
     register_click_region(draw_button_bounds(rect), eClickLayerPanel, art_switch_click_handler, NULL);
+    tooltip_at(draw_button_bounds(rect), "How the pages look\nLit shows pages drawn after the instrument, where there is one. Off shows every setting in plain rows.");
 }
 
 uint32_t synth_current_page_sections(tPanelSection * outSections[], uint32_t maxSections) {
@@ -881,6 +884,13 @@ static double render_page_tabs(tRectangle origin) {
             // and the tab's only other use of this rect is hit-testing — store the
             // true drawn bounds so those edge pixels click (was the small `rect`).
             gPageTabs[i].rect = draw_button_bounds(rect);
+
+            if (tooltip_wanted(gPageTabs[i].rect)) {
+                char tip[PANEL_LABEL_LEN + 64];
+
+                snprintf(tip, sizeof(tip), "%s\n%s", label, active ? "The page shown below." : "Shows the settings on this page.");
+                tooltip_at(gPageTabs[i].rect, tip);
+            }
             register_click_region(gPageTabs[i].rect, eClickLayerPanel, page_tab_click_handler, (void *)(intptr_t)i);
             x                += width + tabGap;
         }
@@ -1299,6 +1309,8 @@ static void synth_render_backup_progress(void) {
     double       margin      = 10.0;
     double       titleH      = 24.0;
 
+    tooltip_cover();
+
     // Background overlay to de-emphasise content beneath the dialog
     set_rgb_colour((tRgb)RGB_GREY_2);
     render_rectangle(mainArea, (tRectangle){{0.0, 0.0}, {renderW, renderH}});
@@ -1345,15 +1357,22 @@ static void draw_nav_button(tRectangle rect, const char * label, bool enabled, b
 // Which preset the synth is on, and how sure that is - types.h notes §5. Returns where it ends: `x`
 // when nothing is drawn.
 static double draw_current_program(double x, double y, double height) {
-    static const char *const kQualifier[] = {
+    static const char *const kQualifier[]   = {
         [eProgramUnknown]           = "",
         [eProgramAssumed]           = " (assumed)",
         [eProgramFromProgramChange] = " (unconfirmed)",
         [eProgramMatchedByName]     = " (by name)",
         [eProgramConfirmed]         = "",
     };
+    static const char *const kProgramHelp[] = {
+        [eProgramUnknown]           = "Which sound\nThe place in the instrument that the sound on screen comes from.",
+        [eProgramAssumed]           = "Which sound\nThe place the sound on screen should come from. The instrument has not said so itself.",
+        [eProgramFromProgramChange] = "Which sound\nThe place chosen last. The instrument has not yet shown that it is there.",
+        [eProgramMatchedByName]     = "Which sound\nThe place that holds a sound of this name. Another may have the same name.",
+        [eProgramConfirmed]         = "Which sound\nThe place in the instrument that the sound on screen comes from.",
+    };
     char                     label[64];
-    const tPanelConfig *     cfg          = synth_panel_config();
+    const tPanelConfig *     cfg            = synth_panel_config();
 
     if (!gDevice.connected) {
         return x;
@@ -1379,6 +1398,7 @@ static double draw_current_program(double x, double y, double height) {
     } else {
         snprintf(label, sizeof(label), "Preset %d%s", (int)gDevice.currentProgram + 1, kQualifier[gDevice.programCertainty]);
     }
+    tooltip_at((tRectangle){{x, y}, {get_text_width(label, height, eNoCache) + (2.0 * DRAW_BUTTON_MARGIN), height + (2.0 * DRAW_BUTTON_MARGIN)}}, kProgramHelp[gDevice.programCertainty]);
     set_rgb_colour((gDevice.programCertainty == eProgramConfirmed) ? (tRgb)RGB_WHITE : (tRgb)RGB_GREY_5);
     render_text(mainArea, (tRectangle){
         {x + DRAW_BUTTON_MARGIN, y + DRAW_BUTTON_MARGIN}, {BLANK_SIZE, height}
@@ -1455,6 +1475,7 @@ void synth_render(tRectangle area) {
         };
         gProgNameLaidOut = true;
         register_click_region(gProgNameRect, eClickLayerPanel, prog_name_click_handler, NULL);
+        tooltip_at(gProgNameRect, "Name\nThe name of the sound on screen. Click to type a new one.");
 
         // notes §28
         bool           navEnabled      = gDevice.connected;
@@ -1486,6 +1507,16 @@ void synth_render(tRectangle area) {
         draw_nav_button(gPrevPatchRect, "< Prev", prevNextEnabled, gPressedPatchNav == 0);
         draw_nav_button(gNextPatchRect, "Next >", prevNextEnabled, gPressedPatchNav == 1);
         draw_nav_button(gSyncPatchRect, "Sync from synth", navEnabled, gPressedPatchNav == 2);
+        tooltip_at(draw_button_bounds(gSyncPatchRect), navEnabled ? "Sync from synth\nReads the sound from the instrument again, so that the screen shows what is heard."
+                                                                  : "Sync from synth\nReads the sound from the instrument. It is not connected.");
+
+        if (!prevNextEnabled) {
+            const char * why = navEnabled ? "Previous and next sound\nNot offered with this instrument: its sounds are chosen another way."
+                                          : "Previous and next sound\nThe instrument is not connected.";
+
+            tooltip_at(draw_button_bounds(gPrevPatchRect), why);
+            tooltip_at(draw_button_bounds(gNextPatchRect), why);
+        }
         double syncEndX    = gSyncPatchRect.coord.x + syncWidth;
 
         if (store_window_offered()) {
@@ -1602,6 +1633,7 @@ void synth_render(tRectangle area) {
                                           }
                 };
                 render_text(mainArea, dial->rect, pair);
+                panel_help_tip(dial->rect, &gSynthPanelConfig, section, dial, dialVal);
                 // notes §32
                 register_click_region(dial->rect, eClickLayerPanel, panel_dial_press_click_handler, dial);
                 ix        += width;
@@ -1828,6 +1860,7 @@ void synth_render(tRectangle area) {
                     register_click_region(panel_dial_hit_rect(dial), eClickLayerPanel,
                                           panel_dial_press_click_handler, dial);
                 }
+                panel_help_tip((tRectangle){{dial->rect.coord.x, baseY}, {fmax(dial->rect.size.w, section->spacing - 4.0), section->dialSize + 32.0}}, cfg, section, dial, dialVal);
                 char   valBuf[48];
 
                 panel_dial_value_text(cfg, dial, dialVal, valBuf, sizeof(valBuf));

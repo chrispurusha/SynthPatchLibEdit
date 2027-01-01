@@ -34,6 +34,7 @@ extern "C" {
 #include "sysIncludes.h"
 #include "synthlibDefs.h"
 #include "types.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "alertDialog.h"
 #include "buttonPress.h"
@@ -755,6 +756,13 @@ static double button_row(tArea area, double x, double y, int from, int to) {
 
         draw_button(area, rect, label, ((gHold == eHoldButton) && (gHeld == i)) ? synthlib_button_held_colour(face) : face);
         gButtons[i] = draw_button_bounds(rect);
+
+        if (tooltip_wanted(gButtons[i])) {
+            char tip[200];
+
+            snprintf(tip, sizeof(tip), "%s\n%s", label, kDo[i].hint);
+            tooltip_at(gButtons[i], tip);
+        }
         x          += rect.size.w + BUTTON_GAP;
     }
 
@@ -772,6 +780,7 @@ static double bank_row(tArea area, double x, double y) {
         draw_button(area, rect, label, (bank == gBank) ? (tRgb){0.95, 0.72, 0.25}
                                                                : (tRgb)RGB_GREY_7);
         gBanks[b] = draw_button_bounds(rect);
+        tooltip_at(gBanks[b], (bank == ALL_BANKS) ? "All banks\nShows the sounds of every bank in one list." : "Bank\nShows the sounds of this bank.");
         x        += rect.size.w + 12.0;
     }
 
@@ -837,6 +846,7 @@ static void draw_search(tArea area, double x, double y) {
     render_rectangle(area, gSearchRect);
     snprintf(text, sizeof(text), "%s%s", gSearch, (gTyping == eTypeSearch) ? "|" : "");
     text_at(area, x + 5.0, y, 11.0, (gSearch[0] != '\0') ? (tRgb)RGB_WHITE : (tRgb)RGB_GREY_5, (text[0] != '\0') ? text : "Search names");
+    tooltip_at(gSearchRect, "Search names\nShows only the sounds with what you type here in their names.");
 }
 
 static void start_afresh(const tPanelLibrary * library) {
@@ -925,6 +935,7 @@ void library_page_render(tArea area, const tPanelLibrary * library, tRectangle p
         draw_sound(area, gShown[(gPage * gRows * COLUMNS) + i], row_box(i));
     }
 
+    tooltip_at(gListRect, "Sounds\nShift-click selects several. A sound dragged onto another changes places with it. An orange edge marks one changed here.");
     draw_foot(area, x, y + (gRows * ROW_H) + 6.0);
 }
 

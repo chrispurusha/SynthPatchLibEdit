@@ -277,3 +277,7 @@ that a long drag stops at the screen edge.
 On the Front Panel page a press, a drag and a release go to `frontPanel.c`. The release is passed on first of all, so a
 popup that takes it cannot leave a knob held, and so is one that never came (§13). The pointer is hidden and locked for a drag
 exactly as for a dial.
+
+## 28. Tooltips
+A move of the pointer asks for a frame only while tooltips are on and nothing is dragged. A press hides the tip until the pointer moves on. `?` turns
+them on and off, but only when no field, popup or menu has taken the character, so it can still be typed in a name.

@@ -29,6 +29,7 @@ extern "C" {
 #include "defs.h"
 #include "synthlibDefs.h"
 #include "types.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 #include "contextMenu.h"
 #include "synthlibVersion.h"
@@ -327,38 +328,39 @@ static void action_dial_mode_horizontal(int index) {
     synthlib_save_dial_mode(synthlib_dial_mode());
 }
 
-static void action_look_classic(int index) {
-    (void)index;
-    save_shaded_look(false);
+static void action_look(int index) {
+    save_look((tDialLook)gContextMenu.items[index].param);
     synthlib_request_redraw();
 }
 
-static void action_look_shaded(int index) {
+static void action_tooltips(int index) {
     (void)index;
-    save_shaded_look(true);
+    tooltip_turn(!tooltip_on());
+    save_tooltips();
     synthlib_request_redraw();
 }
 
 static void open_controls_menu(tCoord anchor) {
     static tMenuItem items[]      = {
-        {"* Rotary",       (tRgb)RGB_GREY_3, action_dial_mode_rotary,     0, NULL, 0, 0.0},
-        {"* Vertical",     (tRgb)RGB_GREY_3, action_dial_mode_vertical,   0, NULL, 0, 0.0},
-        {"* Horizontal",   (tRgb)RGB_GREY_3, action_dial_mode_horizontal, 0, NULL, 0, 0.0},
-        {"* Classic Look", (tRgb)RGB_GREY_3, action_look_classic,         0, NULL, 0, 0.0},
-        {"* Shaded Look",  (tRgb)RGB_GREY_3, action_look_shaded,          0, NULL, 0, 0.0},
-        {NULL,             (tRgb)RGB_BLACK,  NULL,                        0, NULL, 0, 0.0},
+        {"* Rotary",     (tRgb)RGB_GREY_3, action_dial_mode_rotary,                         0, NULL, 0, 0.0},
+        {"* Vertical",   (tRgb)RGB_GREY_3, action_dial_mode_vertical,                       0, NULL, 0, 0.0},
+        {"* Horizontal", (tRgb)RGB_GREY_3, action_dial_mode_horizontal,                     0, NULL, 0, 0.0},
+        {NULL,           (tRgb)RGB_GREY_3, action_look,                 eDialLookShaded,       NULL, 0, 0.0},
+        {NULL,           (tRgb)RGB_GREY_3, action_look,                 eDialLookShadedSkirts, NULL, 0, 0.0},
+        {NULL,           (tRgb)RGB_GREY_3, action_tooltips,                                 0, NULL, 0, 0.0},
+        {NULL,           (tRgb)RGB_BLACK,  NULL,                                            0, NULL, 0, 0.0},
     };
     static char *    checked[3]   = {"* Rotary", "* Vertical", "* Horizontal"};
     static char *    unchecked[3] = {"Rotary", "Vertical", "Horizontal"};
-    bool             shaded       = (dial_style() == eDialStyleShaded);
     int              i;
 
     for (i = 0; i < 3; i++) {
         items[i].label = ((int)synthlib_dial_mode() == i) ? checked[i] : unchecked[i];
     }
 
-    items[3].label = shaded ? "Classic Look" : "* Classic Look";
-    items[4].label = shaded ? "* Shaded Look" : "Shaded Look";
+    items[3].label = dial_look_label(eDialLookShaded);
+    items[4].label = dial_look_label(eDialLookShadedSkirts);
+    items[5].label = (char *)tooltip_menu_label();
 
     open_context_menu(anchor, items, 0, 0.0);
 }
